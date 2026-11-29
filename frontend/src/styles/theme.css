@@ -1,0 +1,166 @@
+:root {
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-page);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+a { color: var(--color-primary); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+::selection { color: var(--color-text); background: var(--color-accent); }
+
+.app-shell { min-height: 100svh; display: flex; flex-direction: column; }
+.site-header, .site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: max(28px, calc((100% - 1184px) / 2));
+}
+.site-header { min-height: 96px; padding-block: 4px; padding-inline-start: 12px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.site-banner { display: block; width: min(100%, 728px); min-width: 0; aspect-ratio: 8.05; height: auto; object-fit: cover; }
+.university { display: none; align-items: center; gap: 14px; }
+.logo-frame { width: 60px; height: 42px; position: relative; overflow: hidden; flex: 0 0 auto; display: block; }
+.logo-frame img { width: 67px; height: 67px; position: absolute; left: -3px; top: -13px; }
+.university-name { padding-left: 14px; border-left: 1px solid var(--color-border); display: grid; gap: 4px; }
+.university-name strong { font-size: .875rem; line-height: 1.35; color: var(--color-text); }
+.university-name span { font-size: .75rem; color: var(--color-text-muted); }
+.portal-link { display: inline-flex; flex: 0 0 auto; gap: 8px; align-items: center; font-weight: 600; font-size: .8125rem; text-decoration: none; min-height: 44px; }
+.portal-link:hover { text-decoration: underline; }
+.portal-link svg { flex: 0 0 auto; }
+.portal-link-short { display: none; }
+
+.login-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  min-height: 580px;
+}
+.campus {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--color-primary-dark);
+}
+.campus-image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--color-primary-dark), color-mix(in srgb, var(--color-primary-dark) 88%, transparent) 17%, color-mix(in srgb, var(--color-primary-dark) 15%, transparent) 66%, transparent), url('/vku-campus.jpg') center / cover no-repeat;
+}
+.campus-content { padding: 48px clamp(32px, 5.3vw, 104px) 60px; color: var(--color-surface); }
+.portal-name { margin: 0; font-size: 3.25rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
+.portal-name::before { content: ''; display: block; width: 38px; height: 3px; margin-bottom: 18px; background: var(--color-accent); }
+.portal-description { margin: 15px 0 0; max-width: 48ch; font-size: .9375rem; color: var(--color-tint); line-height: 1.65; text-wrap: pretty; }
+
+.access { display: grid; place-items: center; padding: 42px clamp(24px, 4.4vw, 84px); }
+.access-inner { width: min(100%, 490px); border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.access-body { padding: 34px 34px 30px; }
+h1 { font-size: 2.125rem; line-height: 1.2; letter-spacing: -.03em; color: var(--color-text); margin: 0; }
+.access-intro { color: var(--color-text-muted); font-size: .9375rem; line-height: 1.65; max-width: 39ch; margin: 10px 0 28px; }
+.primary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 16px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color 170ms ease, color 170ms ease;
+}
+.access .primary-action { min-height: 56px; gap: 10px; }
+.primary-action span { flex: 1; text-align: left; text-wrap: pretty; }
+.primary-action svg { flex: 0 0 auto; }
+.primary-action:not(:disabled):hover, .primary-action:not(:disabled):active { background: var(--color-primary-dark); }
+.primary-action:disabled { background: var(--color-tint); color: var(--color-text-muted); }
+.auth-caption { color: var(--color-text-muted); font-size: .8125rem; margin: 11px 0 0; line-height: 1.55; }
+.demo-action {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  margin-top: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: .875rem;
+  font-weight: 600;
+  transition: background-color 170ms ease;
+}
+.demo-action:not(:disabled):hover { color: var(--color-primary-dark); background: var(--color-tint); }
+.demo-action:disabled { color: var(--color-text-muted); }
+.auth-error { margin-top: 13px; padding: 11px 13px; color: var(--color-danger); background: var(--color-danger-surface); border-radius: 6px; font-size: .8125rem; line-height: 1.6; }
+.auth-error button { color: inherit; display: block; min-height: 40px; border: 0; background: transparent; padding: 0; text-decoration: underline; font-weight: 600; }
+.support { display: flex; gap: 11px; align-items: flex-start; border-top: 1px solid var(--color-border); padding: 19px 34px 21px; border-radius: 0 0 13px 13px; background: var(--color-page); }
+.support svg { color: var(--color-primary); flex: 0 0 auto; }
+.support p { margin: 0 0 3px; color: var(--color-text); font-weight: 600; font-size: .875rem; line-height: 1.4; }
+.support span { display: block; color: var(--color-text-muted); font-size: .8125rem; line-height: 1.55; }
+.site-footer { min-height: 56px; color: var(--color-text-muted); border-top: 1px solid var(--color-border); padding-block: 12px; font-size: .75rem; line-height: 1.5; }
+.site-footer span:last-child { white-space: nowrap; }
+
+.workspace { flex: 1; display: grid; place-items: center; padding: 32px 20px; }
+.workspace-inner { max-width: 600px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: clamp(22px, 5vw, 52px); }
+.workspace-inner p { color: var(--color-text-muted); line-height: 1.6; }
+.workspace-logout { width: auto; margin-top: 24px; padding-inline: 24px; }
+.access-symbol { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; color: var(--color-primary); background: var(--color-tint); margin-bottom: 20px; }
+
+@media (max-width: 959px) {
+  .campus-content { padding-inline: 29px; }
+  .portal-name { font-size: 2.5rem; }
+  .access { padding-inline: 20px; }
+  .access-body, .support { padding-inline: 23px; }
+}
+
+@media (max-width: 767px) {
+  .site-header { min-height: 68px; padding-block: 8px; }
+  .site-header, .site-footer { padding-inline: 16px; }
+  .site-banner { display: none; }
+  .university { display: flex; gap: 8px; }
+  .university-name { padding-left: 8px; }
+  .university-name strong { font-size: .75rem; }
+  .university-name span { font-size: .6875rem; }
+  .logo-frame { width: 46px; height: 34px; }
+  .logo-frame img { width: 52px; height: 52px; top: -10px; }
+  .portal-link { gap: 4px; font-size: .75rem; }
+  .portal-link-full { display: none; }
+  .portal-link-short { display: inline; }
+  .login-layout { display: flex; flex-direction: column; min-height: 0; }
+  .campus { min-height: 168px; }
+  .campus-image { background-position: center, center 58%; }
+  .campus-content { padding: 24px 21px 20px; }
+  .portal-name { font-size: 1.5rem; }
+  .portal-name::before { width: 26px; margin-bottom: 9px; }
+  .campus-title-break, .portal-description { display: none; }
+  .access { flex: 1; align-items: start; padding: 22px 16px 30px; }
+  .access-body { padding: 24px 22px; }
+  .access .primary-action { gap: 8px; padding-inline: 12px; font-size: .875rem; }
+  .support { padding: 16px 22px; }
+  h1 { font-size: 1.875rem; }
+  .access-intro { margin-bottom: 22px; }
+  .demo-action { margin-top: 17px; }
+  .site-footer { justify-content: center; text-align: center; }
+  .site-footer span:first-child { display: none; }
+}
+
+@media (max-width: 359px) {
+  .portal-link-short { display: none; }
+  .portal-link { justify-content: center; min-width: 36px; }
+  .access-body, .support { padding-inline: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

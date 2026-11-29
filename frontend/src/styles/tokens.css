@@ -1,0 +1,21 @@
+:root {
+  --color-primary: #2F4A8A;
+  --color-primary-dark: #1B2C56;
+  --color-accent: #F39C1F;
+  --color-danger: #C8202F;
+
+  --color-page: #F5F7FB;
+  --color-surface: #FFFFFF;
+  --color-border: #E1E6F0;
+  --color-tint: #EAEFF8;
+
+  --color-text: #1B2438;
+  --color-text-muted: #5A6478;
+  --color-success: #1E7A4C;
+  --color-success-surface: #E6F4EC;
+  --color-warning: #8A5300;
+  --color-warning-surface: #FEF3E0;
+  --color-danger-surface: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
+
+  --font-ui: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+}
