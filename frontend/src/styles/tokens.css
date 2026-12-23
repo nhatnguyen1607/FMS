@@ -18,4 +18,8 @@
   --color-danger-surface: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
 
   --font-ui: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+  --radius-control: 9px;
+  --radius-panel: 14px;
+  --control-height: 42px;
+  --color-line: color-mix(in srgb, var(--color-border) 70%, var(--color-surface));
 }

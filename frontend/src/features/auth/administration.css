@@ -1,0 +1,37 @@
+.admin-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); align-items: start; gap: var(--dash-gap); }
+.admin-panel { padding: 20px 22px; }
+.admin-panel h2 { display: flex; gap: 9px; align-items: center; margin: 0 0 14px; font-size: 1.125rem; }
+.admin-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.admin-form { display: grid; gap: 14px; }
+.admin-form h2 { margin-bottom: 0; }
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 13px; justify-content: space-between; margin-bottom: var(--dash-gap); padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.admin-form label, .admin-toolbar label { display: grid; gap: 5px; min-width: 0; font-weight: 600; }
+.admin-form :where(input, select), .admin-toolbar input { width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 8px 11px; font: inherit; font-size: .875rem; color: var(--color-text); background: var(--color-page); }
+.admin-form :where(input, select):focus, .admin-toolbar input:focus { background: var(--color-surface); border-color: var(--color-primary); }
+.admin-toolbar input::placeholder { color: var(--color-text-muted); }
+.admin-toolbar label { min-width: min(100%, 260px); }
+.admin-search { position: relative; }
+.admin-search svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); pointer-events: none; color: var(--color-primary); }
+.admin-search input { padding-inline-start: 36px; }
+.admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.admin-account-form { margin-bottom: 18px; }
+.admin-hint, .account-list small { color: var(--color-text-muted); }
+.faculty-list, .account-list, .assignment-list { margin: 0; padding: 0; list-style: none; }
+.faculty-list > li, .account-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; border-top: 1px solid var(--color-line); padding-block: 13px; }
+.faculty-name { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.account-list > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
+.account-identity { overflow-wrap: anywhere; }
+.assignment-list { display: grid; gap: 10px; }
+.assignment-list > li { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; padding: 6px 8px 6px 10px; border-radius: 8px; background: var(--color-page); }
+.assignment-list > li > div { min-width: 0; overflow-wrap: anywhere; }
+.assignment-list .dash-button { flex: 0 0 auto; }
+.account-list small { display: block; margin-top: 3px; }
+.administration .admin-danger { color: var(--color-danger); }
+.administration .admin-danger:not(:disabled):hover { background: var(--color-danger-surface); }
+@media (max-width: 850px) { .admin-columns { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .admin-panel { padding: 15px; }
+  .account-list > li { grid-template-columns: 1fr; }
+  .faculty-list > li { grid-template-columns: 1fr; gap: 7px; }
+  .faculty-list > li > .admin-inline { justify-content: flex-end; }
+}
