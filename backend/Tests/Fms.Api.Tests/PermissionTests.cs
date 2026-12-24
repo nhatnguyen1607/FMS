@@ -32,16 +32,24 @@ public class PermissionTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync(path, Cancel)).StatusCode);
     }
 
-    [Theory]
-    [InlineData("test-dean")]
-    [InlineData("no-such-account")]
-    public async Task Wrong_credentials_get_the_same_answer(string login)
+    [Fact]
+    public async Task Wrong_credentials_get_the_same_answer()
+    {
+        var knownAccount = await RejectedLoginAsync("test-dean");
+        var unknownAccount = await RejectedLoginAsync("no-such-account");
+
+        Assert.NotEmpty(knownAccount);
+        Assert.Equal(knownAccount, unknownAccount);
+    }
+
+    private async Task<string> RejectedLoginAsync(string login)
     {
         using var browser = database.CreateBrowser();
-
-        var response = await browser.PostAsJsonAsync("/api/v1/auth/login", new { login, password = "wrong" }, Cancel);
-
+        using var response = await browser.PostAsJsonAsync("/api/v1/auth/login", new { login, password = "wrong" }, Cancel);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var answer = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>(Cancel);
+        answer!.Remove("traceId");
+        return string.Join('\n', answer);
     }
 
     [Theory]

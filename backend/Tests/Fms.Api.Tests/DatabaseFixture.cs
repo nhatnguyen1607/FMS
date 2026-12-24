@@ -44,9 +44,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         var faculties = await Services.GetRequiredService<IFacultyDirectory>().ReadFacultiesAsync(null, CancellationToken.None);
         (OwnFaculty, OtherFaculty) = (faculties[0].Id, faculties[1].Id);
-        var departmentName = $"Test department {Guid.NewGuid():N}";
+        // PostgreSQL sorts "ổ" before "Z"; an ordinal sort does the opposite, so order tests can tell them apart.
+        var departmentName = $"ổ Test department {Guid.NewGuid():N}";
         OwnDepartment = await CreateDepartmentAsync(OwnFaculty, departmentName);
-        SiblingDepartment = await CreateDepartmentAsync(OwnFaculty, $"Test department {Guid.NewGuid():N}");
+        SiblingDepartment = await CreateDepartmentAsync(OwnFaculty, $"Z Test department {Guid.NewGuid():N}");
         OtherDepartment = await CreateDepartmentAsync(OtherFaculty, $"Test department {Guid.NewGuid():N}");
 
         await AddRoleAsync("test-dean", "Dean");

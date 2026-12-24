@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using Fms.Accounts;
 using Fms.Dashboard;
@@ -59,6 +61,8 @@ public sealed class ModuleBoundaries
             Assert.All(exported, type =>
                 Assert.True(type == entryPoint || type.Namespace == $"{entryPoint.Namespace}.Interfaces",
                     $"Unexpected public type {type.FullName}."));
+            Assert.All(entryPoint.Assembly.GetCustomAttributes<InternalsVisibleToAttribute>(), friend =>
+                Assert.EndsWith(".Tests", friend.AssemblyName));
         }
     }
 
@@ -95,22 +99,26 @@ public sealed class ModuleBoundaries
     public async Task Migrated_database_has_no_cross_schema_foreign_keys()
     {
         var server = Environment.GetEnvironmentVariable("FMS_TEST_DB");
+        Assert.False(string.IsNullOrWhiteSpace(server) && Environment.GetEnvironmentVariable("CI") is not null,
+            "CI must set FMS_TEST_DB so the foreign key check runs.");
         Assert.SkipUnless(!string.IsNullOrWhiteSpace(server), "Set FMS_TEST_DB to check foreign keys.");
         await using var temporary = await TemporaryDatabase.CreateAsync(server!);
         await using var api = new ApiFactory(temporary.ConnectionString);
         var database = api.Services.GetRequiredService<NpgsqlDataSource>();
 
         await using var command = database.CreateCommand("""
-            SELECT conrelid::regclass::text, conname, confrelid::regclass::text
+            SELECT conrelid::regclass::text, conname, confrelid::regclass::text,
+                source_table.relnamespace <> target_table.relnamespace
             FROM pg_catalog.pg_constraint fk
             JOIN pg_catalog.pg_class source_table ON source_table.oid=fk.conrelid
             JOIN pg_catalog.pg_class target_table ON target_table.oid=fk.confrelid
-            WHERE fk.contype='f' AND source_table.relnamespace <> target_table.relnamespace
+            WHERE fk.contype='f'
             """);
         await using var rows = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-        var crossSchema = new List<string>();
+        var foreignKeys = new List<(string Name, bool CrossesSchemas)>();
         while (await rows.ReadAsync(TestContext.Current.CancellationToken))
-            crossSchema.Add($"{rows.GetString(0)}.{rows.GetString(1)} → {rows.GetString(2)}");
-        Assert.Empty(crossSchema);
+            foreignKeys.Add(($"{rows.GetString(0)}.{rows.GetString(1)} → {rows.GetString(2)}", rows.GetBoolean(3)));
+        Assert.NotEmpty(foreignKeys);
+        Assert.DoesNotContain(foreignKeys, key => key.CrossesSchemas);
     }
 }
