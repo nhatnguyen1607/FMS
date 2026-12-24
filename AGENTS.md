@@ -8,7 +8,9 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 
 | Path | Content |
 | --- | --- |
-| `backend/Fms.Api/` | API: startup, sign-in, permissions, dashboard |
+| `backend/Fms.Api/` | Startup only: configuration, migrations, joining the modules |
+| `backend/Modules/<Name>/` | One folder per module, each with its own `AGENTS.md` |
+| `backend/Fms.Shared/` | Migration runner, current user, response helpers |
 | `backend/Tests/` | One test project per backend project |
 | `frontend/src/app/` | Navigation by session |
 | `frontend/src/features/<name>/` | One folder per feature |
@@ -31,6 +33,11 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 - Coefficients, quotas and thresholds come from the people who decide them. If a value is missing, show that it is missing. Never invent one.
 - Connections to outside systems come last. Do not add them unless the task says so.
 - Database, backend and frontend start separately. Do not add a command that starts everything.
+
+## Names
+
+- Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`, `Super Admin`. Take them from `frontend/src/shared/roles.ts` or `backend/Modules/Accounts/Models/RoleNames.cs`, never write them again.
+- Sample sign-in names: `<role>.<faculty>`, for example `truongkhoa.khmt`. One role per account. The full list is in `backend/README.md`.
 
 ## Security
 

@@ -64,14 +64,14 @@ Mở [trang đăng nhập](http://localhost:5173/login) và chọn **Trải nghi
 
 ### Đăng nhập bằng tài khoản trong PostgreSQL
 
-Sau khi cấu hình `ConnectionStrings:Fms`, API tạo schema `fms_access` và thêm bốn Khoa mặc định vào cơ sở dữ liệu lần đầu. Có thể tạo tám tài khoản thử cho đủ vai trò bằng lệnh sau. Chạy từ thư mục gốc dự án bằng profile `Development`.
+Sau khi cấu hình `ConnectionStrings:Fms`, API tự chạy các migration để tạo bảng và thêm bốn Khoa mặc định vào cơ sở dữ liệu lần đầu. Có thể tạo tám tài khoản thử cho đủ vai trò bằng lệnh sau. Chạy từ thư mục gốc dự án bằng profile `Development`.
 
 ```powershell
 $accountFile = Join-Path (Get-Location) 'outputs\fms-local-accounts.txt'
 dotnet run --project .\backend\Fms.Api\Fms.Api.csproj --launch-profile Fms.Api -- --seed-local-accounts $accountFile
 ```
 
-Mật khẩu tài khoản mẫu là tên đăng nhập ghép với `123`. Lệnh chỉ chạy trong Development với PostgreSQL local, ghi mật khẩu vào file đã được Git bỏ qua và lưu hash trong PostgreSQL. Với tài khoản mẫu đã có, thay `--seed-local-accounts` bằng `--reset-local-passwords` để cập nhật mật khẩu và file. Chạy API bình thường rồi đăng nhập tại `/login`. Super Admin vào **Quản lý Khoa** và Trưởng khoa mở **Tài khoản và quyền** trong sidebar để quản lý quyền của Khoa mình.
+Mật khẩu tài khoản mẫu là tên đăng nhập ghép với `123`. Lệnh chỉ chạy trong Development với PostgreSQL local, ghi mật khẩu vào file đã được Git bỏ qua và lưu hash trong PostgreSQL. Với tài khoản mẫu đã có, thay `--seed-local-accounts` bằng `--reset-local-passwords` để đưa tên đăng nhập, vai trò và mật khẩu về đúng bộ chuẩn. Danh sách tài khoản nằm trong [hướng dẫn backend](backend/README.md#tài-khoản-mẫu). Chạy API bình thường rồi đăng nhập tại `/login`. Super Admin vào **Quản lý Khoa** và Trưởng khoa mở **Tài khoản và quyền** trong sidebar để quản lý quyền của Khoa mình.
 
 Trên máy đã được chuẩn bị sẵn ở `D:\FMS`, cấu hình `backend/Fms.Api/appsettings.Local.json` trỏ tới PostgreSQL thử riêng trên `127.0.0.1:55432`. Sau khi khởi động lại máy, có thể mở lại chính dữ liệu này trong một cửa sổ PowerShell, rồi chạy API và frontend theo các bước trên.
 
