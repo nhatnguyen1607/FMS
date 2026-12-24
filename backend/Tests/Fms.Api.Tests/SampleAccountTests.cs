@@ -68,7 +68,13 @@ public sealed class SampleAccountTests(DatabaseFixture database)
         await using var temporary = await CreateDatabaseAsync();
         Guid[] ids;
         await using (var first = CreateFactory(temporary))
+        {
             ids = await AssertStandardAsync(first);
+            await using var previousSeed = first.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+                "UPDATE users SET department_id=NULL WHERE staff_code=@code");
+            previousSeed.Parameters.AddWithValue("code", "giangvien.khmt");
+            Assert.Equal(1, await previousSeed.ExecuteNonQueryAsync(Cancel));
+        }
         await using var second = CreateFactory(temporary);
         Assert.Equal(ids, await AssertStandardAsync(second));
 
@@ -129,6 +135,10 @@ public sealed class SampleAccountTests(DatabaseFixture database)
                 (assignment.GetProperty("role").GetString(), assignment.GetProperty("facultyName").GetString(),
                     assignment.GetProperty("departmentName").GetString(), assignment.GetProperty("portfolio").GetString()));
             Assert.Equal(assignment.GetProperty("id").GetGuid(), session.GetProperty("activeAssignment").GetProperty("id").GetGuid());
+            var profile = await browser.GetFromJsonAsync<JsonElement>("/api/v1/auth/profile", Cancel);
+            var workplace = sample.Code == "giangvien.khmt" ? "Bộ môn mẫu" : sample.Department;
+            Assert.Equal(workplace, profile.GetProperty("departmentName").GetString());
+            Assert.Equal(workplace is null ? null : sample.Faculty, profile.GetProperty("facultyName").GetString());
         }
         return [.. ids];
     }

@@ -18,12 +18,14 @@ public class AuthenticationWithoutDatabaseTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Session_requires_sign_in()
+    [Theory]
+    [InlineData("/api/v1/auth/me")]
+    [InlineData("/api/v1/auth/profile")]
+    public async Task Account_information_requires_sign_in(string path)
     {
         await using var api = new ApiFactory();
         using var browser = api.CreateBrowser();
-        using var response = await browser.GetAsync("/api/v1/auth/me", Cancel);
+        using var response = await browser.GetAsync(path, Cancel);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 

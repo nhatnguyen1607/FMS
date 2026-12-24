@@ -10,6 +10,7 @@ internal sealed class AccountStore(NpgsqlDataSource database)
 {
     private const string AssignmentColumns = "a.id,a.role,a.faculty_id,f.name,a.department_id,d.name,a.portfolio";
     private const string AssignmentJoins = "LEFT JOIN faculties f ON f.id=a.faculty_id LEFT JOIN departments d ON d.id=a.department_id";
+    private const string AssignmentOrder = "f.name,a.role,a.id";
     private const string VisibleToDean = """
         NOT EXISTS (SELECT 1 FROM assignments admin WHERE admin.user_id=u.id AND admin.role='Admin')
         AND (
@@ -26,7 +27,7 @@ internal sealed class AccountStore(NpgsqlDataSource database)
             FROM users u JOIN assignments a ON a.user_id=u.id
             {AssignmentJoins}
             WHERE u.id=@id AND u.status='ACTIVE'
-            ORDER BY f.name,a.role,a.id
+            ORDER BY {AssignmentOrder}
             """);
         command.Parameters.AddWithValue("id", userId);
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -41,6 +42,34 @@ internal sealed class AccountStore(NpgsqlDataSource database)
 
         var active = assignments.Find(assignment => assignment.Id == assignmentId) ?? assignments[0];
         return new(userId, name, email, [.. assignments], active);
+    }
+
+    internal async Task<AccountProfile?> FindProfileAsync(Guid userId, CancellationToken ct)
+    {
+        await using var command = database.CreateCommand($"""
+            SELECT u.full_name,u.email,u.staff_code,u.google_id IS NOT NULL,u.created_at,
+                workplace_faculty.name,workplace.name,{AssignmentColumns},a.created_at,granter.full_name
+            FROM users u JOIN assignments a ON a.user_id=u.id
+            {AssignmentJoins}
+            LEFT JOIN departments workplace ON workplace.id=u.department_id
+            LEFT JOIN faculties workplace_faculty ON workplace_faculty.id=workplace.faculty_id
+            LEFT JOIN users granter ON granter.id=a.granted_by
+            WHERE u.id=@id AND u.status='ACTIVE'
+            ORDER BY {AssignmentOrder}
+            """);
+        command.Parameters.AddWithValue("id", userId);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return null;
+
+        var profile = new AccountProfile(userId, reader.GetString(0), ReadNullable<string>(reader, 1),
+            ReadNullable<string>(reader, 2), reader.GetBoolean(3), reader.GetDateTime(4),
+            ReadNullable<string>(reader, 5), ReadNullable<string>(reader, 6), []);
+        do
+        {
+            profile.Assignments.Add(new(ReadAssignment(reader, 7), reader.GetDateTime(14), ReadNullable<string>(reader, 15)));
+        } while (await reader.ReadAsync(ct));
+
+        return profile;
     }
 
     internal async Task<AccountSession?> FindSampleSessionAsync(string code, CancellationToken ct)

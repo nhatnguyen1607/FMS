@@ -3,6 +3,7 @@ using Fms.Accounts.Models;
 using Fms.Faculties;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Fms.Accounts.Services;
 
@@ -10,6 +11,7 @@ internal static class SampleAccounts
 {
     private const string Computing = "Khoa học máy tính";
     private const string ArtificialIntelligence = "Trí tuệ nhân tạo và khoa học dữ liệu";
+    private const string LecturerCode = "giangvien.khmt";
 
     internal sealed record Option(string Code, string Name);
 
@@ -26,7 +28,7 @@ internal static class SampleAccounts
         new("truongkhoa.khmt", "Dean", Computing),
         new("photruongkhoa.khmt", "ViceDean", Computing, "training"),
         new("truongbomon.khmt", "DepartmentHead", Computing),
-        new("giangvien.khmt", "Lecturer", Computing),
+        new(LecturerCode, "Lecturer", Computing),
         new("giaovu.khmt", "Secretary", Computing),
         new("truongkhoa.ttnt", "Dean", ArtificialIntelligence),
     ];
@@ -65,9 +67,10 @@ internal static class SampleAccounts
                 facultyId = faculty;
             }
             var departmentId = sample.Role == "DepartmentHead" ? sampleDepartment : null;
+            var membership = sample.Code == LecturerCode ? sampleDepartment : departmentId;
             await using var command = new NpgsqlCommand("""
                 WITH added AS (
-                    INSERT INTO users (staff_code, full_name, department_id) VALUES (@code, @name, @department)
+                    INSERT INTO users (staff_code, full_name, department_id) VALUES (@code, @name, @membership)
                     ON CONFLICT (staff_code) DO NOTHING RETURNING id
                 )
                 INSERT INTO assignments (user_id, role, faculty_id, department_id, portfolio)
@@ -75,7 +78,17 @@ internal static class SampleAccounts
                 """, connection, transaction);
             command.Parameters.AddWithValue("code", sample.Code);
             command.Parameters.AddWithValue("name", sample.Name);
+            command.Parameters.AddWithValue("membership", NpgsqlDbType.Uuid, (object?)membership ?? DBNull.Value);
             AccountStore.SetGrantParameters(command, sample.Role, facultyId, departmentId, sample.Portfolio);
+            await command.ExecuteNonQueryAsync();
+        }
+        if (sampleDepartment is Guid lecturerDepartment)
+        {
+            await using var command = new NpgsqlCommand("""
+                UPDATE users SET department_id=@department WHERE staff_code=@code AND department_id IS NULL
+                """, connection, transaction);
+            command.Parameters.AddWithValue("department", lecturerDepartment);
+            command.Parameters.AddWithValue("code", LecturerCode);
             await command.ExecuteNonQueryAsync();
         }
         await transaction.CommitAsync();

@@ -158,6 +158,14 @@ internal static class FmsAuthentication
             return Results.Ok(GetSession(http));
         }).RequireAuthorization();
 
+        api.MapGet("/profile", async (HttpContext http, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            var store = http.RequestServices.GetRequiredService<AccountStore>();
+            var profile = await store.FindProfileAsync(GetSession(http).Id, ct);
+            return profile is null ? Results.Unauthorized() : Results.Ok(profile);
+        }).RequireAuthorization();
+
         api.MapPost("/scope", async (ScopeInput input, HttpContext http, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return Results.BadRequest();
