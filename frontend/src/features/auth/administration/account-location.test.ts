@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Assignment } from '../auth-api';
+import type { Assignment } from '../../../shared/session';
 import { resolveAccountRowLocation } from './account-location';
 import type { Department } from './administration-api';
 

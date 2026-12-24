@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { AdministrationPage } from '../features/auth/administration/AdministrationPage';
-import { changeScope, formatAssignmentScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
-import type { AuthOptions, Session } from '../features/auth/auth-api';
+import { changeScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
+import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
+import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
+import { formatAssignmentScope } from '../shared/session';
+import type { Session } from '../shared/session';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
-import { menuFor, resolveAdminTab } from './navigation';
-import type { Screen } from './navigation';
-
-type AppRoute = 'administration' | 'profile';
+import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveView, screenOf, viewOf } from './navigation';
+import type { RequestedView, View } from './navigation';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
@@ -25,19 +26,21 @@ function getSsoError() {
   return code === 'sso' || code === 'unavailable' || code === 'access' || code === 'blocked' ? ssoErrors[code] : '';
 }
 
-function readRoute(): AppRoute {
-  return window.location.pathname === '/profile' ? 'profile' : 'administration';
+function readRequestedView(): RequestedView {
+  return readView(window.location.pathname, window.history.state);
 }
 
-function readRequestedTab(): unknown {
-  return window.history.state?.tab;
+function describeView(view: View, session: Session): string {
+  if (view.area === 'administration') return 'Quản trị';
+  if (view.area === 'account') return 'Thông tin tài khoản';
+  if (view.lecturerId === null) return roleLabels.Lecturer;
+  return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
 
 export function App() {
   const [options, setOptions] = useState<AuthOptions | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [route, setRoute] = useState<AppRoute>(readRoute);
-  const [requestedTab, setRequestedTab] = useState<unknown>(readRequestedTab);
+  const [requestedView, setRequestedView] = useState(readRequestedView);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -45,10 +48,9 @@ export function App() {
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
 
-  const adminTab = session ? resolveAdminTab(session.activeAssignment.role, requestedTab) : null;
-  const shownTab = route === 'administration' ? adminTab : null;
-  const showingAdmin = shownTab !== null;
-  const shownScreen: Screen = shownTab ?? 'profile';
+  const view = session ? resolveView(session.activeAssignment.role, requestedView) : null;
+  const address = view ? addressOf(view) : '/login';
+  const pageTitle = view && session ? describeView(view, session) : 'Đăng nhập';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,8 +72,7 @@ export function App() {
   useEffect(() => {
     const onPopState = () => {
       focusAfterRoute.current = true;
-      setRoute(readRoute());
-      setRequestedTab(readRequestedTab());
+      setRequestedView(readRequestedView());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -81,23 +82,25 @@ export function App() {
     if (!focusAfterRoute.current) return;
     focusAfterRoute.current = false;
     document.getElementById('main-content')?.focus();
-  }, [route]);
+  }, [address, requestedView]);
 
   useEffect(() => {
-    document.title = `${showingAdmin ? 'Quản trị' : session ? 'Thông tin tài khoản' : 'Đăng nhập'} · FMS VKU`;
-    if (!options) return;
-    const path = showingAdmin ? '/administration' : session ? '/profile' : '/login';
-    if (window.location.pathname !== path || window.location.search) window.history.replaceState(null, '', path);
-  }, [options, session, showingAdmin]);
+    document.title = `${pageTitle} · FMS VKU`;
+  }, [pageTitle]);
 
-  function navigate(screen: Screen) {
-    if (screen === shownScreen) return;
-    const nextRoute: AppRoute = screen === 'profile' ? 'profile' : 'administration';
-    const nextTab = screen === 'profile' ? adminTab : screen;
-    focusAfterRoute.current = nextRoute !== route;
-    setRequestedTab(nextTab);
-    setRoute(nextRoute);
-    window.history.pushState({ tab: nextTab }, '', `/${nextRoute}`);
+  useEffect(() => {
+    if (!options) return;
+    if (window.location.pathname !== address || window.location.search) window.history.replaceState(null, '', address);
+  }, [options, address, requestedView]);
+
+  function navigate(next: View) {
+    const nextAddress = addressOf(next);
+    const nextTab = next.area === 'administration' ? next.tab : null;
+    if (nextAddress === address && (view?.area !== 'administration' || view.tab === nextTab)) return;
+    focusAfterRoute.current = nextAddress !== address;
+    setRequestedView(next);
+    window.history.pushState({ tab: nextTab }, '', nextAddress);
+    if (nextAddress !== address) window.scrollTo(0, 0);
   }
 
   async function onSample(code: string) {
@@ -106,8 +109,7 @@ export function App() {
     try {
       const next = await signInSample(code);
       setSession(next);
-      setRequestedTab(null);
-      setRoute(resolveAdminTab(next.activeAssignment.role, null) ? 'administration' : 'profile');
+      setRequestedView(landing);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng tài khoản mẫu. Vui lòng thử lại.');
     } finally { setBusy(false); }
@@ -159,26 +161,28 @@ export function App() {
     </select>
   </label>;
 
-  const navigation = session && menuFor(session.activeAssignment.role).map(({ label, items }) => (
+  const shownScreen = view && session ? screenOf(view, session) : null;
+  const navigation = session && menuFor(session).map(({ label, items }) => (
     <WorkspaceNavGroup label={label} key={label}>
-      {items.map(item => <button type="button" key={item.screen} aria-current={item.screen === shownScreen ? 'page' : undefined} onClick={() => navigate(item.screen)}>
+      {items.map(item => <button type="button" key={item.screen} aria-current={item.screen === shownScreen ? 'page' : undefined} onClick={() => navigate(viewOf(item.screen, session))}>
         <Icon name={item.icon} size={19} />{item.label}
       </button>)}
     </WorkspaceNavGroup>
   ));
 
-  if (session && shownTab) {
-    return <AdministrationPage key={contextKey} session={session} tab={shownTab}
-      navigation={navigation} navigationLabel="Quản trị"
-      onExit={() => void onLogout()} exitDisabled={busy} sessionError={error}
-      accountControls={assignmentPicker} onOwnRightsChange={reloadSession} />;
-  }
-
-  if (session) {
-    return <ProfilePage key={contextKey} session={session}
-      navigation={navigation} navigationLabel={adminTab ? 'Quản trị' : 'Cá nhân'}
-      onExit={() => void onLogout()} exitDisabled={busy} sessionError={error}
-      accountControls={assignmentPicker} />;
+  if (session && view) {
+    const frame = {
+      session,
+      navigation,
+      navigationLabel: resolveAdminTab(session.activeAssignment.role, null) ? 'Quản trị' : 'Cá nhân',
+      onExit: () => void onLogout(),
+      exitDisabled: busy,
+      sessionError: error,
+      accountControls: assignmentPicker,
+    };
+    if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
+    if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
+    return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
   }
 
   return (

@@ -1,0 +1,121 @@
+.workspace-inline { display: flex; gap: var(--space-tight); flex-wrap: wrap; align-items: center; }
+.workspace-form { display: grid; gap: var(--space-base); padding: 20px; }
+.workspace-form h2 { margin: 0; }
+.workspace-loading { padding: 20px; color: var(--color-text-muted); }
+.workspace-empty { color: var(--color-text-muted); }
+
+/* The result of an action stays in sight when the row is far down the page. */
+.workspace-messages { position: sticky; top: var(--space-tight); z-index: 2; }
+
+.workspace-panel > .workspace-empty { padding: 20px; }
+
+.workspace-toolbar {
+  display: grid;
+  gap: var(--space-tight);
+  margin-bottom: var(--workspace-gap);
+  padding: var(--space-base) 20px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.workspace-filters { display: grid; grid-template-columns: minmax(0, 1.45fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: end; min-width: 0; }
+.workspace-filter-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.workspace-filter-meta .workspace-button { margin-inline-start: auto; min-height: 36px; padding: 6px 12px; }
+.workspace-filter-count { color: var(--color-text-muted); font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.workspace-form label, .workspace-toolbar label, .workspace-field-label { display: grid; gap: 6px; min-width: 0; font-weight: 500; font-size: .875rem; color: var(--color-text-muted); }
+.workspace-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.workspace-form :where(input, select, textarea), .workspace-toolbar :where(input, select) { width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 8px 11px; font: inherit; font-size: .875rem; color: var(--color-text); background: var(--color-surface); }
+.workspace-form :where(input, select, textarea):focus, .workspace-toolbar :where(input, select):focus { background: var(--color-surface); border-color: var(--color-primary); }
+.workspace-form :where(input, select, textarea):disabled, .workspace-toolbar :where(input, select):disabled { color: var(--color-text-muted); background: var(--color-page); }
+.workspace-toolbar input::placeholder { color: var(--color-text-muted); }
+.workspace-search { display: block; position: relative; }
+.workspace-search svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); pointer-events: none; color: var(--color-text-muted); }
+.workspace-search input { padding-inline-start: 36px; }
+.workspace-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: var(--space-base); }
+.workspace-field-error { color: var(--color-danger); font-size: .875rem; font-weight: 500; }
+.workspace-form [aria-invalid="true"] { border-color: var(--color-danger); }
+.workspace-hint { color: var(--color-text-muted); font-size: .875rem; }
+
+.workspace-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-tight) var(--space-base); padding: 12px 20px; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.workspace-pager-current { min-width: 6rem; text-align: center; color: var(--color-text); font-weight: 600; }
+
+.workspace-shell .workspace-edit:not(:disabled) { color: var(--color-primary); border-color: var(--color-border); background: var(--color-surface); }
+.workspace-shell .workspace-edit:not(:disabled):hover { border-color: var(--color-primary); background: var(--color-info-surface); }
+.workspace-shell .workspace-quiet:not(:disabled) { color: var(--color-text-muted); }
+.workspace-shell .workspace-danger:not(:disabled) { color: var(--color-danger); border-color: var(--color-danger-border); background: var(--color-surface); }
+.workspace-shell .workspace-danger:not(:disabled):hover { background: var(--color-danger-surface); border-color: var(--color-danger); }
+
+@media (max-width: 975px) {
+  .workspace-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+  .workspace-filters > :first-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .workspace-toolbar { padding: var(--space-base) var(--space-base) 12px; }
+  .workspace-filters { gap: 10px; }
+  .workspace-filters select { padding-inline: 8px 4px; }
+  .workspace-form { padding: var(--space-base); }
+}
+
+/* A table that becomes one block for each record on a narrow screen. Every value keeps its label. */
+@media (max-width: 900px) {
+  .workspace-stack-table,
+  .workspace-stack-table tbody,
+  .workspace-stack-table tr,
+  .workspace-stack-table tbody :is(th, td) {
+    display: block;
+    width: 100%;
+  }
+
+  .workspace-stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .workspace-stack-table tbody tr {
+    display: grid;
+    gap: var(--space-tight);
+    padding: var(--space-base) 20px;
+  }
+
+  .workspace-stack-table tbody tr + tr {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .workspace-stack-table tbody tr:hover {
+    background: transparent;
+  }
+
+  .workspace-stack-table tbody :is(th, td),
+  .workspace-stack-table tbody :is(th, td):first-child,
+  .workspace-stack-table tbody :is(th, td):last-child,
+  .workspace-stack-table tbody tr + tr :is(th, td) {
+    border-top: 0;
+    padding: 0;
+  }
+
+  .workspace-stack-table td[data-label] {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 12px;
+  }
+
+  .workspace-stack-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 520px) {
+  .workspace-stack-table tbody tr { padding: var(--space-base); }
+  .workspace-stack-table td[data-label] { grid-template-columns: 7.5rem minmax(0, 1fr); }
+}

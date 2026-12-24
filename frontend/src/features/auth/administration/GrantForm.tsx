@@ -2,8 +2,8 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { roleLabels } from '../../../shared/roles';
 import type { Role } from '../../../shared/roles';
-import { portfolioLabels } from '../auth-api';
-import type { Portfolio, Session } from '../auth-api';
+import { portfolioLabels } from '../../../shared/session';
+import type { Portfolio, Session } from '../../../shared/session';
 import type { Account, Department, Faculty } from './administration-api';
 import { buildGrantRequest, isGrantComplete, ownDepartmentIn } from './grant-request';
 import type { GrantChoice } from './grant-request';
@@ -34,9 +34,9 @@ export function GrantForm({ account, session, faculties, departments, busy, onSu
     if (isGrantComplete(choice)) onSubmit(buildGrantRequest(choice));
   }
 
-  return <form className="workspace-panel admin-form admin-account-form" onSubmit={submit}>
+  return <form className="workspace-panel workspace-form admin-account-form" onSubmit={submit}>
     <h2>Cấp quyền cho {account.name}</h2>
-    <div className="admin-form-grid">
+    <div className="workspace-form-grid">
       <label>Vai trò
         <select autoFocus value={role} onChange={event => change({ role: event.target.value as Role })}>
           {grantableRoles(session).map(id => <option value={id} key={id}>{roleLabels[id]}</option>)}
@@ -59,7 +59,7 @@ export function GrantForm({ account, session, faculties, departments, busy, onSu
         </select>
       </label>}
     </div>
-    <div className="admin-inline">
+    <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy || !isGrantComplete(choice)}>Cấp quyền</button>
       <button className="workspace-button" type="button" onClick={onClose} disabled={busy}>Đóng</button>
     </div>
@@ -78,13 +78,13 @@ function DepartmentChoice({ optional, emptyLabel, facultyId, departments, value,
   const isEmpty = departments.length === 0;
   const noChoiceLabel = !facultyId ? 'Chọn Khoa trước' : isEmpty ? 'Khoa này chưa có Bộ môn' : optional ? emptyLabel : 'Chọn Bộ môn';
 
-  return <div className="admin-field">
+  return <div className="workspace-field">
     <label>{optional ? 'Bộ môn (không bắt buộc)' : 'Bộ môn'}
       <select value={value} disabled={isEmpty} required={!optional} aria-describedby={optional ? hintId : undefined} onChange={event => onChange(event.target.value)}>
         <option value="" disabled={!optional}>{noChoiceLabel}</option>
         {departments.map(department => <option value={department.id} key={department.id}>{department.name}</option>)}
       </select>
     </label>
-    {optional && <p className="admin-hint" id={hintId}>Bộ môn nơi người này làm việc.</p>}
+    {optional && <p className="workspace-hint" id={hintId}>Bộ môn nơi người này làm việc.</p>}
   </div>;
 }

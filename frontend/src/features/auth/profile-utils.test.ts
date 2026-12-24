@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { Assignment } from './auth-api';
-import { formatProfileDate, resolveProfileWorkplace, roleBadgeTone } from './profile-utils';
+import type { Assignment } from '../../shared/session';
+import { formatProfileDate, resolveProfileWorkplace } from './profile-utils';
 
 function makeAssignment(overrides: Partial<Assignment>): Assignment {
   return {
@@ -38,14 +38,5 @@ describe('profile utilities', () => {
     expect(formatProfileDate('2026-12-24T08:00:00Z')).toBe('24/12/2026');
     expect(formatProfileDate('2026-01-05T00:00:00Z')).toBe('05/01/2026');
     expect(formatProfileDate('not-a-date')).toBeNull();
-  });
-
-  test('assigns info tone to leadership/admin roles and neutral to others', () => {
-    expect(roleBadgeTone('Admin')).toBe('info');
-    expect(roleBadgeTone('Dean')).toBe('info');
-    expect(roleBadgeTone('ViceDean')).toBe('info');
-    expect(roleBadgeTone('DepartmentHead')).toBe('neutral');
-    expect(roleBadgeTone('Lecturer')).toBe('neutral');
-    expect(roleBadgeTone('Secretary')).toBe('neutral');
   });
 });

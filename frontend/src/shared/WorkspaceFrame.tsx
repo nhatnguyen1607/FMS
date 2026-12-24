@@ -3,12 +3,14 @@ import type { ReactNode } from 'react';
 import { Icon } from './Icons';
 import { userInitials } from './user-initials';
 import './workspace.css';
+import './workspace-controls.css';
 
-export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
+/** The name is plain text unless `nameLink` gives a link that shows it. */
+export function WorkspaceUser({ name, role, nameLink }: { name: string; role?: string; nameLink?: ReactNode }) {
   const initials = userInitials(name);
   return <div className="workspace-user">
     <span className="workspace-avatar" aria-hidden="true">{initials}</span>
-    <div><strong>{name}</strong>{role && <span className="workspace-user-role"><BreakableEmail text={role} /></span>}</div>
+    <div><strong>{nameLink ?? name}</strong>{role && <span className="workspace-user-role"><BreakableEmail text={role} /></span>}</div>
   </div>;
 }
 
