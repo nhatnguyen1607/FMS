@@ -1,5 +1,6 @@
+import type { Role } from '../../shared/roles';
 import type {
-  AcademicMetrics, DashboardFilters, DashboardGateway, DashboardRole, DashboardScope, DashboardSummary, Department,
+  AcademicMetrics, DashboardFilters, DashboardGateway, DashboardScope, DashboardSummary, Department,
   EarlyWarning, PendingApproval, Progress, ReportJob, ReportRequest, ReportSheet, WorkloadRow,
 } from './dashboard-api';
 import { dateTimeText, numberText, percentText, progressText, rateText, semesterLabels, warningLabels } from './dashboard-format';
@@ -10,7 +11,7 @@ const departments: Department[] = [
   { id: 'ktmt', name: 'Kỹ thuật máy tính', shortName: 'Kỹ thuật máy tính' },
 ];
 
-const roles: Record<DashboardRole, { scope: DashboardScope; userName: string }> = {
+const roles: Record<Role, { scope: DashboardScope; userName: string }> = {
   Dean: { scope: { role: 'Dean', kind: 'faculty', label: 'Toàn khoa' }, userName: 'Nguyễn Minh Anh' },
   ViceDean: { scope: { role: 'ViceDean', kind: 'portfolio', label: 'Lĩnh vực đào tạo', portfolio: 'training' }, userName: 'Trần Thu Hà' },
   DepartmentHead: { scope: { role: 'DepartmentHead', kind: 'department', label: 'Bộ môn Công nghệ thông tin' }, userName: 'Phạm Quang Minh' },
@@ -80,7 +81,7 @@ function rate(items: Term[], field: 'graduation' | 'academicWarning') {
   return { count: completed, total: target };
 }
 
-export function createDashboardPreview(role: DashboardRole, approved: Set<string>, assignment?: {
+export function createDashboardPreview(role: Role, approved: Set<string>, assignment?: {
   facultyName: string; department: string | null; portfolio: DashboardScope['portfolio'] | null;
 }): { userName: string; gateway: DashboardGateway } {
   const { scope: defaultScope, userName } = roles[role];

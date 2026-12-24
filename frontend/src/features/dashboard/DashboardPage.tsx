@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Icon } from '../../shared/Icons';
+import { roleLabels } from '../../shared/roles';
+import type { Role } from '../../shared/roles';
 import { WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { AcademicKpis, ApprovalPanel, OperationsKpis, WarningPanel, WorkloadPanel } from './DashboardPanels';
 import type { WarningFilters } from './DashboardPanels';
 import { DashboardReports } from './DashboardReports';
-import { roleLabels } from './dashboard-api';
-import type { DashboardFilters, DashboardGateway, DashboardRole, DashboardSummary, EarlyWarning, PendingApproval, Semester, WorkloadRow } from './dashboard-api';
+import type { DashboardFilters, DashboardGateway, DashboardSummary, EarlyWarning, PendingApproval, Semester, WorkloadRow } from './dashboard-api';
 import { dateTimeText, numberText, semesterLabels, warningLabels } from './dashboard-format';
 import './dashboard.css';
 
@@ -99,9 +100,9 @@ function DetailsDialog({ selection, summary, approve, onClose }: {
 export function DashboardPage({ gateway, userName, role, preview = false, onChangeRole, roleControlRef, onExit, exitDisabled, sessionError, accountControls, onManage }: {
   gateway: DashboardGateway;
   userName: string;
-  role?: DashboardRole;
+  role?: Role;
   preview?: boolean;
-  onChangeRole?: (role: DashboardRole) => void;
+  onChangeRole?: (role: Role) => void;
   roleControlRef?: RefObject<HTMLSelectElement | null>;
   onExit: () => void;
   exitDisabled?: boolean;
@@ -177,7 +178,7 @@ export function DashboardPage({ gateway, userName, role, preview = false, onChan
       onExit={onExit} exitDisabled={exitDisabled} exitLabel={canChangeRole ? 'Thoát bản xem trước' : undefined} account={<>
           {accountControls}
           {canChangeRole && activeRole && <label className="dash-role-select"><span>Vai trò mô phỏng</span>
-            <select ref={roleControlRef} value={activeRole} onChange={event => canChangeRole(event.target.value as DashboardRole)}>
+            <select ref={roleControlRef} value={activeRole} onChange={event => canChangeRole(event.target.value as Role)}>
               {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>}

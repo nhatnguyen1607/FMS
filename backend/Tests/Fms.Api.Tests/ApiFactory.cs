@@ -17,14 +17,14 @@ internal sealed class ApiFactory(string connectionString = "", string environmen
         builder.ConfigureTestServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
     }
 
-    internal HttpClient CreateBrowser()
+    internal HttpClient CreateBrowser(bool includeHeader = true)
     {
         var client = CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false,
         });
-        client.DefaultRequestHeaders.Add("X-FMS-Request", "1");
+        if (includeHeader) client.DefaultRequestHeaders.Add("X-FMS-Request", "1");
         return client;
     }
 }

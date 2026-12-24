@@ -79,8 +79,9 @@ public class PermissionTests
     [Fact]
     public async Task Revoking_the_last_role_ends_the_session()
     {
-        var accountId = await database.CreateAccountAsync("test-revoked", "Lecturer");
-        using var browser = await database.SignInAsync("test-revoked");
+        var username = $"test-revoked-{Guid.NewGuid():N}";
+        var accountId = await database.CreateAccountAsync(username, "Lecturer");
+        using var browser = await database.SignInAsync(username);
         var accounts = database.Services.GetRequiredService<AccountStore>();
         var session = await accounts.FindSessionAsync(accountId, null, Cancel);
 
@@ -91,7 +92,11 @@ public class PermissionTests
 
     private async Task<HttpStatusCode> GrantLecturerAsync(Guid facultyId, string role)
     {
-        var grant = new { login = "test-lecturer", facultyId, role };
-        return (await database.Dean.PostAsJsonAsync("/api/v1/administration/assignments", grant, Cancel)).StatusCode;
+        var login = $"test-grant-{Guid.NewGuid():N}";
+        await database.CreateAccountAsync(login, "Lecturer");
+        var grant = new { login, facultyId, role };
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, "/api/v1/administration/assignments", grant);
+        using var response = await database.Dean.SendAsync(request, Cancel);
+        return response.StatusCode;
     }
 }

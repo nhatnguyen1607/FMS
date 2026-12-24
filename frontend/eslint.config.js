@@ -18,9 +18,4 @@ export default defineConfig([
   },
   { files: ['src/features/*/*.{ts,tsx}'], rules: forbidOtherFeatures('^\\.\\./(?!\\.\\./)') },
   { files: ['src/features/*/*/**/*.{ts,tsx}'], rules: forbidOtherFeatures('^\\.\\./\\.\\./(?!\\.\\./)') },
-  {
-    // Existing links between sign-in and the dashboard. Remove a file here once its shared code has moved. Do not add files.
-    files: ['src/features/auth/AdministrationPage.tsx', 'src/features/auth/auth-api.ts', 'src/features/dashboard/DashboardPreview.tsx'],
-    rules: { 'no-restricted-imports': 'off' },
-  },
 ]);
