@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Fms.Api.Tests;
 using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,6 +109,56 @@ public sealed class DatabaseFixture : IAsyncLifetime
         if (includeHeader) request.Headers.Add("X-FMS-Request", "1");
         return request;
     }
+
+    /// <summary>Sends a write request with the app header and returns its status.</summary>
+    internal static async Task<HttpStatusCode> WriteAsync(HttpClient browser, HttpMethod method, string path, object? body = null)
+    {
+        using var request = CreateWriteRequest(method, path, body);
+        using var response = await browser.SendAsync(request, TestContext.Current.CancellationToken);
+        return response.StatusCode;
+    }
+
+    /// <summary>Reads the user list. Tests share a database, so each one searches for a text only its own people have.</summary>
+    internal static async Task<JsonElement[]> FindUsersAsync(HttpClient browser, string search, string filters = "")
+    {
+        var page = await browser.GetFromJsonAsync<JsonElement>($"/api/v1/users?pageSize=100&search={Uri.EscapeDataString(search)}{filters}",
+            TestContext.Current.CancellationToken);
+        return [.. page.GetProperty("items").EnumerateArray()];
+    }
+
+    internal async Task<Guid> CreateFacultyAsync(string? name = null)
+    {
+        await using var command = Source.CreateCommand("INSERT INTO faculties (name) VALUES (@name) RETURNING id");
+        command.Parameters.AddWithValue("name", name ?? $"Test faculty {Guid.NewGuid():N}");
+        return (Guid)(await command.ExecuteScalarAsync())!;
+    }
+
+    internal async Task<T> ReadAsync<T>(string sql, Guid id)
+    {
+        await using var command = Source.CreateCommand(sql);
+        command.Parameters.AddWithValue("id", id);
+        return (T)(await command.ExecuteScalarAsync())!;
+    }
+
+    internal sealed record HistoryRow(string Action, Guid? UserId, string RecordType, JsonElement? Old, JsonElement? New, IPAddress? Address);
+
+    internal async Task<List<HistoryRow>> ReadHistoryAsync(Guid recordId)
+    {
+        await using var command = Source.CreateCommand("""
+            SELECT action,user_id,record_type,old_value,new_value,ip_address FROM audit_logs
+            WHERE record_id=@record ORDER BY created_at
+            """);
+        command.Parameters.AddWithValue("record", recordId);
+        await using var reader = await command.ExecuteReaderAsync();
+        var rows = new List<HistoryRow>();
+        while (await reader.ReadAsync())
+            rows.Add(new(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetGuid(1), reader.GetString(2),
+                ReadJson(reader, 3), ReadJson(reader, 4), reader.IsDBNull(5) ? null : reader.GetFieldValue<IPAddress>(5)));
+        return rows;
+    }
+
+    private static JsonElement? ReadJson(NpgsqlDataReader reader, int index) =>
+        reader.IsDBNull(index) ? null : JsonSerializer.Deserialize<JsonElement>(reader.GetString(index));
 
     private async Task AddRoleAsync(string role, Guid? department = null, string? portfolio = null)
     {

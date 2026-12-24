@@ -1,6 +1,7 @@
 using Fms.Accounts.Data;
 using Fms.Accounts.Endpoints;
 using Fms.Accounts.Services;
+using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,12 @@ public static class AccountsModule
     {
         services.AddFmsAuthentication(configuration, environment);
         if (!string.IsNullOrWhiteSpace(configuration.GetConnectionString("Fms")))
+        {
+            services.AddSingleton<IAuditLog, AuditLog>();
             services.AddSingleton<AccountStore>();
+            services.AddSingleton<AccessStore>();
+            services.AddSingleton<UserDirectory>();
+        }
     }
 
     public static void MapAccounts(this IEndpointRouteBuilder routes, bool hasDatabase)
@@ -22,6 +28,9 @@ public static class AccountsModule
         routes.MapFmsAuth();
         if (hasDatabase) routes.MapAdministration();
     }
+
+    /// <summary>Gives Admin to the person named by <c>Auth:FirstAdminEmail</c> while the database has no Admin.</summary>
+    public static Task EnsureFirstAdminAsync(IServiceProvider services) => FirstAdmin.EnsureAsync(services);
 
     public static Task SeedSamplesAsync(IServiceProvider services) =>
         services.GetRequiredService<FmsAuthentication.AuthOptions>().Samples.Length == 0

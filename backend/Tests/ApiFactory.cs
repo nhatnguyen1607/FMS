@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,8 +15,9 @@ using Npgsql;
 namespace Fms.Testing;
 
 internal sealed class ApiFactory(string connectionString = "", string environment = "Production", bool enableSampleAccounts = false,
-    string? testDatabase = null) : WebApplicationFactory<Program>
+    string? testDatabase = null, string firstAdminEmail = "") : WebApplicationFactory<Program>
 {
+    internal static readonly IPAddress CallerAddress = IPAddress.Parse("203.0.113.7");
     private static readonly Uri BaseAddress = new("https://localhost");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -23,8 +25,10 @@ internal sealed class ApiFactory(string connectionString = "", string environmen
         builder.UseEnvironment(environment);
         builder.UseSetting("ConnectionStrings:Fms", connectionString);
         builder.UseSetting("Auth:EnableSampleAccounts", enableSampleAccounts.ToString());
+        builder.UseSetting("Auth:FirstAdminEmail", firstAdminEmail);
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<IStartupFilter, CallerAddressFilter>();
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
             if (testDatabase is not null) services.AddSingleton(_ => NpgsqlDataSource.Create(testDatabase));
         });
@@ -47,5 +51,19 @@ internal sealed class ApiFactory(string connectionString = "", string environmen
         var container = new CookieContainer();
         container.Add(BaseAddress, new Cookie(options.Cookie.Name!, cookie, "/"));
         return CreateDefaultClient(BaseAddress, new CookieContainerHandler(container));
+    }
+
+    /// <summary>The test server has no network connection, so requests get a fixed address in the form Kestrel uses.</summary>
+    private sealed class CallerAddressFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((http, following) =>
+            {
+                http.Connection.RemoteIpAddress = CallerAddress.MapToIPv6();
+                return following(http);
+            });
+            next(app);
+        };
     }
 }

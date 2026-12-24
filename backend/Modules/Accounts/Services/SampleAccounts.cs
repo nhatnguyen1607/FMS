@@ -79,7 +79,7 @@ internal static class SampleAccounts
             command.Parameters.AddWithValue("code", sample.Code);
             command.Parameters.AddWithValue("name", sample.Name);
             command.Parameters.AddWithValue("membership", NpgsqlDbType.Uuid, (object?)membership ?? DBNull.Value);
-            AccountStore.SetGrantParameters(command, sample.Role, facultyId, departmentId, sample.Portfolio);
+            AccessStore.SetGrantParameters(command, sample.Role, facultyId, departmentId, sample.Portfolio);
             await command.ExecuteNonQueryAsync();
         }
         if (sampleDepartment is Guid lecturerDepartment)

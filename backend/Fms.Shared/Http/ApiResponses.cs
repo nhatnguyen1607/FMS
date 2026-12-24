@@ -1,3 +1,5 @@
+using System.Net;
+using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Http;
 
 namespace Fms.Shared.Http;
@@ -6,4 +8,11 @@ public static class ApiResponses
 {
     public static bool IsAppRequest(HttpContext http) => http.Request.Headers["X-FMS-Request"] == "1";
     public static IResult Error(int status, string message) => Results.Problem(message, statusCode: status);
+    public static IResult MissingHeader() => Error(400, "Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại.");
+    public static IResult Forbidden() => Error(403, "Bạn không có quyền thực hiện thao tác này.");
+
+    public static Actor GetActor(HttpContext http) => new(http.Features.Get<ICurrentUser>()?.Id, GetCallerAddress(http));
+
+    public static IPAddress? GetCallerAddress(HttpContext http) =>
+        http.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } mapped ? mapped.MapToIPv4() : http.Connection.RemoteIpAddress;
 }

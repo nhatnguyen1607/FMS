@@ -1,14 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Fms.Faculties.Data;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Fms.Api.Tests;
 
 public sealed class ModuleBehaviorTests(DatabaseFixture database)
 {
-    private const string Administration = "/api/v1/administration";
+    private const string Api = "/api/v1";
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Theory]
@@ -17,13 +15,13 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
     public async Task A_faculty_with_assignments_or_departments_cannot_be_deleted(bool hasAssignment)
     {
         RequireDatabase();
-        var faculty = await CreateFacultyAsync();
+        var faculty = await database.CreateFacultyAsync();
         if (hasAssignment)
             await database.CreateAccountAsync(UniqueName(), "Lecturer", faculty);
         else
             await database.CreateDepartmentAsync(faculty);
 
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Administration}/faculties/{faculty}", null);
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/faculties/{faculty}", null);
         using var response = await database.Admin.SendAsync(request, Cancel);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -33,39 +31,39 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
     {
         RequireDatabase();
         var userId = await database.CreateAccountAsync(UniqueName());
-        Assert.Equal(HttpStatusCode.NotFound, await GrantAsync(new { userId = Guid.NewGuid(), facultyId = database.OwnFaculty, role = "Lecturer" }));
-        Assert.Equal(HttpStatusCode.NotFound, await GrantAsync(new { userId, facultyId = Guid.NewGuid(), role = "Secretary" }));
-        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(new { userId, role = "Lecturer" }));
-        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(new { userId, facultyId = database.OwnFaculty, role = "ViceDean" }));
-        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(new { userId, facultyId = database.OwnFaculty, role = "DepartmentHead" }));
-        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(new
+        Assert.Equal(HttpStatusCode.NotFound, await GrantAsync(Guid.NewGuid(), new { facultyId = database.OwnFaculty, role = "Lecturer" }));
+        Assert.Equal(HttpStatusCode.NotFound, await GrantAsync(userId, new { facultyId = Guid.NewGuid(), role = "Secretary" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(userId, new { role = "Lecturer" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(userId, new { facultyId = database.OwnFaculty, role = "ViceDean" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(userId, new { facultyId = database.OwnFaculty, role = "DepartmentHead" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await GrantAsync(userId, new
         {
-            userId,
             facultyId = database.OwnFaculty,
             departmentId = database.OtherDepartment,
             role = "DepartmentHead",
         }));
 
-        var grant = new { userId, facultyId = Guid.NewGuid(), departmentId = Guid.NewGuid(), portfolio = "ignored", role = "Admin" };
-        Assert.Equal(HttpStatusCode.NoContent, await GrantAsync(grant));
-        Assert.Equal(HttpStatusCode.Conflict, await GrantAsync(grant));
+        var grant = new { facultyId = Guid.NewGuid(), departmentId = Guid.NewGuid(), portfolio = "ignored", role = "Admin" };
+        Assert.Equal(HttpStatusCode.NoContent, await GrantAsync(userId, grant));
+        Assert.Equal(HttpStatusCode.Conflict, await GrantAsync(userId, grant));
 
         await using var command = database.Source.CreateCommand("SELECT granted_by FROM assignments WHERE user_id=@user AND role='Admin'");
         command.Parameters.AddWithValue("user", userId);
         Assert.Equal(database.UserFor("Admin"), await command.ExecuteScalarAsync(Cancel));
 
-        var departmentGrant = new { userId, facultyId = database.OwnFaculty, departmentId = database.OwnDepartment, role = "DepartmentHead" };
-        Assert.Equal(HttpStatusCode.NoContent, await GrantAsync(departmentGrant));
-        Assert.Equal(HttpStatusCode.Conflict, await GrantAsync(departmentGrant));
+        var departmentGrant = new { facultyId = database.OwnFaculty, departmentId = database.OwnDepartment, role = "DepartmentHead" };
+        Assert.Equal(HttpStatusCode.NoContent, await GrantAsync(userId, departmentGrant));
+        Assert.Equal(HttpStatusCode.Conflict, await GrantAsync(userId, departmentGrant));
     }
 
     [Fact]
-    public async Task Session_and_overview_use_database_faculty_order_then_role_order()
+    public async Task Session_and_user_list_use_database_faculty_order_then_role_order()
     {
         RequireDatabase();
-        var first = await CreateFacultyAsync($"ổ {UniqueName()}");
-        var second = await CreateFacultyAsync($"Z {UniqueName()}");
-        var account = await database.CreateAccountAsync(UniqueName(), "Lecturer", second);
+        var first = await database.CreateFacultyAsync($"ổ {UniqueName()}");
+        var second = await database.CreateFacultyAsync($"Z {UniqueName()}");
+        var code = UniqueName();
+        var account = await database.CreateAccountAsync(code, "Lecturer", second);
         await database.AddAssignmentAsync(account, "Lecturer", first);
         await database.AddAssignmentAsync(account, "Dean", first);
         await using var command = database.Source.CreateCommand("""
@@ -80,16 +78,17 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
 
         using var browser = database.SignIn(account);
         var session = await browser.GetFromJsonAsync<JsonElement>("/api/v1/auth/me", Cancel);
-        var overview = await database.Admin.GetFromJsonAsync<JsonElement>($"{Administration}/overview", Cancel);
-        var overviewAccount = Assert.Single(overview.GetProperty("accounts").EnumerateArray(),
-            row => row.GetProperty("id").GetGuid() == account);
+        var listed = Assert.Single(await DatabaseFixture.FindUsersAsync(database.Admin, code));
         Assert.Equal(expected[0], session.GetProperty("activeAssignment").GetProperty("id").GetGuid());
         Assert.Equal(expected, AssignmentIds(session));
-        Assert.Equal(expected, AssignmentIds(overviewAccount));
+        Assert.Equal(expected, AssignmentIds(listed));
     }
 
     [Theory]
     [InlineData("POST", "/api/v1/administration/accounts")]
+    [InlineData("GET", "/api/v1/administration/overview")]
+    [InlineData("POST", "/api/v1/administration/assignments")]
+    [InlineData("POST", "/api/v1/administration/faculties")]
     [InlineData("POST", "/api/v1/auth/login")]
     [InlineData("GET", "/api/v1/dashboard/summary")]
     public async Task Removed_paths_stay_unmapped_with_a_database(string method, string path)
@@ -100,20 +99,14 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private async Task<HttpStatusCode> GrantAsync(object grant)
+    private async Task<HttpStatusCode> GrantAsync(Guid userId, object grant)
     {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/assignments", grant);
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/users/{userId}/assignments", grant);
         using var response = await database.Admin.SendAsync(request, Cancel);
         return response.StatusCode;
     }
 
     private void RequireDatabase() => Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the module tests.");
-
-    private async Task<Guid> CreateFacultyAsync(string? name = null)
-    {
-        var faculty = await database.Services.GetRequiredService<FacultyStore>().SaveFacultyAsync(null, name ?? UniqueName(), Cancel);
-        return faculty!.Id;
-    }
 
     private static IEnumerable<Guid> AssignmentIds(JsonElement account) =>
         account.GetProperty("assignments").EnumerateArray().Select(row => row.GetProperty("id").GetGuid());

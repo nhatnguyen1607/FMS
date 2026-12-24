@@ -9,7 +9,7 @@ namespace Fms.Api.Tests;
 public class PermissionTests
 {
     private const string Auth = "/api/v1/auth";
-    private const string Administration = "/api/v1/administration";
+    private const string Api = "/api/v1";
     private readonly DatabaseFixture database;
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -23,9 +23,18 @@ public class PermissionTests
     [InlineData("GET", Auth + "/me")]
     [InlineData("POST", Auth + "/scope")]
     [InlineData("POST", Auth + "/logout")]
-    [InlineData("GET", Administration + "/overview")]
-    [InlineData("POST", Administration + "/assignments")]
-    [InlineData("POST", Administration + "/faculties")]
+    [InlineData("GET", Api + "/faculties")]
+    [InlineData("POST", Api + "/faculties")]
+    [InlineData("PUT", Api + "/faculties/00000000-0000-0000-0000-000000000001")]
+    [InlineData("DELETE", Api + "/faculties/00000000-0000-0000-0000-000000000001")]
+    [InlineData("GET", Api + "/departments")]
+    [InlineData("POST", Api + "/departments")]
+    [InlineData("PUT", Api + "/departments/00000000-0000-0000-0000-000000000001")]
+    [InlineData("DELETE", Api + "/departments/00000000-0000-0000-0000-000000000001")]
+    [InlineData("GET", Api + "/users")]
+    [InlineData("PATCH", Api + "/users/00000000-0000-0000-0000-000000000001/status")]
+    [InlineData("POST", Api + "/users/00000000-0000-0000-0000-000000000001/assignments")]
+    [InlineData("DELETE", Api + "/assignments/00000000-0000-0000-0000-000000000001")]
     public async Task Anonymous_visitors_cannot_access_protected_endpoints(string method, string path)
     {
         using var browser = database.CreateBrowser();
@@ -37,10 +46,10 @@ public class PermissionTests
     [Fact]
     public async Task Dean_sees_only_their_own_faculty_and_departments()
     {
-        var overview = await database.Dean.GetFromJsonAsync<JsonElement>(Administration + "/overview", Cancel);
-        var faculty = Assert.Single(overview.GetProperty("faculties").EnumerateArray());
+        var faculties = await database.Dean.GetFromJsonAsync<JsonElement>(Api + "/faculties", Cancel);
+        var faculty = Assert.Single(faculties.EnumerateArray());
         Assert.Equal(database.OwnFaculty, faculty.GetProperty("id").GetGuid());
-        var departments = overview.GetProperty("departments").EnumerateArray().ToArray();
+        var departments = (await database.Dean.GetFromJsonAsync<JsonElement>(Api + "/departments", Cancel)).EnumerateArray().ToArray();
         Assert.Contains(departments, department => department.GetProperty("id").GetGuid() == database.OwnDepartment);
         Assert.All(departments, department => Assert.Equal(database.OwnFaculty, department.GetProperty("facultyId").GetGuid()));
     }
@@ -65,17 +74,17 @@ public class PermissionTests
     [Fact]
     public async Task Dean_only_sees_eligible_people_and_own_assignments()
     {
-        var other = await database.CreateAccountAsync(UniqueCode(), "Lecturer", database.OtherFaculty);
-        var otherMember = await database.CreateAccountAsync(UniqueCode(), membership: database.OtherDepartment);
-        var ownMember = await database.CreateAccountAsync(UniqueCode(), membership: database.OwnDepartment);
-        var unassigned = await database.CreateAccountAsync(UniqueCode());
-        var ownMemberElsewhere = await database.CreateAccountAsync(UniqueCode(), "Lecturer", database.OtherFaculty, membership: database.OwnDepartment);
-        var dual = await database.CreateAccountAsync(UniqueCode(), "Lecturer", database.OtherFaculty);
+        var marker = UniqueCode();
+        var other = await database.CreateAccountAsync($"{marker}-other", "Lecturer", database.OtherFaculty);
+        var otherMember = await database.CreateAccountAsync($"{marker}-other-member", membership: database.OtherDepartment);
+        var ownMember = await database.CreateAccountAsync($"{marker}-own-member", membership: database.OwnDepartment);
+        var unassigned = await database.CreateAccountAsync($"{marker}-unassigned");
+        var ownMemberElsewhere = await database.CreateAccountAsync($"{marker}-own-member-elsewhere", "Lecturer", database.OtherFaculty, membership: database.OwnDepartment);
+        var dual = await database.CreateAccountAsync($"{marker}-dual", "Lecturer", database.OtherFaculty);
         var ownAssignment = await database.AddAssignmentAsync(dual, "Secretary");
-        var admin = await database.CreateAccountAsync(UniqueCode(), "Admin", membership: database.OwnDepartment);
+        var admin = await database.CreateAccountAsync($"{marker}-admin", "Admin", membership: database.OwnDepartment);
         await database.AddAssignmentAsync(admin, "Lecturer");
-        var overview = await database.Dean.GetFromJsonAsync<JsonElement>(Administration + "/overview", Cancel);
-        var accounts = overview.GetProperty("accounts").EnumerateArray().ToDictionary(a => a.GetProperty("id").GetGuid());
+        var accounts = (await DatabaseFixture.FindUsersAsync(database.Dean, marker)).ToDictionary(a => a.GetProperty("id").GetGuid());
 
         Assert.DoesNotContain(other, accounts.Keys);
         Assert.DoesNotContain(otherMember, accounts.Keys);
@@ -143,7 +152,7 @@ public class PermissionTests
         var id = await database.CreateAccountAsync(UniqueCode(), "Lecturer");
         var adminAssignment = await database.AddAssignmentAsync(id, "Admin");
         using var browser = database.SignIn(id);
-        using var before = await browser.GetAsync(Administration + "/overview", Cancel);
+        using var before = await browser.GetAsync(Api + "/users", Cancel);
         Assert.Equal(HttpStatusCode.Forbidden, before.StatusCode);
         using var unknown = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, Auth + "/scope", new { assignmentId = Guid.NewGuid() });
         using var denied = await browser.SendAsync(unknown, Cancel);
@@ -152,7 +161,7 @@ public class PermissionTests
         using var switched = await browser.SendAsync(scope, Cancel);
         var session = await switched.Content.ReadFromJsonAsync<JsonElement>(Cancel);
         Assert.Equal(adminAssignment, session.GetProperty("activeAssignment").GetProperty("id").GetGuid());
-        using var after = await browser.GetAsync(Administration + "/overview", Cancel);
+        using var after = await browser.GetAsync(Api + "/users", Cancel);
         Assert.Equal(HttpStatusCode.OK, after.StatusCode);
         using var logout = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, Auth + "/logout", null);
         using var signedOut = await browser.SendAsync(logout, Cancel);
@@ -163,14 +172,14 @@ public class PermissionTests
 
     private async Task<HttpStatusCode> GrantAsDeanAsync(Guid userId, Guid facultyId, string role)
     {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, Administration + "/assignments", new { userId, facultyId, role });
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/users/{userId}/assignments", new { facultyId, role });
         using var response = await database.Dean.SendAsync(request, Cancel);
         return response.StatusCode;
     }
 
     private static async Task<HttpStatusCode> RevokeAsync(HttpClient browser, Guid id)
     {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Administration}/assignments/{id}", null);
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/assignments/{id}", null);
         using var response = await browser.SendAsync(request, Cancel);
         return response.StatusCode;
     }

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { AdministrationPage } from '../features/auth/AdministrationPage';
+import { AdministrationPage } from '../features/auth/administration/AdministrationPage';
 import { changeScope, formatAssignmentScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
 import type { AuthOptions, Session } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
+import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
+import { menuFor, resolveAdminTab } from './navigation';
+import type { Screen } from './navigation';
 
 type AppRoute = 'administration' | 'profile';
-type AdminTab = 'faculties' | 'accounts';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
@@ -27,15 +29,15 @@ function readRoute(): AppRoute {
   return window.location.pathname === '/profile' ? 'profile' : 'administration';
 }
 
-function readAdminTab(): AdminTab {
-  return window.history.state?.tab === 'accounts' ? 'accounts' : 'faculties';
+function readRequestedTab(): unknown {
+  return window.history.state?.tab;
 }
 
 export function App() {
   const [options, setOptions] = useState<AuthOptions | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [route, setRoute] = useState<AppRoute>(readRoute);
-  const [adminTab, setAdminTab] = useState<AdminTab>(readAdminTab);
+  const [requestedTab, setRequestedTab] = useState<unknown>(readRequestedTab);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -43,11 +45,10 @@ export function App() {
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
 
-  const activeRole = session?.activeAssignment.role ?? null;
-  const isAdmin = activeRole === 'Admin';
-  const canAccessAdmin = activeRole === 'Admin' || activeRole === 'Dean';
-  const showingAdmin = canAccessAdmin && route === 'administration';
-  const effectiveTab: AdminTab = isAdmin ? adminTab : 'accounts';
+  const adminTab = session ? resolveAdminTab(session.activeAssignment.role, requestedTab) : null;
+  const shownTab = route === 'administration' ? adminTab : null;
+  const showingAdmin = shownTab !== null;
+  const shownScreen: Screen = shownTab ?? 'profile';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,7 +71,7 @@ export function App() {
     const onPopState = () => {
       focusAfterRoute.current = true;
       setRoute(readRoute());
-      setAdminTab(readAdminTab());
+      setRequestedTab(readRequestedTab());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -89,12 +90,14 @@ export function App() {
     if (window.location.pathname !== path || window.location.search) window.history.replaceState(null, '', path);
   }, [options, session, showingAdmin]);
 
-  function navigate(nextRoute: AppRoute, nextTab: AdminTab = effectiveTab) {
-    if (nextRoute === route && nextTab === effectiveTab) return;
+  function navigate(screen: Screen) {
+    if (screen === shownScreen) return;
+    const nextRoute: AppRoute = screen === 'profile' ? 'profile' : 'administration';
+    const nextTab = screen === 'profile' ? adminTab : screen;
     focusAfterRoute.current = nextRoute !== route;
-    setAdminTab(nextTab);
+    setRequestedTab(nextTab);
     setRoute(nextRoute);
-    window.history.pushState({ tab: nextTab }, '', nextRoute === 'profile' ? '/profile' : '/administration');
+    window.history.pushState({ tab: nextTab }, '', `/${nextRoute}`);
   }
 
   async function onSample(code: string) {
@@ -102,11 +105,9 @@ export function App() {
     setBusy(true);
     try {
       const next = await signInSample(code);
-      const nextRole = next.activeAssignment.role;
-      const nextCanAdmin = nextRole === 'Admin' || nextRole === 'Dean';
       setSession(next);
-      setAdminTab(nextRole === 'Admin' ? 'faculties' : 'accounts');
-      setRoute(nextCanAdmin ? 'administration' : 'profile');
+      setRequestedTab(null);
+      setRoute(resolveAdminTab(next.activeAssignment.role, null) ? 'administration' : 'profile');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng tài khoản mẫu. Vui lòng thử lại.');
     } finally { setBusy(false); }
@@ -158,14 +159,16 @@ export function App() {
     </select>
   </label>;
 
-  const navigation = canAccessAdmin ? <>
-    {isAdmin && <button type="button" aria-current={showingAdmin && effectiveTab === 'faculties' ? 'page' : undefined} onClick={() => navigate('administration', 'faculties')}><Icon name="building" size={19} />Các Khoa</button>}
-    <button type="button" aria-current={showingAdmin && effectiveTab === 'accounts' ? 'page' : undefined} onClick={() => navigate('administration', 'accounts')}><Icon name="shield" size={19} />Người dùng và quyền</button>
-    <button type="button" aria-current={!showingAdmin ? 'page' : undefined} onClick={() => navigate('profile')}><Icon name="person" size={19} />Thông tin tài khoản</button>
-  </> : <button type="button" aria-current="page"><Icon name="person" size={19} />Thông tin tài khoản</button>;
+  const navigation = session && menuFor(session.activeAssignment.role).map(({ label, items }) => (
+    <WorkspaceNavGroup label={label} key={label}>
+      {items.map(item => <button type="button" key={item.screen} aria-current={item.screen === shownScreen ? 'page' : undefined} onClick={() => navigate(item.screen)}>
+        <Icon name={item.icon} size={19} />{item.label}
+      </button>)}
+    </WorkspaceNavGroup>
+  ));
 
-  if (session && showingAdmin) {
-    return <AdministrationPage key={contextKey} session={session} tab={effectiveTab}
+  if (session && shownTab) {
+    return <AdministrationPage key={contextKey} session={session} tab={shownTab}
       navigation={navigation} navigationLabel="Quản trị"
       onExit={() => void onLogout()} exitDisabled={busy} sessionError={error}
       accountControls={assignmentPicker} onOwnRightsChange={reloadSession} />;
@@ -173,7 +176,7 @@ export function App() {
 
   if (session) {
     return <ProfilePage key={contextKey} session={session}
-      navigation={navigation} navigationLabel={canAccessAdmin ? 'Quản trị' : 'Cá nhân'}
+      navigation={navigation} navigationLabel={adminTab ? 'Quản trị' : 'Cá nhân'}
       onExit={() => void onLogout()} exitDisabled={busy} sessionError={error}
       accountControls={assignmentPicker} />;
   }
