@@ -9,9 +9,9 @@ import type { Session, UserProfile } from './auth-api';
 import { formatProfileDate, resolveProfileWorkplace, roleBadgeTone } from './profile-utils';
 import './profile.css';
 
-function FactValue({ value, tabular = false }: { value: string | null; tabular?: boolean }) {
+function FactValue({ value }: { value: string | null }) {
   if (!value) return <dd className="is-empty">Chưa cập nhật</dd>;
-  return <dd className={tabular ? 'workspace-tabular' : undefined}>{value}</dd>;
+  return <dd>{value}</dd>;
 }
 
 export function ProfilePage({ session, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls }: {
@@ -110,21 +110,6 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
             <dl className="profile-facts">
               <div><dt>Khoa</dt><FactValue value={workplace.faculty} /></div>
               <div><dt>Bộ môn</dt><FactValue value={workplace.department} /></div>
-            </dl>
-          </section>
-
-          <section className="workspace-panel profile-section" aria-labelledby="profile-signin-heading">
-            <h2 id="profile-signin-heading">Đăng nhập</h2>
-            <dl className="profile-facts">
-              <div>
-                <dt>Google</dt>
-                <dd>
-                  <StatusBadge tone={profile.googleLinked ? 'success' : 'neutral'}>
-                    {profile.googleLinked ? 'Đã liên kết' : 'Chưa liên kết'}
-                  </StatusBadge>
-                </dd>
-              </div>
-              <div><dt>Tham gia FMS từ</dt><FactValue value={formatProfileDate(profile.createdAt)} tabular /></div>
             </dl>
           </section>
         </div>

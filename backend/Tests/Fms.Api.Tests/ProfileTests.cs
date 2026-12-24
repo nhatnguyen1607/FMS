@@ -32,7 +32,7 @@ public sealed class ProfileTests
         Assert.Equal(HttpStatusCode.NoContent, granted.StatusCode);
 
         await using var setup = database.Source.CreateCommand("""
-            UPDATE users SET full_name=@name, google_id=@google, created_at=@date WHERE id=@id;
+            UPDATE users SET full_name=@name, google_id=@google WHERE id=@id;
             UPDATE assignments SET created_at=@date WHERE user_id=@id AND role=@role;
             SELECT f.name,d.name FROM faculties f JOIN departments d ON d.faculty_id=f.id WHERE d.id=@department
             """);
@@ -62,10 +62,8 @@ public sealed class ProfileTests
         Assert.Equal(name, profile.GetProperty("name").GetString());
         Assert.Equal(email, profile.GetProperty("email").GetString());
         Assert.Equal(code, profile.GetProperty("staffCode").GetString());
-        Assert.True(profile.GetProperty("googleLinked").GetBoolean());
         Assert.False(profile.TryGetProperty("googleId", out _));
         Assert.DoesNotContain(googleId, body);
-        Assert.Equal(date, profile.GetProperty("createdAt").GetDateTime());
         Assert.Equal(facultyName, profile.GetProperty("facultyName").GetString());
         Assert.Equal(departmentName, profile.GetProperty("departmentName").GetString());
 
@@ -86,7 +84,6 @@ public sealed class ProfileTests
         Assert.Equal(JsonValueKind.Null, profile.GetProperty("facultyName").ValueKind);
         Assert.Equal(JsonValueKind.Null, profile.GetProperty("departmentName").ValueKind);
         Assert.Equal(JsonValueKind.Null, profile.GetProperty("email").ValueKind);
-        Assert.False(profile.GetProperty("googleLinked").GetBoolean());
     }
 
     private static Guid AssignmentId(JsonElement assignment) => assignment.GetProperty("id").GetGuid();

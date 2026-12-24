@@ -47,8 +47,7 @@ internal sealed class AccountStore(NpgsqlDataSource database)
     internal async Task<AccountProfile?> FindProfileAsync(Guid userId, CancellationToken ct)
     {
         await using var command = database.CreateCommand($"""
-            SELECT u.full_name,u.email,u.staff_code,u.google_id IS NOT NULL,u.created_at,
-                workplace_faculty.name,workplace.name,{AssignmentColumns},a.created_at,granter.full_name
+            SELECT u.full_name,u.email,u.staff_code,workplace_faculty.name,workplace.name,{AssignmentColumns},a.created_at,granter.full_name
             FROM users u JOIN assignments a ON a.user_id=u.id
             {AssignmentJoins}
             LEFT JOIN departments workplace ON workplace.id=u.department_id
@@ -62,11 +61,10 @@ internal sealed class AccountStore(NpgsqlDataSource database)
         if (!await reader.ReadAsync(ct)) return null;
 
         var profile = new AccountProfile(userId, reader.GetString(0), ReadNullable<string>(reader, 1),
-            ReadNullable<string>(reader, 2), reader.GetBoolean(3), reader.GetDateTime(4),
-            ReadNullable<string>(reader, 5), ReadNullable<string>(reader, 6), []);
+            ReadNullable<string>(reader, 2), ReadNullable<string>(reader, 3), ReadNullable<string>(reader, 4), []);
         do
         {
-            profile.Assignments.Add(new(ReadAssignment(reader, 7), reader.GetDateTime(14), ReadNullable<string>(reader, 15)));
+            profile.Assignments.Add(new(ReadAssignment(reader, 5), reader.GetDateTime(12), ReadNullable<string>(reader, 13)));
         } while (await reader.ReadAsync(ct));
 
         return profile;

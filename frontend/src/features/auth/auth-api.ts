@@ -39,8 +39,6 @@ export type UserProfile = {
   name: string;
   email: string | null;
   staffCode: string | null;
-  googleLinked: boolean;
-  createdAt: string;
   facultyName: string | null;
   departmentName: string | null;
   assignments: ProfileAssignment[];
