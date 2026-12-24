@@ -33,5 +33,8 @@
   --radius-control: 9px;
   --radius-panel: 14px;
   --control-height: 42px;
+  --space-tight: 8px;
+  --space-base: 16px;
+  --space-section: 24px;
   --color-line: color-mix(in srgb, var(--color-border) 70%, var(--color-surface));
 }

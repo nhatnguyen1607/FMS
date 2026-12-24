@@ -5,12 +5,13 @@ import { compareRoles, roleLabels, roleOrder } from '../../shared/roles';
 import type { Role } from '../../shared/roles';
 import { StatCards } from '../../shared/StatCards';
 import { StatusBadge } from '../../shared/StatusBadge';
-import type { BadgeTone } from '../../shared/StatusBadge';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { emptyAccountFilters, filterAccounts, hasActiveAccountFilters, hasNoRights } from './account-filters';
 import type { Account, AccountFilters, Department, Faculty, RoleFilter } from './account-filters';
+import { resolveAccountRowLocation } from './account-location';
 import { appRequest, formatAssignmentScope, portfolioLabels } from './auth-api';
-import type { Portfolio, Session } from './auth-api';
+import type { Assignment, Portfolio, Session } from './auth-api';
+import { roleBadgeTone } from './profile-utils';
 import './administration.css';
 
 type Overview = { faculties: Faculty[]; departments: Department[]; accounts: Account[] };
@@ -18,17 +19,14 @@ const api = '/api/v1/administration';
 const delegated: Role[] = ['ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'];
 const numbers = new Intl.NumberFormat('vi-VN');
 
-function roleBadgeTone(role: Role): BadgeTone {
-  if (role === 'Admin') return 'strong';
-  if (role === 'Dean' || role === 'ViceDean') return 'info';
-  return 'neutral';
-}
-
 type Tab = 'faculties' | 'accounts';
 type Feedback = { tab: Tab; notice?: string; error?: string };
 
-export function AdministrationPage({ session, onExit, exitDisabled, sessionError, accountControls, onOwnRightsChange }: {
+export function AdministrationPage({ session, tab, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOwnRightsChange }: {
   session: Session;
+  tab: Tab;
+  navigation: ReactNode;
+  navigationLabel: string;
   onExit: () => void;
   exitDisabled: boolean;
   sessionError: string;
@@ -36,9 +34,9 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
   onOwnRightsChange: () => Promise<void>;
 }) {
   const isAdmin = session.activeAssignment.role === 'Admin';
-  const [tab, setTab] = useState<Tab>(isAdmin ? 'faculties' : 'accounts');
   const [view, setView] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
   const [facultyEdit, setFacultyEdit] = useState<Faculty | null>(null);
@@ -53,17 +51,17 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
 
   useEffect(() => {
     const controller = new AbortController();
-    appRequest<Overview>(`${api}/overview`, 'GET', undefined, controller.signal).then(setView).catch(reason => {
-      if (!controller.signal.aborted) setLoadError(reason.message);
-    });
+    appRequest<Overview>(`${api}/overview`, 'GET', undefined, controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return;
+        setView(data);
+        setLoadError('');
+      })
+      .catch(reason => {
+        if (!controller.signal.aborted) setLoadError(reason.message);
+      });
     return () => controller.abort();
-  }, []);
-
-  function switchTab(next: Tab) {
-    if (next === tab) return;
-    setTab(next);
-    setFeedback(null);
-  }
+  }, [retryCount]);
 
   function openGrant(account: Account) {
     const ownFacultyId = account.departmentId
@@ -125,13 +123,21 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
   }
 
   // An answer can arrive after a tab change; it belongs to the tab where the action started.
+  if (feedback && feedback.tab !== tab) setFeedback(null);
   const { error = '', notice = '' } = feedback?.tab === tab ? feedback : {};
   const shownError = error || loadError || sessionError;
   const heading = tab === 'faculties' ? 'Quản lý Khoa' : 'Người dùng và quyền';
+  const subtitle = tab === 'faculties'
+    ? 'Danh mục các Khoa trực thuộc VKU'
+    : isAdmin
+      ? 'Danh sách tài khoản và phân quyền trên toàn trường'
+      : `Danh sách tài khoản và phân quyền tại ${session.activeAssignment.facultyName ?? 'Khoa'}`;
   const filteredAccounts = view ? filterAccounts(view.accounts, view.departments, filters) : [];
   const filterActive = hasActiveAccountFilters(filters);
   const departmentFilterFacultyId = isAdmin ? filters.facultyId : session.activeAssignment.facultyId;
   const filterDepartments = view?.departments.filter(department => department.facultyId === departmentFilterFacultyId) ?? [];
+  const facultiesById = new Map((view?.faculties ?? []).map(faculty => [faculty.id, faculty.name]));
+  const departmentsById = new Map((view?.departments ?? []).map(department => [department.id, department]));
   const unassignedCount = view ? view.accounts.filter(hasNoRights).length : 0;
   const facultyAccountCounts = new Map<string, number>();
   if (view) {
@@ -150,11 +156,8 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
 
   return <WorkspaceFrame
     className="administration"
-    navigationLabel="Quản trị"
-    navigation={<>
-      {isAdmin && <button type="button" aria-current={tab === 'faculties' ? 'page' : undefined} onClick={() => switchTab('faculties')}><Icon name="building" size={19} />Các Khoa</button>}
-      <button type="button" aria-current={tab === 'accounts' ? 'page' : undefined} onClick={() => switchTab('accounts')}><Icon name="shield" size={19} />Người dùng và quyền</button>
-    </>}
+    navigationLabel={navigationLabel}
+    navigation={navigation}
     context={<WorkspaceBreadcrumb area={isAdmin ? 'Quản trị toàn trường' : (session.activeAssignment.facultyName ?? 'Toàn trường')} current={tab === 'faculties' ? 'Các Khoa' : 'Người dùng và quyền'} />}
     account={<>
       {accountControls}
@@ -166,12 +169,15 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
       <div className="workspace-page-heading">
         <div>
           <h1>{heading}</h1>
-          <p>{tab === 'faculties' ? 'Danh mục các Khoa của VKU' : (session.activeAssignment.facultyName ?? 'Toàn trường')}</p>
+          <p>{subtitle}</p>
         </div>
       </div>
-      {shownError && <p className="workspace-load-error" role="alert">{shownError}</p>}
+      {shownError && <div className="workspace-load-error" role="alert">
+        <span>{shownError}</span>
+        {!view && loadError && <button className="workspace-button" type="button" onClick={() => { setLoadError(''); setRetryCount(count => count + 1); }}>Thử lại</button>}
+      </div>}
       {notice && <p className="workspace-success" role="status">{notice}</p>}
-      {!view && !loadError && <p role="status">Đang tải dữ liệu quản trị…</p>}
+      {!view && !loadError && <div className="workspace-panel admin-loading" role="status" aria-busy="true">Đang tải dữ liệu quản trị…</div>}
       {view && tab === 'faculties' && <>
         <StatCards title="Tổng quan quản trị" hideTitle items={[
           { label: 'Khoa', icon: 'building', tone: 'info', value: numbers.format(view.faculties.length), detail: 'Đơn vị đào tạo trực thuộc' },
@@ -201,7 +207,7 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
                   </div></td>
                 </tr>)}</tbody>
               </table>
-            </div> : <p className="admin-empty">Chưa có Khoa.</p>}
+            </div> : <p className="admin-empty">Chưa có Khoa nào. Dùng biểu mẫu bên cạnh để thêm Khoa mới.</p>}
           </section>
           <form className="workspace-panel admin-form" onSubmit={saveFaculty}>
             <h2>{facultyEdit ? 'Sửa tên Khoa' : 'Thêm Khoa'}</h2>
@@ -214,7 +220,7 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
       </>}
       {view && tab === 'accounts' && <>
         <div className="admin-toolbar" aria-label="Bộ lọc người dùng">
-          <div className="admin-filters">
+          <div className={`admin-filters${isAdmin ? '' : ' admin-filters-scoped'}`}>
             <label>Tìm người dùng
               <span className="admin-search">
                 <Icon name="search" size={17} />
@@ -294,46 +300,83 @@ export function AdministrationPage({ session, onExit, exitDisabled, sessionError
           </div>
         </form>}
         <section className="workspace-panel" aria-label="Danh sách người dùng">
-          <div className="workspace-panel-header"><h2>Người dùng <span className="workspace-count">{filteredAccounts.length}</span></h2></div>
           {filteredAccounts.length ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng danh sách người dùng">
             <table className="workspace-table admin-account-table">
               <thead><tr>
                 <th scope="col">Người dùng</th>
+                <th scope="col">Khoa</th>
+                <th scope="col">Bộ môn</th>
                 <th scope="col">Vai trò</th>
-                <th scope="col">Thao tác</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" colSpan={2} className="account-head-actions">Thao tác</th>
               </tr></thead>
-              <tbody>{filteredAccounts.map(account => <tr key={account.id}>
-                <th scope="row">
-                  <div className="admin-person">
-                    <WorkspaceUser name={account.name} role={account.email ?? account.staffCode ?? undefined} />
-                    {account.status === 'BLOCKED' && <StatusBadge tone="danger">Đã khóa</StatusBadge>}
-                  </div>
-                </th>
-                <td><ul className="assignment-list">
-                  {[...account.assignments].sort((a, b) => compareRoles(a.role, b.role)).map(assignment => {
-                    const scopeText = formatAssignmentScope(assignment);
-                    const isSelfAdmin = account.id === session.id && assignment.role === 'Admin';
-                    const canRevoke = (isAdmin || delegated.includes(assignment.role)) && !isSelfAdmin;
-                    return <li key={assignment.id}>
-                      <StatusBadge tone={roleBadgeTone(assignment.role)}>{roleLabels[assignment.role]}</StatusBadge>
-                      <span className="assignment-scope">{scopeText}</span>
-                      {canRevoke && <button className="workspace-button admin-danger" type="button" disabled={busy}
-                        aria-label={`Thu hồi ${roleLabels[assignment.role]} của ${account.name} tại ${scopeText}`} onClick={() => {
-                          if (window.confirm(`Thu hồi quyền ${roleLabels[assignment.role]} của ${account.name} tại ${scopeText}?`))
-                            void mutate(`/assignments/${assignment.id}`, 'DELETE', 'Đã thu hồi quyền.', () => refreshOwnRights(account.id));
-                        }}>Thu hồi</button>}
-                    </li>;
+              {filteredAccounts.map(account => {
+                const sortedAssignments = [...account.assignments].sort((a, b) => compareRoles(a.role, b.role));
+                const rows: (Assignment | null)[] = sortedAssignments.length > 0 ? sortedAssignments : [null];
+                const rowSpan = rows.length > 1 ? rows.length : undefined;
+                const canGrant = isAdmin || account.id !== session.id;
+                const isBlocked = account.status === 'BLOCKED';
+
+                return <tbody key={account.id} className="account-group">
+                  {rows.map((assignment, index) => {
+                    const location = resolveAccountRowLocation(account, assignment, facultiesById, departmentsById);
+                    const isSelfAdmin = assignment !== null && account.id === session.id && assignment.role === 'Admin';
+                    const canRevoke = assignment !== null && (isAdmin || delegated.includes(assignment.role)) && !isSelfAdmin;
+                    const scopeText = assignment ? formatAssignmentScope(assignment) : '';
+
+                    return <tr key={assignment?.id ?? 'none'} className={index > 0 ? 'account-row-extra' : 'account-row-first'}>
+                      {index === 0 && <th scope="rowgroup" rowSpan={rowSpan} className="account-cell-user">
+                        <WorkspaceUser name={account.name} role={account.email ?? account.staffCode ?? undefined} />
+                      </th>}
+                      <td className="account-cell-faculty" data-label="Khoa">
+                        {location.faculty ?? <span className="workspace-muted">—</span>}
+                      </td>
+                      <td className="account-cell-department" data-label="Bộ môn">
+                        {location.department ?? <span className="workspace-muted">—</span>}
+                      </td>
+                      <td className="account-cell-role" data-label="Vai trò">
+                        <div className="account-role-value">
+                          {assignment ? <>
+                            <StatusBadge tone={roleBadgeTone(assignment.role)}>{roleLabels[assignment.role]}</StatusBadge>
+                            {assignment.role === 'ViceDean' && assignment.portfolio && (
+                              <span className={`account-role-area${assignment.portfolio === 'research' ? ' is-research' : ''}`}>
+                                {portfolioLabels[assignment.portfolio]}
+                              </span>
+                            )}
+                          </> : hasNoRights(account)
+                            ? <StatusBadge tone="warning">Chưa có quyền</StatusBadge>
+                            : account.assignedElsewhere
+                              ? <StatusBadge tone="neutral">Có quyền ở Khoa khác</StatusBadge>
+                              : <span className="workspace-muted">—</span>}
+                        </div>
+                      </td>
+                      {index === 0 && <td rowSpan={rowSpan} className="account-cell-status" data-label="Trạng thái">
+                        <StatusBadge tone={isBlocked ? 'danger' : 'success'}>
+                          {isBlocked ? 'Đã khóa' : 'Đang hoạt động'}
+                        </StatusBadge>
+                      </td>}
+                      <td className="account-cell-revoke">
+                        {assignment && canRevoke ? <button className="workspace-button admin-danger" type="button" disabled={busy}
+                          aria-label={`Thu hồi ${roleLabels[assignment.role]} của ${account.name} tại ${scopeText}`} onClick={() => {
+                            if (window.confirm(`Thu hồi quyền ${roleLabels[assignment.role]} của ${account.name} tại ${scopeText}?`))
+                              void mutate(`/assignments/${assignment.id}`, 'DELETE', 'Đã thu hồi quyền.', () => refreshOwnRights(account.id));
+                          }}>Thu hồi</button> : null}
+                      </td>
+                      {index === 0 && <td rowSpan={rowSpan} className="account-cell-grant">
+                        {canGrant ? <button className="workspace-button" type="button" disabled={busy}
+                          aria-label={`Cấp quyền cho ${account.name}`} onClick={() => openGrant(account)}>Cấp quyền</button> : null}
+                      </td>}
+                    </tr>;
                   })}
-                  {hasNoRights(account) && <li><StatusBadge tone="warning">Chưa có quyền</StatusBadge></li>}
-                  {!account.assignments.length && account.assignedElsewhere && <li><StatusBadge tone="neutral">Có quyền ở Khoa khác</StatusBadge></li>}
-                </ul></td>
-                <td className="admin-actions-cell">
-                  {(isAdmin || account.id !== session.id) && <button className="workspace-button" type="button" disabled={busy}
-                    aria-label={`Cấp quyền cho ${account.name}`} onClick={() => openGrant(account)}>Cấp quyền</button>}
-                </td>
-              </tr>)}</tbody>
+                </tbody>;
+              })}
             </table>
-          </div> : <p className="admin-empty">Không có người dùng phù hợp.</p>}
+          </div> : <div className="admin-empty-state">
+            <p className="admin-empty">{filterActive
+              ? 'Không có người dùng phù hợp với bộ lọc hiện tại. Hãy thử đổi từ khóa hoặc xóa bộ lọc.'
+              : 'Chưa có người dùng nào trong phạm vi này.'}</p>
+            {filterActive && <button className="workspace-button" type="button" onClick={() => setFilters(emptyAccountFilters)}>Xóa bộ lọc</button>}
+          </div>}
         </section>
       </>}
     </main>

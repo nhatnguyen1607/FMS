@@ -29,6 +29,23 @@ export type Session = {
   activeAssignment: Assignment;
 };
 
+export type ProfileAssignment = Assignment & {
+  grantedAt: string;
+  grantedBy: string | null;
+};
+
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string | null;
+  staffCode: string | null;
+  googleLinked: boolean;
+  createdAt: string;
+  facultyName: string | null;
+  departmentName: string | null;
+  assignments: ProfileAssignment[];
+};
+
 export type SampleAccount = { code: string; name: string };
 export type AuthOptions = { ssoEnabled: boolean; samples: SampleAccount[] };
 
@@ -84,4 +101,8 @@ export async function logout() {
 
 export function changeScope(assignmentId: string) {
   return appRequest<Session>(`${base}/scope`, 'POST', { assignmentId });
+}
+
+export function getProfile(signal?: AbortSignal): Promise<UserProfile> {
+  return appRequest<UserProfile>(`${base}/profile`, 'GET', undefined, signal);
 }

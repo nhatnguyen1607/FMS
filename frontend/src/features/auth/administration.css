@@ -1,44 +1,129 @@
 .administration .stat-cards { margin-bottom: var(--workspace-gap); }
-.admin-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); align-items: start; gap: var(--workspace-gap); }
-.admin-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.admin-form { display: grid; gap: 14px; padding: 20px 22px; }
+.admin-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); align-items: start; gap: var(--workspace-gap); }
+.admin-inline { display: flex; gap: var(--space-tight); flex-wrap: wrap; align-items: center; }
+.admin-form { display: grid; gap: var(--space-base); padding: 20px; }
 .admin-form h2 { margin: 0; }
-.admin-empty { padding: 18px 20px; color: var(--color-text-muted); }
+.admin-loading { padding: 20px; color: var(--color-text-muted); }
+.admin-empty { color: var(--color-text-muted); }
+.admin-empty-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px var(--space-base); padding: 20px; }
+.workspace-panel > .admin-empty { padding: 20px; }
 
-.admin-toolbar { display: grid; gap: 12px; margin-bottom: var(--workspace-gap); padding: 14px 16px; border: 1px solid var(--color-info-border); border-radius: var(--radius-panel); background: var(--color-info-surface); }
-.admin-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
-.admin-filter-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.admin-filter-count { color: var(--color-text-muted); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.admin-form label, .admin-toolbar label, .admin-field-label { display: grid; gap: 5px; min-width: 0; font-weight: 600; font-size: .875rem; }
-.admin-field-note { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.admin-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin-bottom: var(--workspace-gap);
+  padding: var(--space-base) 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.admin-filters { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; min-width: 0; }
+.admin-filters-scoped { grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)); }
+.admin-filter-meta { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; min-height: var(--control-height); }
+.admin-filter-count { color: var(--color-text-muted); font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-form label, .admin-toolbar label, .admin-field-label { display: grid; gap: 6px; min-width: 0; font-weight: 500; font-size: .875rem; color: var(--color-text-muted); }
+.admin-field-note { display: grid; gap: 6px; min-width: 0; align-content: start; }
 .admin-form :where(input, select), .admin-toolbar :where(input, select) { width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 8px 11px; font: inherit; font-size: .875rem; color: var(--color-text); background: var(--color-surface); }
 .admin-form :where(input, select):focus, .admin-toolbar :where(input, select):focus { background: var(--color-surface); border-color: var(--color-primary); }
+.admin-form :where(input, select):disabled, .admin-toolbar :where(input, select):disabled { color: var(--color-text-muted); background: var(--color-page); }
 .admin-toolbar input::placeholder { color: var(--color-text-muted); }
 .admin-search { display: block; position: relative; }
-.admin-search svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); pointer-events: none; color: var(--color-primary); }
+.admin-search svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); pointer-events: none; color: var(--color-text-muted); }
 .admin-search input { padding-inline-start: 36px; }
-.admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-base); }
 .admin-account-form { margin-bottom: var(--workspace-gap); }
 .admin-hint { color: var(--color-text-muted); font-size: .875rem; min-height: var(--control-height); display: flex; align-items: center; }
 
 .faculty-name { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .admin-actions-cell { width: 1%; white-space: nowrap; }
 .admin-faculty-table .admin-inline { flex-wrap: nowrap; }
-.admin-account-table tbody th { font-weight: 400; }
-.admin-person { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.assignment-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.assignment-list > li { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; min-width: 0; }
-.assignment-list .status-badge { width: 100%; justify-content: center; }
-.assignment-scope { min-width: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.assignment-list .workspace-button { justify-self: end; min-height: 36px; padding: 5px 11px; }
+.admin-faculty-table .workspace-button { min-height: 36px; padding: 6px 12px; }
 
-.administration .admin-edit:not(:disabled) { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-surface); }
-.administration .admin-edit:not(:disabled):hover { background: var(--color-info-surface); }
+.admin-account-table tbody:nth-of-type(even) { background: var(--color-page); }
+.admin-account-table tbody tr:nth-child(even) { background: transparent; }
+.admin-account-table tbody tr:hover { background: transparent; }
+.admin-account-table tbody tr:hover > :not([rowspan]) { background: var(--color-info-surface); }
+.admin-account-table tbody tr + tr :is(th, td) { border-top: 0; }
+.admin-account-table tbody + tbody > tr:first-child > :is(th, td) { border-top: 1px solid var(--color-line); }
+.admin-account-table tbody tr + tr > td { border-top: 1px solid var(--color-line); }
+.admin-account-table tbody tr.account-row-extra > .account-cell-faculty { padding-left: 11px; }
+.admin-account-table tbody th { font-weight: 400; vertical-align: middle; }
+.admin-account-table td { vertical-align: middle; }
+.account-cell-user { min-width: 180px; }
+.account-cell-faculty { min-width: 110px; overflow-wrap: anywhere; }
+.account-cell-department { min-width: 90px; overflow-wrap: anywhere; }
+.account-cell-status { width: 1%; white-space: nowrap; }
+.account-role-value { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.account-role-area { color: var(--color-text-muted); font-size: .875rem; font-weight: 500; }
+.account-role-area.is-research { color: var(--color-research); }
+.account-head-actions { text-align: left; }
+.account-cell-revoke, .account-cell-grant { width: 1%; white-space: nowrap; }
+.account-cell-revoke { padding-right: 4px; }
+.account-cell-grant { padding-left: 4px; padding-right: 20px; }
+.account-cell-revoke .workspace-button, .account-cell-grant .workspace-button { min-height: 36px; padding: 6px 12px; }
+
+.administration .admin-edit:not(:disabled) { color: var(--color-primary); border-color: var(--color-border); background: var(--color-surface); }
+.administration .admin-edit:not(:disabled):hover { border-color: var(--color-primary); background: var(--color-info-surface); }
 .administration .admin-danger:not(:disabled) { color: var(--color-danger); border-color: var(--color-danger-border); background: var(--color-surface); }
 .administration .admin-danger:not(:disabled):hover { background: var(--color-danger-surface); border-color: var(--color-danger); }
 
-@media (max-width: 960px) {
-  .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 976px) and (max-width: 1340px) {
+  .account-cell-user .workspace-avatar { display: none; }
+}
+
+@media (max-width: 1220px) {
+  .admin-toolbar { flex-direction: column; align-items: stretch; }
+  .admin-filter-meta { justify-content: space-between; min-height: 0; }
+}
+
+@media (max-width: 975px) {
+  .admin-filters, .admin-filters-scoped { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 975px) {
+  .admin-account-table, .admin-account-table tbody { display: block; width: 100%; }
+  .admin-account-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .admin-account-table tbody.account-group { display: flex; flex-direction: column; gap: var(--space-tight); padding: var(--space-base); }
+  .admin-account-table tbody.account-group + tbody.account-group { border-top: 1px solid var(--color-border); }
+  .admin-account-table tbody.account-group tr { display: contents; }
+  .admin-account-table tbody.account-group tr:hover > :not([rowspan]) { background: transparent; }
+  .admin-account-table tbody.account-group :is(th, td) {
+    border-top: 0;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+  .admin-account-table tbody + tbody.account-group > tr:first-child > :is(th, td) { border-top: 0; }
+  .admin-account-table tbody.account-group .account-cell-user { order: 1; padding-bottom: 4px; }
+  .admin-account-table tbody.account-group .account-cell-status { order: 2; }
+  .admin-account-table tbody.account-group .account-cell-faculty,
+  .admin-account-table tbody.account-group .account-cell-department,
+  .admin-account-table tbody.account-group .account-cell-role,
+  .admin-account-table tbody.account-group .account-cell-revoke { order: 3; }
+  .admin-account-table tbody.account-group tr.account-row-extra > .account-cell-faculty {
+    border-top: 1px solid var(--color-line);
+    padding-top: 10px;
+    padding-left: 0;
+    margin-top: 4px;
+  }
+  .admin-account-table tbody.account-group .account-cell-grant { order: 4; padding-top: 6px; }
+  .admin-account-table tbody.account-group td[data-label] {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 12px;
+  }
+  .admin-account-table tbody.account-group td[data-label] > .status-badge { justify-self: start; }
+  .admin-account-table tbody.account-group td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+  .admin-account-table tbody.account-group .account-cell-revoke:empty,
+  .admin-account-table tbody.account-group .account-cell-grant:empty { display: none; }
+  .admin-account-table tbody.account-group td.account-cell-revoke { padding-top: 2px; padding-left: calc(7.5rem + 12px); }
 }
 
 @media (max-width: 850px) {
@@ -46,24 +131,12 @@
 }
 
 @media (max-width: 640px) {
-  .admin-filters { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .admin-account-table, .admin-account-table tbody, .admin-account-table tr, .admin-account-table th, .admin-account-table td { display: block; width: 100%; }
-  .admin-account-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  .admin-account-table tbody tr { padding: 14px 15px; }
-  .admin-account-table tbody tr + tr { border-top: 1px solid var(--color-line); }
-  .admin-account-table tbody tr + tr :is(th, td) { border-top: 0; }
-  .admin-account-table th, .admin-account-table td, .admin-account-table th:first-child, .admin-account-table td:last-child { padding: 0; }
-  .admin-account-table td { margin-top: 10px; }
-  .admin-account-table .admin-actions-cell { width: 100%; }
-  .admin-account-table .admin-actions-cell .workspace-button { width: 100%; }
-  .assignment-list > li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
-  .assignment-list .status-badge { grid-column: 1; grid-row: 1; width: auto; justify-self: start; }
-  .assignment-list .workspace-button { grid-column: 2; grid-row: 1; }
-  .assignment-scope { grid-column: 1 / -1; grid-row: 2; }
+  .admin-account-table tbody.account-group .account-cell-grant .workspace-button { width: 100%; }
+  .admin-filters, .admin-filters-scoped { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 
 @media (max-width: 520px) {
-  .admin-form { padding: 16px; }
+  .admin-form { padding: var(--space-base); }
   .admin-faculty-table th, .admin-faculty-table td { padding: 10px 8px; }
   .admin-faculty-table th:first-child, .admin-faculty-table td:first-child { padding-left: 12px; }
   .admin-faculty-table th:last-child, .admin-faculty-table td:last-child { padding-right: 12px; }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import './StatusBadge.css';
 
-export type BadgeTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral' | 'strong';
+export type BadgeTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 export function StatusBadge({ tone, children, className = '' }: {
   tone: BadgeTone;
