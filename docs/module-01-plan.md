@@ -7,10 +7,10 @@ Phạm vi theo SRS FR-1.1 đến FR-1.3 là Dashboard điều hành, cảnh báo
 | Thứ tự | Người phụ trách | Việc bàn giao |
 | --- | --- | --- |
 | 1 | Điều phối | Chốt phạm vi, phân quyền sáu vai trò và tiêu chí nghiệm thu. |
-| 2 | Sol 6.2 High | Làm giao diện React, dữ liệu mock, thao tác demo và lớp dịch vụ có kiểu dữ liệu để nối API. |
+| 2 | Lập trình | Làm giao diện React, dữ liệu mock, thao tác demo và lớp dịch vụ có kiểu dữ liệu để nối API. |
 | 3 | Điều phối | Đối chiếu các kiểu dữ liệu với đặc tả, viết danh mục API và chạy kiểm tra trình duyệt. |
-| 4 | Astra Medium | Review độc lập mã, ranh giới quyền, luồng thao tác và bản hiển thị desktop/mobile. |
-| 5 | Sol 6.2 High và điều phối | Sửa các vấn đề ảnh hưởng nghiệm thu, kiểm tra lại và bàn giao. |
+| 4 | Người review | Review độc lập mã, ranh giới quyền, luồng thao tác và bản hiển thị desktop/mobile. |
+| 5 | Lập trình và điều phối | Sửa các vấn đề ảnh hưởng nghiệm thu, kiểm tra lại và bàn giao. |
 
 ## Tiêu chí nghiệm thu
 

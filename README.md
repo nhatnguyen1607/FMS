@@ -7,7 +7,7 @@ Cổng quản lý nghiệp vụ cấp Khoa của Trường Đại học Công ng
 | Công cụ | Yêu cầu |
 | --- | --- |
 | Git | Lấy mã nguồn và quản lý phiên bản. |
-| Node.js và npm | Node.js `20.19+` trong dòng 20, hoặc `22.12+`. Frontend dùng React 19, TypeScript và Vite 7. |
+| Node.js và npm | Node.js `22.13+` trong dòng 22, hoặc `24+`. Frontend dùng React 19, TypeScript và Vite 7. |
 | .NET SDK | SDK 10.x để build ASP.NET Core `net10.0`. |
 | Docker và Docker Compose | Dùng khi cần chạy PostgreSQL 16 cục bộ. |
 
@@ -28,6 +28,12 @@ Cài dependencies lần đầu và chạy lại sau khi lockfile hoặc tệp `.
 ```powershell
 npm.cmd --prefix .\frontend ci
 dotnet restore .\backend\Fms.Api\Fms.Api.csproj
+```
+
+Bật kiểm tra Git một lần sau khi clone:
+
+```powershell
+git config core.hooksPath .githooks
 ```
 
 ## 2. Chạy cục bộ
@@ -201,3 +207,21 @@ Dùng các biến trong [tokens.css](frontend/src/styles/tokens.css) khi viết 
 Đưa mã nguồn, file cấu hình mẫu và `frontend/package-lock.json` lên Git. Lưu cấu hình máy cá nhân trong `.env`, `frontend/.env.local` hoặc .NET User Secrets. `.gitignore` đã loại trừ tài liệu xuất, dependencies, cache và thư mục build.
 
 Sau khi có Git repository, kiểm tra quy tắc bằng `git check-ignore -v -- outputs/` và chạy `git status --short` trước khi commit. Nếu một repo đã theo dõi `outputs/` từ trước, `git rm -r --cached -- outputs/` sẽ bỏ theo dõi thư mục trong commit tiếp theo và vẫn giữ file trên máy.
+
+## 7. Quy trình Git và kiểm tra tự động
+
+1. Tạo nhánh mới từ `main`, đặt tên như `feat/lecturer-search` hoặc `fix/login-timeout`. Không commit hay push lên `main`.
+2. Viết commit theo Conventional Commits, ví dụ `feat(lecturers): add search`. Dòng đầu tối đa 72 ký tự, không có dấu chấm cuối.
+3. Push nhánh, mở pull request và chờ `CI passed` báo đạt rồi mới gộp.
+
+Loại commit và nhánh được dùng: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Dòng ghi đồng tác giả và tên công cụ AI bị chặn trong commit, tên nhánh, pull request, tên file và nội dung thêm mới.
+
+| Nơi kiểm tra | Nội dung |
+| --- | --- |
+| Khi commit | Tên nhánh, nội dung commit, file bí mật, lint phần đã sửa |
+| Khi push | Chặn `main`, kiểm tra lại mọi commit trong nhánh |
+| Trên GitHub | Các quy tắc Git, quét khóa bí mật, lint, kiểm thử, build, thư viện có lỗ hổng |
+
+Khi gộp pull request, chọn **Create a merge commit**. Kiểu **Squash and merge** có thể tự thêm dòng đồng tác giả.
+
+Lệnh kiểm tra từng phần nằm trong [README backend](backend/README.md) và [README frontend](frontend/README.md). Quy tắc viết code nằm trong [AGENTS.md](AGENTS.md), cách giao việc nằm trong [handoff](handoff/README.md).

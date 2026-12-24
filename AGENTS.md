@@ -1,0 +1,67 @@
+# FMS working rules
+
+Read this file first, then the files listed under "Read first" in your task. Subfolder instructions are not loaded automatically: before editing a folder, open the `AGENTS.md` inside it if there is one.
+
+## Project
+
+Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with PostgreSQL 16 and plain Npgsql. Frontend: React 19, TypeScript, Vite. Screen text is Vietnamese. Code, comments, file names and commit messages are English.
+
+| Path | Content |
+| --- | --- |
+| `backend/Fms.Api/` | API: startup, sign-in, permissions, dashboard |
+| `backend/Tests/` | One test project per backend project |
+| `frontend/src/app/` | Navigation by session |
+| `frontend/src/features/<name>/` | One folder per feature |
+| `frontend/src/shared/`, `frontend/src/styles/` | Shared components, colours and fonts |
+| `handoff/` | Work handoff: process, templates, progress |
+| `docs/` | Requirements. New files here stay on this computer and are not in Git |
+
+## Taking a task
+
+1. Read `handoff/PROGRESS.md`, then your task file in `handoff/tasks/`.
+2. Change only the files the task allows. If another file must change, stop and say so in the report.
+3. Run every command under "Done when". Never report a command as passing if you did not run it.
+4. Write the report in the format given in the task.
+
+## Boundaries
+
+- A module or feature uses another one only through its public interface. It never reads the other's tables, internal types or components.
+- Each backend module owns one PostgreSQL schema. No new foreign keys or queries across schemas; store the other record's id.
+- Shared code holds no business rules.
+- Coefficients, quotas and thresholds come from the people who decide them. If a value is missing, show that it is missing. Never invent one.
+- Connections to outside systems come last. Do not add them unless the task says so.
+- Database, backend and frontend start separately. Do not add a command that starts everything.
+
+## Security
+
+- Every endpoint requires sign-in unless the task says it is public. Check role and scope in the backend, before reading data.
+- Every request that changes data checks the `X-FMS-Request` header.
+- SQL uses parameters for every value.
+- Never commit, print or log passwords, tokens, keys, `.env*` or `appsettings.Local.json`.
+- New or changed permissions need a test for a role that is allowed and one that is refused.
+
+## Code
+
+- Clear names, small functions, no dead code. Comment only what the code cannot say.
+- Follow the patterns already in the folder. Do not reformat lines you are not changing.
+- No new dependency unless the task allows it.
+- Use the colour variables in `frontend/src/styles/tokens.css`, not raw colour values.
+- A bug fix comes with a test that fails without it. Do not weaken or delete a test, lint rule or check to make it pass.
+
+## Checks
+
+| Part | Commands, from the repository root |
+| --- | --- |
+| Frontend | `npm --prefix frontend run lint`, `npm --prefix frontend test`, `npm --prefix frontend run build` |
+| Backend | `dotnet format backend/Fms.slnx --verify-no-changes`, `dotnet build backend/Fms.slnx -warnaserror`, `dotnet test --solution backend/Fms.slnx` |
+| Git rules | `node --test scripts/git-rules.test.mjs` |
+
+If `dotnet` finds no SDK, use `.dotnet/dotnet.exe`. Permission tests are skipped unless `FMS_TEST_DB` is set; say so in the report.
+
+## Git
+
+- Workers do not commit, push, switch branches or open pull requests. The coordinator does this after checking the work.
+- Work happens on a branch such as `feat/lecturer-search`, never on `main`.
+- Commit messages follow Conventional Commits: `feat(lecturers): add search`. First line at most 72 characters, no final period.
+- Pull request titles and descriptions are written in Vietnamese. The title keeps the commit prefix: `feat(lecturers): thêm tìm kiếm`.
+- No co-author lines and no names of AI tools anywhere: commits, branches, pull requests, code, file names. Hooks and CI reject them.

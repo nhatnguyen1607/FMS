@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+# No branch name means a rebase is in progress. The commits are checked again on push.
+[ -z "$branch" ] || node scripts/check-git-rules.mjs branch "$branch"
+node scripts/check-git-rules.mjs staged
+
+secrets=$(git diff --cached --name-only --diff-filter=d | grep -E '(^|/)(\.env(\.[^/]*)?|appsettings\.Local\.json)$|\.(pfx|pem|key)$' | grep -v '\.env\.example$' || true)
+if [ -n "$secrets" ]; then
+  echo "✗ These files may hold secrets and must stay out of Git:" >&2
+  echo "$secrets" >&2
+  exit 1
+fi
+
+if ! git diff --cached --quiet -- frontend; then npm --prefix frontend run lint; fi
+if ! git diff --cached --quiet -- '*.cs'; then
+  dotnet=dotnet
+  [ ! -x .dotnet/dotnet.exe ] || dotnet=.dotnet/dotnet.exe
+  "$dotnet" format backend/Fms.slnx --verify-no-changes
+fi

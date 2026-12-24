@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+deleted=0000000000000000000000000000000000000000
+while read -r _ local_sha remote_ref _; do
+  [ "$local_sha" != "$deleted" ] || continue
+  case "$remote_ref" in
+    refs/heads/main) echo "✗ Do not push to main. Push a branch and open a pull request." >&2; exit 1 ;;
+    refs/heads/*) node scripts/check-git-rules.mjs branch "${remote_ref#refs/heads/}" ;;
+  esac
+  node scripts/check-git-rules.mjs commits origin/main "$local_sha"
+done
