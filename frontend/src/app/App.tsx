@@ -4,9 +4,10 @@ import type { AuthOptions, Session } from '../features/auth/auth-api';
 import { AdministrationPage } from '../features/auth/AdministrationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { dashboardHttpGateway, roleLabels } from '../features/dashboard/dashboard-api';
-import type { DashboardRole } from '../features/dashboard/dashboard-api';
+import { dashboardHttpGateway } from '../features/dashboard/dashboard-api';
 import { Icon } from '../shared/Icons';
+import { roleLabels } from '../shared/roles';
+import type { Role } from '../shared/roles';
 
 const previewPath = '/dashboard-preview';
 const PreviewDashboard = import.meta.env.DEV ? lazy(() => import('../features/dashboard/DashboardPreview')) : null;
@@ -127,7 +128,7 @@ export function App() {
   }
 
   if (session) {
-    const role = session.roles.find(value => Object.hasOwn(roleLabels, value)) as DashboardRole | undefined;
+    const role = session.roles.find(value => Object.hasOwn(roleLabels, value)) as Role | undefined;
     return <DashboardPage key={contextKey} gateway={dashboardHttpGateway} userName={session.name} role={role} onExit={() => void onSessionAction('logout')} exitDisabled={busy} sessionError={error}
       accountControls={assignmentPicker} onManage={onManage} />;
   }

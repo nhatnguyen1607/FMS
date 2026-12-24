@@ -1,6 +1,6 @@
 .admin-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(255px, 1fr); align-items: start; gap: var(--dash-gap); }
 .admin-panel { padding: 20px 22px; }
-.admin-panel h2 { display: flex; gap: 9px; align-items: center; margin: 0 0 14px; font-size: 1.125rem; }
+.admin-panel h2 { display: flex; gap: 9px; align-items: center; margin: 0 0 14px; }
 .admin-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .admin-form { display: grid; gap: 14px; }
 .admin-form h2 { margin-bottom: 0; }
@@ -26,7 +26,7 @@
 .assignment-list > li > div { min-width: 0; overflow-wrap: anywhere; }
 .assignment-list .dash-button { flex: 0 0 auto; }
 .account-list small { display: block; margin-top: 3px; }
-.administration .admin-danger { color: var(--color-danger); }
+.administration .admin-danger:not(:disabled) { color: var(--color-danger); }
 .administration .admin-danger:not(:disabled):hover { background: var(--color-danger-surface); }
 @media (max-width: 850px) { .admin-columns { grid-template-columns: 1fr; } }
 @media (max-width: 520px) {

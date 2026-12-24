@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../shared/Icons';
+import { roleLabels } from '../../shared/roles';
 import { WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
-import { roleLabels } from '../dashboard/dashboard-api';
 import { appRequest } from './auth-api';
 import type { Assignment, Session } from './auth-api';
 import './administration.css';

@@ -1,4 +1,4 @@
-import type { DashboardRole } from '../dashboard/dashboard-api';
+import type { Role } from '../../shared/roles';
 
 const base = '/api/v1/auth';
 
@@ -8,7 +8,7 @@ export type Assignment = {
   id: string;
   facultyId: string;
   facultyName: string;
-  role: DashboardRole;
+  role: Role;
   department: string | null;
   portfolio: 'training' | 'research' | null;
 };

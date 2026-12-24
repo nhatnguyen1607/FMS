@@ -1,15 +1,25 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Session } from '../auth/auth-api';
+import type { Role } from '../../shared/roles';
 import { DashboardPage } from './DashboardPage';
-import type { DashboardRole } from './dashboard-api';
+import type { DashboardScope } from './dashboard-api';
 import { createDashboardPreview } from './dashboard-demo';
 
+type PreviewSession = {
+  name: string;
+  activeAssignment: {
+    role: Role;
+    facultyName: string;
+    department: string | null;
+    portfolio: DashboardScope['portfolio'] | null;
+  } | null;
+};
+
 export default function DashboardPreview({ session, onExit, exitDisabled, sessionError, onManage, accountControls }: {
-  session?: Session; onExit: () => void; exitDisabled?: boolean; sessionError?: string; onManage?: () => void; accountControls?: ReactNode;
+  session?: PreviewSession; onExit: () => void; exitDisabled?: boolean; sessionError?: string; onManage?: () => void; accountControls?: ReactNode;
 }) {
   const assignment = session?.activeAssignment;
-  const [role, setRole] = useState<DashboardRole>(assignment?.role ?? (session ? 'Lecturer' : 'Dean'));
+  const [role, setRole] = useState<Role>(assignment?.role ?? (session ? 'Lecturer' : 'Dean'));
   const [approved] = useState(() => new Set<string>());
   const roleControl = useRef<HTMLSelectElement>(null);
   const focusAfterChange = useRef(false);

@@ -1,17 +1,9 @@
-export const roleLabels = {
-  Dean: 'Trưởng khoa',
-  ViceDean: 'Phó Trưởng khoa',
-  DepartmentHead: 'Trưởng Bộ môn',
-  Lecturer: 'Giảng viên',
-  Secretary: 'Giáo vụ / Thư ký',
-  Admin: 'Quản trị viên',
-} as const;
+import type { Role } from '../../shared/roles';
 
-export type DashboardRole = keyof typeof roleLabels;
 export type Semester = 'all' | '1' | '2';
 export type DashboardFilters = { academicYear: string; semester: Semester; departmentId?: string | null; scopeAssignmentId?: string };
 export type DashboardScope = {
-  role: DashboardRole;
+  role: Role;
   kind: 'faculty' | 'portfolio' | 'department' | 'personal' | 'system';
   label: string;
   portfolio?: 'training' | 'research' | null;

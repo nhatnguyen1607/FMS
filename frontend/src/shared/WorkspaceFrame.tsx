@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icons';
+import './workspace.css';
 
 export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
   const words = name.trim().split(/\s+/);
