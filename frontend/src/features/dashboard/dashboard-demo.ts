@@ -6,15 +6,15 @@ import type {
 import { dateTimeText, numberText, percentText, progressText, rateText, semesterLabels, warningLabels } from './dashboard-format';
 
 const departments: Department[] = [
-  { id: 'cntt', name: 'Công nghệ thông tin', shortName: 'Công nghệ thông tin' },
-  { id: 'khmt', name: 'Khoa học máy tính', shortName: 'Khoa học máy tính' },
-  { id: 'ktmt', name: 'Kỹ thuật máy tính', shortName: 'Kỹ thuật máy tính' },
+  { id: 'cnpm', name: 'Công nghệ phần mềm', shortName: 'Công nghệ phần mềm' },
+  { id: 'httt', name: 'Hệ thống thông tin', shortName: 'Hệ thống thông tin' },
+  { id: 'mang', name: 'Mạng và an toàn thông tin', shortName: 'Mạng và an toàn thông tin' },
 ];
 
 const roles: Record<Role, { scope: DashboardScope; userName: string }> = {
   Dean: { scope: { role: 'Dean', kind: 'faculty', label: 'Toàn khoa' }, userName: 'Nguyễn Minh Anh' },
   ViceDean: { scope: { role: 'ViceDean', kind: 'portfolio', label: 'Lĩnh vực đào tạo', portfolio: 'training' }, userName: 'Trần Thu Hà' },
-  DepartmentHead: { scope: { role: 'DepartmentHead', kind: 'department', label: 'Bộ môn Công nghệ thông tin' }, userName: 'Phạm Quang Minh' },
+  DepartmentHead: { scope: { role: 'DepartmentHead', kind: 'department', label: 'Bộ môn Công nghệ phần mềm' }, userName: 'Phạm Quang Minh' },
   Lecturer: { scope: { role: 'Lecturer', kind: 'personal', label: 'Dữ liệu cá nhân' }, userName: 'Lê Hoàng Nam' },
   Secretary: { scope: { role: 'Secretary', kind: 'faculty', label: 'Toàn khoa' }, userName: 'Võ Thị Thanh' },
   Admin: { scope: { role: 'Admin', kind: 'system', label: 'Vận hành hệ thống' }, userName: 'Đặng Nhật Linh' },
@@ -47,20 +47,20 @@ const personalTerms: Record<string, Term> = {
 
 type WarningFixture = Omit<EarlyWarning, 'current' | 'threshold'> & { actual: number; limit: number; unit: string; own?: boolean };
 const warningFixtures: WarningFixture[] = [
-  { id: 'w-signature', kind: 'signatureOverdue', severity: 'urgent', title: 'Hồ sơ chờ ký quá 48 giờ', subject: 'HS-026 · Đề nghị mở lớp học phần', departmentId: 'cntt', occurredAt: '2026-12-04T09:00:00+07:00', actual: 61, limit: 48, unit: ' giờ', description: 'Hồ sơ đề nghị mở lớp học phần đã được chuyển đến người có thẩm quyền ký. Kiểm tra hồ sơ và nhắc người xử lý.' },
-  { id: 'w-failure', kind: 'highFailure', severity: 'urgent', title: 'Tỷ lệ không đạt vượt 30%', subject: 'CTDL201 · Cấu trúc dữ liệu và giải thuật', departmentId: 'khmt', occurredAt: '2026-12-04T08:10:00+07:00', actual: 34.7, limit: 30, unit: '%', description: 'Tỷ lệ sinh viên không đạt vượt ngưỡng theo dõi. Đối chiếu kết quả học phần với giảng viên phụ trách.' },
-  { id: 'w-quota', kind: 'overQuota', severity: 'attention', title: 'Giờ giảng vượt 150% định mức', subject: 'Lê Hoàng Nam · Giảng dạy học kỳ 1', departmentId: 'cntt', occurredAt: '2026-12-03T14:00:00+07:00', actual: 157.5, limit: 150, unit: '%', own: true, description: 'Giờ giảng ghi nhận đạt 252 giờ trên định mức 160 giờ. Kiểm tra phân công và điều chỉnh tải giảng dạy nếu cần.' },
-  { id: 'w-thesis', kind: 'thesisOverdue', severity: 'attention', title: 'Đồ án chưa cập nhật tiến độ', subject: 'DA-107 · Theo dõi tiến độ đồ án', departmentId: 'ktmt', occurredAt: '2026-12-02T15:30:00+07:00', actual: 5, limit: 0, unit: ' ngày', description: 'Mốc báo cáo tiến độ đã qua 5 ngày. Kiểm tra tình trạng với giảng viên hướng dẫn.' },
-  { id: 'w-lab', kind: 'labUnavailable', severity: 'attention', title: 'Phòng Lab cần xử lý thiết bị', subject: 'LAB-203 · Thực hành hệ thống nhúng', departmentId: 'ktmt', occurredAt: '2026-12-02T11:20:00+07:00', actual: 4, limit: 0, unit: ' máy', description: 'Bốn máy thực hành được báo lỗi. Kiểm tra thiết bị trước buổi thực hành tiếp theo.' },
-  { id: 'w-quota-threshold', kind: 'overQuota', severity: 'attention', title: 'Đã chạm định mức cảnh báo', subject: 'Phân công học kỳ 1', departmentId: 'khmt', occurredAt: '2026-12-01T09:00:00+07:00', actual: 150, limit: 150, unit: '%', description: 'Giá trị đúng bằng ngưỡng.' },
-  { id: 'w-failure-threshold', kind: 'highFailure', severity: 'attention', title: 'Đã chạm ngưỡng không đạt', subject: 'Lớp học phần mẫu', departmentId: 'cntt', occurredAt: '2026-12-01T09:00:00+07:00', actual: 30, limit: 30, unit: '%', description: 'Giá trị đúng bằng ngưỡng.' },
-  { id: 'w-signature-threshold', kind: 'signatureOverdue', severity: 'attention', title: 'Đã chạm thời gian chờ ký', subject: 'Hồ sơ mẫu', departmentId: 'ktmt', occurredAt: '2026-12-01T09:00:00+07:00', actual: 48, limit: 48, unit: ' giờ', description: 'Giá trị đúng bằng ngưỡng.' },
+  { id: 'w-signature', kind: 'signatureOverdue', severity: 'urgent', title: 'Hồ sơ chờ ký quá 48 giờ', subject: 'HS-026 · Đề nghị mở lớp học phần', departmentId: 'cnpm', occurredAt: '2026-12-04T09:00:00+07:00', actual: 61, limit: 48, unit: ' giờ', description: 'Hồ sơ đề nghị mở lớp học phần đã được chuyển đến người có thẩm quyền ký. Kiểm tra hồ sơ và nhắc người xử lý.' },
+  { id: 'w-failure', kind: 'highFailure', severity: 'urgent', title: 'Tỷ lệ không đạt vượt 30%', subject: 'CTDL201 · Cấu trúc dữ liệu và giải thuật', departmentId: 'httt', occurredAt: '2026-12-04T08:10:00+07:00', actual: 34.7, limit: 30, unit: '%', description: 'Tỷ lệ sinh viên không đạt vượt ngưỡng theo dõi. Đối chiếu kết quả học phần với giảng viên phụ trách.' },
+  { id: 'w-quota', kind: 'overQuota', severity: 'urgent', title: 'Giờ giảng vượt 150% định mức', subject: 'Lê Hoàng Nam · Giảng dạy học kỳ 1', departmentId: 'cnpm', occurredAt: '2026-12-03T14:00:00+07:00', actual: 157.5, limit: 150, unit: '%', own: true, description: 'Giờ giảng ghi nhận đạt 252 giờ trên định mức 160 giờ. Kiểm tra phân công và điều chỉnh tải giảng dạy nếu cần.' },
+  { id: 'w-thesis', kind: 'thesisOverdue', severity: 'attention', title: 'Đồ án chưa cập nhật tiến độ', subject: 'DA-107 · Theo dõi tiến độ đồ án', departmentId: 'mang', occurredAt: '2026-12-02T15:30:00+07:00', actual: 5, limit: 0, unit: ' ngày', description: 'Mốc báo cáo tiến độ đã qua 5 ngày. Kiểm tra tình trạng với giảng viên hướng dẫn.' },
+  { id: 'w-lab', kind: 'labUnavailable', severity: 'attention', title: 'Phòng Lab cần xử lý thiết bị', subject: 'LAB-203 · Thực hành hệ thống nhúng', departmentId: 'mang', occurredAt: '2026-12-02T11:20:00+07:00', actual: 4, limit: 0, unit: ' máy', description: 'Bốn máy thực hành được báo lỗi. Kiểm tra thiết bị trước buổi thực hành tiếp theo.' },
+  { id: 'w-quota-threshold', kind: 'overQuota', severity: 'attention', title: 'Đã chạm định mức cảnh báo', subject: 'Phân công học kỳ 1', departmentId: 'httt', occurredAt: '2026-12-01T09:00:00+07:00', actual: 150, limit: 150, unit: '%', description: 'Giá trị đúng bằng ngưỡng.' },
+  { id: 'w-failure-threshold', kind: 'highFailure', severity: 'attention', title: 'Đã chạm ngưỡng không đạt', subject: 'Lớp học phần mẫu', departmentId: 'cnpm', occurredAt: '2026-12-01T09:00:00+07:00', actual: 30, limit: 30, unit: '%', description: 'Giá trị đúng bằng ngưỡng.' },
+  { id: 'w-signature-threshold', kind: 'signatureOverdue', severity: 'attention', title: 'Đã chạm thời gian chờ ký', subject: 'Hồ sơ mẫu', departmentId: 'mang', occurredAt: '2026-12-01T09:00:00+07:00', actual: 48, limit: 48, unit: ' giờ', description: 'Giá trị đúng bằng ngưỡng.' },
 ];
 
 const approvals: PendingApproval[] = [
-  { id: 'HS-026', title: 'Đề nghị mở lớp học phần', category: 'Phân công giảng dạy', submittedBy: 'Nguyễn Thị Hương', departmentId: 'cntt', submittedAt: '2026-12-02T02:00:00+07:00', durationHours: 61, description: 'Đề nghị mở thêm một lớp thực hành Lập trình hướng đối tượng trong học kỳ 1.' },
-  { id: 'HS-031', title: 'Xác nhận điều chỉnh giờ giảng', category: 'Khối lượng giảng dạy', submittedBy: 'Trần Quang Huy', departmentId: 'khmt', submittedAt: '2026-12-04T01:00:00+07:00', durationHours: 14, description: 'Xác nhận số giờ giảng sau khi thay đổi lịch của hai nhóm thực hành.' },
-  { id: 'HS-034', title: 'Danh sách giảng viên hướng dẫn đồ án', category: 'Đồ án tốt nghiệp', submittedBy: 'Đỗ Thị Lan', departmentId: 'ktmt', submittedAt: '2026-12-04T08:00:00+07:00', durationHours: 7, description: 'Danh sách phân công giảng viên hướng dẫn cho đợt đồ án của bộ môn.' },
+  { id: 'HS-026', title: 'Đề nghị mở lớp học phần', category: 'Phân công giảng dạy', submittedBy: 'Nguyễn Thị Hương', departmentId: 'cnpm', submittedAt: '2026-12-02T02:00:00+07:00', durationHours: 61, description: 'Đề nghị mở thêm một lớp thực hành Lập trình hướng đối tượng trong học kỳ 1.' },
+  { id: 'HS-031', title: 'Xác nhận điều chỉnh giờ giảng', category: 'Khối lượng giảng dạy', submittedBy: 'Trần Quang Huy', departmentId: 'httt', submittedAt: '2026-12-04T01:00:00+07:00', durationHours: 14, description: 'Xác nhận số giờ giảng sau khi thay đổi lịch của hai nhóm thực hành.' },
+  { id: 'HS-034', title: 'Danh sách giảng viên hướng dẫn đồ án', category: 'Đồ án tốt nghiệp', submittedBy: 'Đỗ Thị Lan', departmentId: 'mang', submittedAt: '2026-12-04T08:00:00+07:00', durationHours: 7, description: 'Danh sách phân công giảng viên hướng dẫn cho đợt đồ án của bộ môn.' },
 ];
 
 const academicYears = ['2026-2027', '2025-2026'];

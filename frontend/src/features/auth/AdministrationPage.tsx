@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../shared/Icons';
-import { roleLabels } from '../../shared/roles';
+import { compareRoles, roleLabels, superAdminLabel } from '../../shared/roles';
 import type { Role } from '../../shared/roles';
 import { StatCards } from '../../shared/StatCards';
 import { StatusBadge } from '../../shared/StatusBadge';
@@ -99,13 +99,17 @@ export function AdministrationPage({ session, onExit, onBack, exitDisabled, sess
     }
   }
 
+  const activeRole = session.activeAssignment?.role
+    ?? (session.roles.find(value => Object.hasOwn(roleLabels, value)) as Role | undefined);
+  const signedInRole = globalAdmin ? superAdminLabel : activeRole ? roleLabels[activeRole] : undefined;
+
   return <WorkspaceFrame className="administration" navigationLabel="Quản trị" navigation={<>
         {onBack && <button type="button" onClick={onBack}><Icon name="dashboard" size={19} />Bảng điều hành</button>}
         {globalAdmin && <button type="button" aria-current={tab === 'faculties' ? 'page' : undefined} onClick={() => switchTab('faculties')}><Icon name="building" size={19} />Các Khoa</button>}
         <button type="button" aria-current={tab === 'accounts' ? 'page' : undefined} onClick={() => switchTab('accounts')}><Icon name="shield" size={19} />Tài khoản và quyền</button>
       </>}
     context={<WorkspaceBreadcrumb area={globalAdmin ? 'Quản trị toàn trường' : (session.activeAssignment?.facultyName ?? 'Quản trị')} current={tab === 'faculties' ? 'Các Khoa' : 'Tài khoản và quyền'} />}
-    account={<WorkspaceUser name={session.name} role={globalAdmin ? 'Super Admin' : 'Trưởng khoa'} />}
+    account={<WorkspaceUser name={session.name} role={signedInRole} />}
     onExit={onExit} exitDisabled={exitDisabled}>
       <main className="dash-main" id="main-content" tabIndex={-1}>
         <div className="dash-page-heading"><div><h1>{heading}</h1><p>{tab === 'faculties' ? 'Danh mục các Khoa của VKU' : session.activeAssignment?.facultyName ?? 'Toàn trường'}</p></div></div>
@@ -196,8 +200,8 @@ export function AdministrationPage({ session, onExit, onBack, exitDisabled, sess
                   <th scope="row"><WorkspaceUser name={account.name} role={account.username} /></th>
                   <td className="admin-email-cell">{account.email ? <span className="admin-email">{account.email}</span> : <span className="admin-muted">Chưa có</span>}</td>
                   <td><ul className="assignment-list">
-                    {account.isSuperAdmin && <li><StatusBadge tone="strong">Super Admin</StatusBadge><span className="assignment-scope">Toàn trường</span></li>}
-                    {account.assignments.map(assignment => <li key={assignment.id}>
+                    {account.isSuperAdmin && <li><StatusBadge tone="strong">{superAdminLabel}</StatusBadge><span className="assignment-scope">Toàn trường</span></li>}
+                    {[...account.assignments].sort((a, b) => compareRoles(a.role, b.role)).map(assignment => <li key={assignment.id}>
                       <StatusBadge tone={roleBadgeTone(assignment.role)}>{roleLabels[assignment.role]}</StatusBadge>
                       <span className="assignment-scope">{assignment.facultyName}{assignment.department ? ` · ${assignment.department}` : assignment.portfolio ? ` · ${assignment.portfolio === 'training' ? 'Đào tạo' : 'Nghiên cứu'}` : ''}</span>
                       {(globalAdmin || delegated.includes(assignment.role)) && <button className="dash-button admin-danger" type="button" disabled={busy}

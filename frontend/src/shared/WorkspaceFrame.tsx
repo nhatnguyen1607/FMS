@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icons';
+import { userInitials } from './user-initials';
 import './workspace.css';
 
 export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
-  const words = name.trim().split(/\s+/);
-  const initials = words.slice(-2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('vi-VN');
+  const initials = userInitials(name);
   return <div className="dash-user">
     <span className="dash-avatar" aria-hidden="true">{initials}</span>
     <div><strong>{name}</strong>{role && <span className="dash-user-role">{role}</span>}</div>
@@ -29,7 +29,8 @@ export function WorkspaceFrame({ children, navigation, navigationLabel, context,
       <div className="dash-rail-inner">
         <div className="dash-brand">
           <span className="dash-logo"><img src="/vku-logo.png" alt="VKU" width="52" height="52" /></span>
-          <div><strong>FMS VKU</strong><span>Hệ thống quản lý Khoa</span></div>
+          <strong>FMS VKU</strong>
+          <span className="dash-brand-sub">Hệ thống quản lý Khoa</span>
         </div>
         <nav className="dash-nav" aria-label={navigationLabel}>{navigation}</nav>
       </div>

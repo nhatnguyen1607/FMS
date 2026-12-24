@@ -86,10 +86,12 @@
   font-size: .875rem;
 }
 .stat-card .stat-card-detail {
+  display: block;
   margin-top: 4px;
   color: var(--color-text-muted);
   font-size: .875rem;
   line-height: 1.45;
+  text-wrap: balance;
 }
 
 @media (max-width: 1220px) {

@@ -6,7 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { dashboardHttpGateway } from '../features/dashboard/dashboard-api';
 import { Icon } from '../shared/Icons';
-import { roleLabels } from '../shared/roles';
+import { compareRoles, roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 
 const previewPath = '/dashboard-preview';
@@ -16,7 +16,7 @@ const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
   sso: 'Không thể xác thực tài khoản Google VKU. Hãy kiểm tra tài khoản hoặc thử lại.',
   unavailable: 'Google SSO chưa được cấu hình cho FMS.',
-  access: 'Email VKU này chưa được cấp quyền FMS. Hãy liên hệ Trưởng khoa hoặc quản trị viên.',
+  access: 'Email VKU này chưa được cấp quyền FMS. Hãy liên hệ Trưởng khoa hoặc Admin IT.',
 };
 
 function getSsoError() {
@@ -106,7 +106,7 @@ export function App() {
   const assignmentPicker = session && session.assignments?.length > 1 && <label className="dash-role-select real-scope">
     <span>Phạm vi làm việc</span>
     <select value={session.activeAssignment?.id ?? ''} onChange={event => void onScope(event.target.value)} disabled={busy}>
-      {session.assignments.map(grant => <option value={grant.id} key={grant.id}>{roleLabels[grant.role]} · {grant.facultyName}</option>)}
+      {[...session.assignments].sort((a, b) => compareRoles(a.role, b.role)).map(grant => <option value={grant.id} key={grant.id}>{roleLabels[grant.role]} · {grant.facultyName}</option>)}
     </select>
   </label>;
   const onManage = canManage ? () => { setError(''); setManageAccounts(true); } : undefined;
