@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { startRequest } from './server-data';
+import { keepLoadedData, startRequest } from './server-data';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,4 +35,13 @@ test('a refused request answers with the message of the server', async () => {
   await settled();
 
   expect(shown.mock.calls).toEqual([[{ data: null, error: 'Bạn không có quyền xem Bộ môn.' }]]);
+});
+
+test('a failed reload keeps the loaded data, a failed new path does not', () => {
+  const loaded = { path: '/lecturers/1', data: 'profile' };
+  const failure = { data: null, error: 'Không thể tải dữ liệu.' };
+
+  expect(keepLoadedData(loaded, '/lecturers/1', failure)).toEqual({ data: 'profile', error: failure.error });
+  expect(keepLoadedData(loaded, '/lecturers/2', failure)).toEqual(failure);
+  expect(keepLoadedData(loaded, '/lecturers/1', { data: 'newer', error: '' })).toEqual({ data: 'newer', error: '' });
 });

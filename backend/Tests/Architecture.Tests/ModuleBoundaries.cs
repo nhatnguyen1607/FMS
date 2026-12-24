@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Fms.Accounts;
 using Fms.Faculties;
+using Fms.Lecturers;
 using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -15,12 +16,14 @@ public sealed class ModuleBoundaries
     private const string Shared = "Fms.Shared/Fms.Shared.csproj";
     private const string Faculties = "Modules/Faculties/Fms.Faculties.csproj";
     private const string Accounts = "Modules/Accounts/Fms.Accounts.csproj";
+    private const string Lecturers = "Modules/Lecturers/Fms.Lecturers.csproj";
     private const string Api = "Fms.Api/Fms.Api.csproj";
 
     private static readonly (Type EntryPoint, string Project, string[] Tables)[] Modules =
     [
         (typeof(FacultiesModule), Faculties, ["faculties", "departments"]),
         (typeof(AccountsModule), Accounts, ["users", "assignments", "audit_logs"]),
+        (typeof(LecturersModule), Lecturers, ["lecturer_profiles", "lecturer_qualifications"]),
     ];
 
     private static string BackendDirectory()
@@ -34,8 +37,9 @@ public sealed class ModuleBoundaries
     [InlineData(Shared)]
     [InlineData(Faculties, Shared)]
     [InlineData(Accounts, Shared, Faculties)]
-    [InlineData(Api, Shared, Faculties, Accounts)]
-    [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Api)]
+    [InlineData(Lecturers, Shared)]
+    [InlineData(Api, Shared, Faculties, Accounts, Lecturers)]
+    [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers, Api)]
     public void Project_references_follow_the_dependency_table(string project, params string[] expected)
     {
         var backend = BackendDirectory();
@@ -120,6 +124,8 @@ public sealed class ModuleBoundaries
             "public.assignments → public.users",
             "public.audit_logs → public.users",
             "public.departments → public.faculties",
+            "public.lecturer_profiles → public.users",
+            "public.lecturer_qualifications → public.users",
             "public.users → public.departments",
         ], foreignKeys.Order(StringComparer.Ordinal));
     }

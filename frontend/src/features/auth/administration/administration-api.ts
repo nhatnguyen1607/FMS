@@ -1,6 +1,5 @@
-import type { Assignment } from '../auth-api';
-
-export const api = '/api/v1';
+import type { Page } from '../../../shared/list-query';
+import type { Assignment } from '../../../shared/session';
 
 export type Faculty = { id: string; name: string; departmentCount: number; userCount: number };
 export type Department = { id: string; facultyId: string; facultyName: string; name: string; userCount: number };
@@ -23,7 +22,7 @@ export type Account = {
   assignments: Assignment[];
 };
 
-export type AccountPage = { items: Account[]; total: number; page: number; pageSize: number };
+export type AccountPage = Page<Account>;
 
 export function hasNoRights(account: Account): boolean {
   return account.assignments.length === 0 && !account.assignedElsewhere;

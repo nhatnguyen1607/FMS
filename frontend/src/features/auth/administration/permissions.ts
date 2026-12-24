@@ -1,6 +1,6 @@
 import { roleOrder } from '../../../shared/roles';
 import type { Role } from '../../../shared/roles';
-import type { Assignment, Session } from '../auth-api';
+import type { Assignment, Session } from '../../../shared/session';
 import type { Account } from './administration-api';
 
 type Actor = Pick<Session, 'id'> & { activeAssignment: Pick<Assignment, 'role'> };

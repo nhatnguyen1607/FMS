@@ -1,4 +1,4 @@
-import type { Assignment } from '../auth-api';
+import type { Assignment } from '../../../shared/session';
 import type { Account, Department } from './administration-api';
 
 export type AccountRowLocation = {

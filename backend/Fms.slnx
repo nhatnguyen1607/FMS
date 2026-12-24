@@ -6,6 +6,7 @@
   <Folder Name="/Modules/">
     <Project Path="Modules/Accounts/Fms.Accounts.csproj" />
     <Project Path="Modules/Faculties/Fms.Faculties.csproj" />
+    <Project Path="Modules/Lecturers/Fms.Lecturers.csproj" />
   </Folder>
   <Project Path="Fms.Api/Fms.Api.csproj" />
   <Project Path="Fms.Shared/Fms.Shared.csproj" />

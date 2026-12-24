@@ -1,9 +1,9 @@
+import { roleBadgeTone } from '../../../shared/role-badge';
 import { compareRoles, roleLabels } from '../../../shared/roles';
+import { formatAssignmentScope, portfolioLabels } from '../../../shared/session';
+import type { Assignment, Session } from '../../../shared/session';
 import { StatusBadge } from '../../../shared/StatusBadge';
 import { WorkspaceUser } from '../../../shared/WorkspaceFrame';
-import { formatAssignmentScope, portfolioLabels } from '../auth-api';
-import type { Assignment, Session } from '../auth-api';
-import { roleBadgeTone } from '../profile-utils';
 import { resolveAccountRowLocation } from './account-location';
 import { hasNoRights, statusLabels } from './administration-api';
 import type { Account, Department } from './administration-api';
@@ -64,7 +64,7 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
           <StatusBadge tone={isBlocked ? 'danger' : 'success'}>{statusLabels[account.status]}</StatusBadge>
         </td>}
         <td className="account-cell-revoke">
-          {assignment && canRevoke(session, account, assignment.role) && <button className="workspace-button admin-danger" type="button" disabled={busy}
+          {assignment && canRevoke(session, account, assignment.role) && <button className="workspace-button workspace-danger" type="button" disabled={busy}
             aria-label={`Thu hồi ${roleLabels[assignment.role]} của ${account.name} tại ${formatAssignmentScope(assignment)}`}
             onClick={() => onRevoke(account, assignment)}>Thu hồi</button>}
         </td>
@@ -72,7 +72,7 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
           <div className="account-actions">
             {canGrant(session, account) && <button className="workspace-button" type="button" id={`grant-${account.id}`} disabled={busy}
               aria-label={`Cấp quyền cho ${account.name}`} onClick={() => onGrant(account)}>Cấp quyền</button>}
-            {canChangeStatus(session, account) && <button className="workspace-button admin-quiet" type="button" disabled={busy}
+            {canChangeStatus(session, account) && <button className="workspace-button workspace-quiet" type="button" disabled={busy}
               aria-label={`${isBlocked ? 'Mở khóa' : 'Khóa'} tài khoản của ${account.name}`} onClick={() => onToggleLock(account)}>{isBlocked ? 'Mở khóa' : 'Khóa'}</button>}
           </div>
         </td>}

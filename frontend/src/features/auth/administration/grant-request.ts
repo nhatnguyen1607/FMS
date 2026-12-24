@@ -1,5 +1,5 @@
 import type { Role } from '../../../shared/roles';
-import type { Portfolio } from '../auth-api';
+import type { Portfolio } from '../../../shared/session';
 import type { Account, Department } from './administration-api';
 
 export type GrantChoice = { role: Role; facultyId: string; departmentId: string; portfolio: Portfolio };

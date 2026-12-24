@@ -1,11 +1,5 @@
-import type { Role } from '../../shared/roles';
-import type { BadgeTone } from '../../shared/StatusBadge';
-import type { Assignment, UserProfile } from './auth-api';
-
-export function roleBadgeTone(role: Role): BadgeTone {
-  if (role === 'Admin' || role === 'Dean' || role === 'ViceDean') return 'info';
-  return 'neutral';
-}
+import type { Assignment } from '../../shared/session';
+import type { UserProfile } from './auth-api';
 
 export function resolveProfileWorkplace(
   profile: Pick<UserProfile, 'facultyName' | 'departmentName'>,

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { appRequest } from '../auth-api';
-import { api } from './administration-api';
+import { api, appRequest } from './api';
 
 type Answer<T> = { data: T | null; error: string };
+type Loaded<T> = Answer<T> & { path: string | null; key: string };
 
 export type ServerData<T> = Answer<T> & { loading: boolean; reload: () => void };
 
@@ -19,15 +19,21 @@ export function startRequest<T>(path: string, onAnswer: (answer: Answer<T>) => v
   return () => controller.abort();
 }
 
-/** Keeps the previous data while the next path loads, so the screen does not jump. */
-export function useServerData<T>(path: string): ServerData<T> {
+/** A failed reload keeps the data on screen, so open forms and what was typed in them stay. */
+export function keepLoadedData<T>(previous: Pick<Loaded<T>, 'path' | 'data'>, path: string, answer: Answer<T>): Answer<T> {
+  return answer.error && previous.path === path ? { data: previous.data, error: answer.error } : answer;
+}
+
+/** Keeps the previous data while the next path loads, so the screen does not jump. Without a path nothing is loaded. */
+export function useServerData<T>(path: string | null): ServerData<T> {
   const [reloadCount, setReloadCount] = useState(0);
-  const [state, setState] = useState<Answer<T> & { key: string }>({ key: '', data: null, error: '' });
+  const [state, setState] = useState<Loaded<T>>({ path: null, key: '', data: null, error: '' });
   const requestKey = `${reloadCount}:${path}`;
-  const loading = state.key !== requestKey;
+  const loading = path !== null && state.key !== requestKey;
 
   useEffect(
-    () => startRequest<T>(path, answer => setState({ key: requestKey, ...answer })),
+    () => path === null ? undefined : startRequest<T>(path, answer =>
+      setState(previous => ({ path, key: requestKey, ...keepLoadedData(previous, path, answer) }))),
     [path, requestKey],
   );
 

@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { formatNumber } from '../../../shared/format-number';
 import { Icon } from '../../../shared/Icons';
+import { LoadingPanel, ScreenMessages } from '../../../shared/ScreenMessages';
+import { useServerData } from '../../../shared/server-data';
 import { StatCards } from '../../../shared/StatCards';
 import type { StatItem } from '../../../shared/StatCards';
+import { useAction } from '../../../shared/use-action';
 import type { AccountPage, Faculty } from './administration-api';
 import { NameForm, RowActions } from './CatalogueParts';
 import { peoplePath } from './people-query';
-import { LoadingPanel, ScreenMessages } from './ScreenMessages';
-import { useServerData } from './server-data';
-import { useAction } from './use-action';
 
 function describeTotals(facultyCount?: number, peopleCount?: number, unassignedCount?: number): StatItem[] {
   const show = (count?: number) => count === undefined ? '—' : formatNumber(count);
@@ -93,7 +93,7 @@ export function FacultiesScreen() {
                 </td>
               </tr>)}</tbody>
             </table>
-          </div> : <p className="admin-empty">Chưa có Khoa nào. Nhập tên ở biểu mẫu Thêm Khoa để tạo Khoa đầu tiên.</p>}
+          </div> : <p className="workspace-empty">Chưa có Khoa nào. Nhập tên ở biểu mẫu Thêm Khoa để tạo Khoa đầu tiên.</p>}
         </section>
         <NameForm noun="Khoa" editing={editing !== null} name={name} inputRef={nameInput} busy={busy}
           onNameChange={setName} onSubmit={save} onCancel={() => edit(null)} />

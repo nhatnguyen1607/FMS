@@ -63,6 +63,16 @@ public sealed class SampleAccountTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task An_unreadable_body_is_a_bad_request_in_development_too()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        await using var api = CreateFactory(temporary);
+        using var browser = api.CreateBrowser();
+        using var response = await browser.PostAsJsonAsync(SamplePath, new { code = 1 }, Cancel);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Starting_twice_keeps_sample_rows_and_assignments()
     {
         await using var temporary = await CreateDatabaseAsync();

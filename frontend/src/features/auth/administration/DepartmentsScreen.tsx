@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { formatNumber } from '../../../shared/format-number';
 import { Icon } from '../../../shared/Icons';
-import type { Session } from '../auth-api';
+import { LoadingPanel, ScreenMessages } from '../../../shared/ScreenMessages';
+import { useServerData } from '../../../shared/server-data';
+import type { Session } from '../../../shared/session';
+import { useAction } from '../../../shared/use-action';
 import type { Department, Faculty } from './administration-api';
 import { NameForm, RowActions } from './CatalogueParts';
-import { LoadingPanel, ScreenMessages } from './ScreenMessages';
-import { useServerData } from './server-data';
-import { useAction } from './use-action';
 
 export function DepartmentsScreen({ session }: { session: Session }) {
   const isAdmin = session.activeAssignment.role === 'Admin';
@@ -89,13 +89,13 @@ export function DepartmentsScreen({ session }: { session: Session }) {
               </td>
             </tr>)}</tbody>
           </table>
-        </div> : <p className="admin-empty">{filterFacultyId ? 'Khoa này chưa có Bộ môn nào.' : 'Chưa có Bộ môn nào.'} Nhập tên ở biểu mẫu Thêm Bộ môn để tạo Bộ môn đầu tiên.</p>}
+        </div> : <p className="workspace-empty">{filterFacultyId ? 'Khoa này chưa có Bộ môn nào.' : 'Chưa có Bộ môn nào.'} Nhập tên ở biểu mẫu Thêm Bộ môn để tạo Bộ môn đầu tiên.</p>}
       </section>
       <NameForm noun="Bộ môn" editing={editing !== null} name={name} inputRef={nameInput} busy={busy}
         onNameChange={setName} onSubmit={save} onCancel={() => edit(null)}>
         {isAdmin && (editing
-          ? <div className="admin-field">
-            <span className="admin-field-label">Khoa</span>
+          ? <div className="workspace-field">
+            <span className="workspace-field-label">Khoa</span>
             <p className="admin-fixed-value">{editing.facultyName}</p>
           </div>
           : <label>Khoa

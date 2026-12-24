@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { appRequest } from '../auth-api';
-import { api } from './administration-api';
+import { api, appRequest } from './api';
 
 type Action = {
   path: string;

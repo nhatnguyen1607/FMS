@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Fms.Accounts;
 using Fms.Faculties;
+using Fms.Lecturers;
 using Fms.Shared.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -15,6 +16,8 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 }
 builder.Services.AddProblemDetails();
+// Development would otherwise answer 500 to a body that cannot be read.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAccounts(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
@@ -32,13 +35,15 @@ if (hasDatabase)
 {
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(postgres!));
     builder.Services.AddFaculties();
+    builder.Services.AddLecturers();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
 var app = builder.Build();
 if (app.Services.GetService<NpgsqlDataSource>() is { } database)
 {
-    await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly);
+    await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly,
+        typeof(LecturersModule).Assembly);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }
@@ -50,6 +55,10 @@ app.UseRateLimiter();
 app.MapHealthChecks("/api/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/api/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapAccounts(hasDatabase);
-if (hasDatabase) app.MapFaculties();
+if (hasDatabase)
+{
+    app.MapFaculties();
+    app.MapLecturers();
+}
 
 app.Run();

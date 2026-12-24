@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Fact, ProfileHead } from '../../shared/ProfileParts';
+import { roleBadgeTone } from '../../shared/role-badge';
 import { compareRoles, roleLabels } from '../../shared/roles';
+import { formatAssignmentScope, portfolioLabels } from '../../shared/session';
+import type { Session } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
-import { userInitials } from '../../shared/user-initials';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
-import { formatAssignmentScope, getProfile, portfolioLabels } from './auth-api';
-import type { Session, UserProfile } from './auth-api';
-import { formatProfileDate, resolveProfileWorkplace, roleBadgeTone } from './profile-utils';
+import { getProfile } from './auth-api';
+import type { UserProfile } from './auth-api';
+import { formatProfileDate, resolveProfileWorkplace } from './profile-utils';
 import './profile.css';
-
-function FactValue({ value }: { value: string | null }) {
-  if (!value) return <dd className="is-empty">Chưa cập nhật</dd>;
-  return <dd>{value}</dd>;
-}
 
 export function ProfilePage({ session, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls }: {
   session: Session;
@@ -76,7 +74,7 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
         </div>
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
-      {loading && <div className="workspace-panel profile-loading" role="status" aria-busy="true">
+      {loading && <div className="workspace-panel workspace-loading" role="status" aria-busy="true">
         Đang tải thông tin tài khoản…
       </div>}
       {!loading && loadError && <div className="workspace-load-error" role="alert">
@@ -84,32 +82,28 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
         <button className="workspace-button" type="button" onClick={() => setRetryCount(count => count + 1)}>Thử lại</button>
       </div>}
       {!loading && profile && workplace && <div className="profile-layout">
-        <section className="workspace-panel profile-head" aria-label="Tóm tắt tài khoản">
-          <span className="profile-avatar" aria-hidden="true">{userInitials(profile.name)}</span>
-          <div className="profile-head-body">
-            <h2 className="profile-name">{profile.name}</h2>
-            <div className="profile-head-meta">
-              <StatusBadge tone={roleBadgeTone(activeAssignment.role)}>{roleLabels[activeAssignment.role]}</StatusBadge>
-              <span className="profile-scope">{formatAssignmentScope(activeAssignment)}</span>
-            </div>
+        <ProfileHead label="Tóm tắt tài khoản" name={profile.name}>
+          <div className="profile-head-meta">
+            <StatusBadge tone={roleBadgeTone(activeAssignment.role)}>{roleLabels[activeAssignment.role]}</StatusBadge>
+            <span className="profile-scope">{formatAssignmentScope(activeAssignment)}</span>
           </div>
-        </section>
+        </ProfileHead>
 
         <div className="profile-sections">
           <section className="workspace-panel profile-section" aria-labelledby="profile-personal-heading">
             <h2 id="profile-personal-heading">Thông tin cá nhân</h2>
             <dl className="profile-facts">
-              <div><dt>Họ và tên</dt><FactValue value={profile.name} /></div>
-              <div><dt>Email</dt><FactValue value={profile.email} /></div>
-              <div><dt>Mã cán bộ</dt><FactValue value={profile.staffCode} /></div>
+              <Fact label="Họ và tên" value={profile.name} />
+              <Fact label="Email" value={profile.email} />
+              <Fact label="Mã cán bộ" value={profile.staffCode} />
             </dl>
           </section>
 
           <section className="workspace-panel profile-section" aria-labelledby="profile-workplace-heading">
             <h2 id="profile-workplace-heading">Nơi làm việc</h2>
             <dl className="profile-facts">
-              <div><dt>Khoa</dt><FactValue value={workplace.faculty} /></div>
-              <div><dt>Bộ môn</dt><FactValue value={workplace.department} /></div>
+              <Fact label="Khoa" value={workplace.faculty} />
+              <Fact label="Bộ môn" value={workplace.department} />
             </dl>
           </section>
         </div>
@@ -119,7 +113,7 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
             <h2 id="profile-roles-heading">Vai trò được cấp <span className="workspace-count">{sortedAssignments.length}</span></h2>
           </div>
           {sortedAssignments.length ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng vai trò được cấp">
-            <table className="workspace-table profile-assignments-table">
+            <table className="workspace-table workspace-stack-table">
               <thead><tr>
                 <th scope="col">Vai trò</th>
                 <th scope="col">Khoa</th>

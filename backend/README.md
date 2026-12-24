@@ -36,6 +36,33 @@ Người được tạo theo cách này tạm lấy email làm tên. Tên Google
 
 `GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20).
 
+## API giảng viên
+
+Module Lecturers quản lý hồ sơ giảng viên: học hàm, học vị, hướng nghiên cứu, văn bằng và chứng chỉ. Giảng viên là người có ít nhất một vai trò Trưởng khoa, Phó Trưởng khoa, Trưởng Bộ môn hoặc Giảng viên. Địa chỉ gốc là `/api/v1/lecturers`. Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /` | Tìm, lọc và phân trang giảng viên |
+| `GET /departments` | Các Bộ môn dùng để lọc |
+| `GET /{userId}` | Xem một hồ sơ |
+| `PUT /{userId}/titles` | Sửa học hàm, học vị |
+| `PUT /{userId}/research` | Sửa hướng nghiên cứu |
+| `POST /{userId}/qualifications`, `PUT`, `DELETE /{userId}/qualifications/{id}` | Thêm, sửa, xóa văn bằng, chứng chỉ |
+
+Quyền theo phân quyền đang chọn:
+
+| Vai trò | Xem | Sửa học hàm, học vị | Sửa phần còn lại |
+| --- | --- | --- | --- |
+| Admin IT | Toàn trường | Toàn trường | Toàn trường |
+| Giáo vụ Khoa | Khoa của mình | Khoa của mình | Khoa của mình |
+| Trưởng khoa, Phó Trưởng khoa | Khoa của mình | Không | Hồ sơ của mình |
+| Trưởng Bộ môn | Bộ môn của mình | Không | Hồ sơ của mình |
+| Giảng viên | Hồ sơ của mình, không có danh sách | Không | Hồ sơ của mình |
+
+Giảng viên luôn xem và sửa được hồ sơ của mình (trừ học hàm, học vị), dù đang chọn vai trò nào. Người ngoài phạm vi và người không phải giảng viên đều trả về 404.
+
+`GET /` nhận `search`, `facultyId`, `departmentId`, `academicRank` (`GS`, `PGS`), `degree` (`TSKH`, `TS`, `THS`, `CN`), `page` và `pageSize` (tối đa 100, mặc định 20). `academicRank` và `degree` nhận thêm `none` để tìm người chưa có thông tin.
+
 ## Tài khoản mẫu
 
 Bảy tài khoản dùng để thử trên máy lập trình, không có mật khẩu. Chúng chỉ được tạo trong `Development`, khi bật `Auth:EnableSampleAccounts` và PostgreSQL nằm trên máy (`localhost`, `127.0.0.1` hoặc `::1`). Profile `Fms.Api` đã bật cờ này.
@@ -52,9 +79,9 @@ Bảy tài khoản dùng để thử trên máy lập trình, không có mật k
 
 ## Bảng nền tảng
 
-Trong schema `public`, module Faculties sở hữu `faculties` và `departments`. Module Accounts sở hữu `users`, `assignments` và `audit_logs`. Mỗi module ghi vào bảng của mình. Các module có thể đọc và tham chiếu năm bảng nền tảng.
+Trong schema `public`, module Faculties sở hữu `faculties` và `departments`. Module Accounts sở hữu `users`, `assignments` và `audit_logs`. Module Lecturers sở hữu `lecturer_profiles` và `lecturer_qualifications`. Mỗi module ghi vào bảng của mình. Các module có thể đọc và tham chiếu năm bảng nền tảng.
 
-Mỗi thay đổi về Khoa, Bộ môn, phân quyền, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { roleLabels } from '../../../shared/roles';
+import type { Session } from '../../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../../shared/WorkspaceFrame';
-import type { Session } from '../auth-api';
 import { DepartmentsScreen } from './DepartmentsScreen';
 import { FacultiesScreen } from './FacultiesScreen';
 import { emptyPeopleQuery } from './people-query';

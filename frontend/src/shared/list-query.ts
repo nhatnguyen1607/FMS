@@ -1,0 +1,47 @@
+export const listPageSize = 20;
+export const searchMaxLength = 100;
+
+export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
+
+type Paged = { page: number };
+type PlaceFilters = { facultyId: string; departmentId: string };
+
+export function hasActiveFilters<Query extends Paged>({ page, ...filters }: Query): boolean {
+  return Object.values<unknown>(filters).some(value => typeof value === 'string' && value.trim() !== '');
+}
+
+/** Another filter gives another list, so it starts at page 1 again. */
+export function changeFilters<Query extends Paged>(query: Query, changes: Partial<Omit<Query, 'page'>>): Query {
+  return { ...query, ...changes, page: 1 };
+}
+
+/** A faculty or department can be deleted while the list still filters by it. Returns the same query when nothing is missing. */
+export function dropDeletedPlaces<Query extends Paged & PlaceFilters>(
+  query: Query, faculties: readonly { id: string }[], departments: readonly { id: string }[],
+): Query {
+  const isKnown = (id: string, places: readonly { id: string }[]) => id === '' || places.some(place => place.id === id);
+  if (!isKnown(query.facultyId, faculties)) return { ...query, facultyId: '', departmentId: '', page: 1 };
+  if (!isKnown(query.departmentId, departments)) return { ...query, departmentId: '', page: 1 };
+  return query;
+}
+
+/** The address of one page of a list. A filter without a value is left out. */
+export function listPath(path: string, filters: Record<string, string | undefined>, page = 1, pageSize = listPageSize): string {
+  const parameters = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    const text = value?.trim();
+    if (text) parameters.set(name, text);
+  }
+  parameters.set('page', String(page));
+  parameters.set('pageSize', String(pageSize));
+  return `${path}?${parameters}`;
+}
+
+export function countPages(total: number, pageSize = listPageSize): number {
+  return Math.max(1, Math.ceil(total / pageSize));
+}
+
+export function pageRange(page: number, itemCount: number, pageSize = listPageSize): { first: number; last: number } {
+  const before = (page - 1) * pageSize;
+  return { first: before + 1, last: before + itemCount };
+}
