@@ -1,13 +1,14 @@
 import { Icon } from './Icons';
+import type { IconName } from './Icons';
 import './StatCards.css';
 
-export type StatTone = 'info' | 'research' | 'success' | 'warning' | 'danger';
+export type StatTone = 'info' | 'success' | 'warning';
 export type StatItem = {
   label: string;
   value: string;
   unit?: string;
   detail: string;
-  icon: string;
+  icon: IconName;
   tone?: StatTone;
 };
 

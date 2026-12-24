@@ -9,7 +9,6 @@ export const roleLabels = {
 
 export type Role = keyof typeof roleLabels;
 
-export const superAdminLabel = 'Super Admin';
 export const roleOrder = Object.keys(roleLabels) as Role[];
 
 export function compareRoles(a: Role, b: Role) {

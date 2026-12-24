@@ -1,27 +1,23 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { changeScope, changeSession, getAuthOptions, getSession, signIn, ssoUrl } from '../features/auth/auth-api';
-import type { AuthOptions, Session } from '../features/auth/auth-api';
+import { useEffect, useState } from 'react';
 import { AdministrationPage } from '../features/auth/AdministrationPage';
+import { changeScope, formatAssignmentScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
+import type { AuthOptions, Session } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { dashboardHttpGateway } from '../features/dashboard/dashboard-api';
+import { ProfilePage } from '../features/auth/ProfilePage';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
-import type { Role } from '../shared/roles';
-
-const previewPath = '/dashboard-preview';
-const PreviewDashboard = import.meta.env.DEV ? lazy(() => import('../features/dashboard/DashboardPreview')) : null;
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
   sso: 'Không thể xác thực tài khoản Google VKU. Hãy kiểm tra tài khoản hoặc thử lại.',
   unavailable: 'Google SSO chưa được cấu hình cho FMS.',
-  access: 'Email VKU này chưa được cấp quyền FMS. Hãy liên hệ Trưởng khoa hoặc Admin IT.',
+  access: 'Tài khoản đã được ghi nhận nhưng chưa có quyền. Hãy liên hệ Trưởng khoa hoặc Admin IT để được cấp quyền.',
+  blocked: 'Tài khoản đã bị khóa. Hãy liên hệ Admin IT.',
 };
 
 function getSsoError() {
   const code = new URLSearchParams(window.location.search).get('error');
-  return code === 'sso' || code === 'unavailable' || code === 'access' ? ssoErrors[code] : '';
+  return code === 'sso' || code === 'unavailable' || code === 'access' || code === 'blocked' ? ssoErrors[code] : '';
 }
 
 export function App() {
@@ -31,13 +27,10 @@ export function App() {
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState(getSsoError);
-  const [preview, setPreview] = useState(() => import.meta.env.DEV && window.location.pathname === previewPath);
-  const [manageAccounts, setManageAccounts] = useState(window.location.pathname === '/administration');
-  const canManage = session?.activeAssignment?.role === 'Dean';
-  const inAdministration = !!session && (session.isSuperAdmin || (canManage && manageAccounts));
+
+  const isAdminScreen = !!session && (session.activeAssignment.role === 'Admin' || session.activeAssignment.role === 'Dean');
 
   useEffect(() => {
-    if (preview) return;
     const controller = new AbortController();
     Promise.all([getAuthOptions(controller.signal), getSession(controller.signal)])
       .then(([nextOptions, nextSession]) => {
@@ -52,25 +45,23 @@ export function App() {
         setError('Không thể kết nối với máy chủ FMS. Hãy kiểm tra kết nối và thử lại.');
       });
     return () => controller.abort();
-  }, [retry, preview]);
+  }, [retry]);
 
   useEffect(() => {
-    const isPreview = import.meta.env.DEV && preview;
-    document.title = `${isPreview ? 'Xem trước bảng điều hành' : session ? 'Trang làm việc' : 'Đăng nhập'} · FMS VKU`;
-    if (!options && !isPreview) return;
-    const path = isPreview ? previewPath : inAdministration ? '/administration' : session ? '/dashboard' : '/login';
+    document.title = `${isAdminScreen ? 'Quản trị' : session ? 'Thông tin tài khoản' : 'Đăng nhập'} · FMS VKU`;
+    if (!options) return;
+    const path = isAdminScreen ? '/administration' : session ? '/profile' : '/login';
     if (window.location.pathname !== path || window.location.search) window.history.replaceState(null, '', path);
-  }, [options, session, preview, inAdministration]);
+  }, [options, session, isAdminScreen]);
 
-  async function onPassword(login: string, password: string) {
+  async function onSample(code: string) {
     setError('');
     setBusy(true);
     try {
-      const next = await signIn(login, password);
-      setManageAccounts(false);
+      const next = await signInSample(code);
       setSession(next);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập. Vui lòng thử lại.');
+      setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng tài khoản mẫu. Vui lòng thử lại.');
     } finally { setBusy(false); }
   }
 
@@ -79,58 +70,51 @@ export function App() {
     setBusy(true);
     try {
       const next = await changeScope(id);
-      setManageAccounts(false);
       setSession(next);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể chuyển phạm vi.');
     } finally { setBusy(false); }
   }
 
-  async function onSessionAction(action: 'demo' | 'logout') {
+  async function reloadSession() {
+    try {
+      setSession(await getSession());
+    } catch {
+      setError('Không thể cập nhật quyền của bạn. Hãy tải lại trang.');
+    }
+  }
+
+  async function onLogout() {
     setError('');
     setBusy(true);
     try {
-      await changeSession(action);
-      const nextSession = action === 'demo' ? await getSession() : null;
-      if (action === 'demo' && !nextSession) throw new Error('Demo session not established.');
-      setSession(nextSession);
-      setManageAccounts(false);
+      await logout();
+      setSession(null);
     } catch {
-      setError(action === 'demo' ? 'Không thể mở bản demo. Vui lòng thử lại.' : 'Không thể đăng xuất. Vui lòng thử lại.');
+      setError('Không thể đăng xuất. Vui lòng thử lại.');
     } finally {
       setBusy(false);
     }
   }
 
-  const contextKey = `${session?.id}:${session?.activeAssignment?.id ?? ''}`;
-  const assignmentPicker = session && session.assignments?.length > 1 && <label className="dash-role-select real-scope">
+  const contextKey = `${session?.id}:${session?.activeAssignment.id ?? ''}`;
+  const assignmentPicker = session && session.assignments.length > 1 && <label className="workspace-role-select real-scope">
     <span>Phạm vi làm việc</span>
-    <select value={session.activeAssignment?.id ?? ''} onChange={event => void onScope(event.target.value)} disabled={busy}>
-      {[...session.assignments].sort((a, b) => compareRoles(a.role, b.role)).map(grant => <option value={grant.id} key={grant.id}>{roleLabels[grant.role]} · {grant.facultyName}</option>)}
+    <select value={session.activeAssignment.id} onChange={event => void onScope(event.target.value)} disabled={busy}>
+      {[...session.assignments].sort((a, b) => compareRoles(a.role, b.role)).map(grant => (
+        <option value={grant.id} key={grant.id}>{roleLabels[grant.role]} · {formatAssignmentScope(grant)}</option>
+      ))}
     </select>
   </label>;
-  const onManage = canManage ? () => { setError(''); setManageAccounts(true); } : undefined;
 
-  if (session && inAdministration && !preview) {
-    return <AdministrationPage key={contextKey} session={session} onExit={() => void onSessionAction('logout')}
-      onBack={session.isSuperAdmin ? undefined : () => { setError(''); setManageAccounts(false); }} exitDisabled={busy} sessionError={error} />;
-  }
-
-  if (PreviewDashboard && (preview || session?.isDemo)) {
-    return <Suspense fallback={<main className="workspace" role="status">Đang mở bảng điều hành…</main>}>
-      {preview ? <PreviewDashboard onExit={() => {
-        window.history.replaceState(null, '', '/login');
-        setError('');
-        setPreview(false);
-      }} /> : <PreviewDashboard key={contextKey} session={session ?? undefined} onExit={() => void onSessionAction('logout')} exitDisabled={busy} sessionError={error}
-        accountControls={assignmentPicker} onManage={onManage} />}
-    </Suspense>;
+  if (session && isAdminScreen) {
+    return <AdministrationPage key={contextKey} session={session} onExit={() => void onLogout()}
+      exitDisabled={busy} sessionError={error} accountControls={assignmentPicker} onOwnRightsChange={reloadSession} />;
   }
 
   if (session) {
-    const role = session.roles.find(value => Object.hasOwn(roleLabels, value)) as Role | undefined;
-    return <DashboardPage key={contextKey} gateway={dashboardHttpGateway} userName={session.name} role={role} onExit={() => void onSessionAction('logout')} exitDisabled={busy} sessionError={error}
-      accountControls={assignmentPicker} onManage={onManage} />;
+    return <ProfilePage key={contextKey} session={session} onExit={() => void onLogout()}
+      exitDisabled={busy} sessionError={error} accountControls={assignmentPicker} />;
   }
 
   return (
@@ -147,11 +131,15 @@ export function App() {
         </a>
       </header>
 
-      <LoginPage ready={options !== null} passwordEnabled={options?.passwordEnabled ?? false} ssoEnabled={options?.ssoEnabled ?? false}
-        demo={options?.demoEnabled ?? false} busy={busy} error={error} offline={offline} onPassword={(login, password) => void onPassword(login, password)}
+      <LoginPage
+        ready={options !== null}
+        ssoEnabled={options?.ssoEnabled ?? false}
+        samples={options?.samples ?? []}
+        busy={busy}
+        error={error}
+        offline={offline}
         onSignIn={() => options?.ssoEnabled ? window.location.assign(ssoUrl) : setError(ssoErrors.unavailable)}
-        onDemo={() => void onSessionAction('demo')}
-        onPreview={import.meta.env.DEV ? () => setPreview(true) : undefined}
+        onSample={code => void onSample(code)}
         onRetry={() => { setOffline(false); setError(''); setRetry(value => value + 1); }} />
 
       <footer className="site-footer"><span>Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn</span><span>Hệ thống quản lý Khoa · VKU</span></footer>

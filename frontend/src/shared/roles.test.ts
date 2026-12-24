@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
-import { compareRoles, roleLabels, roleOrder, superAdminLabel } from './roles';
+import { compareRoles, roleLabels, roleOrder } from './roles';
 
 function listSourceFiles(dir: string): string[] {
   const files: string[] = [];
@@ -39,7 +39,7 @@ function findRoleNameLiterals(filePath: string, source: string, roleNames: Reado
 
 describe('roles', () => {
   const canonicalNames = new Set(
-    [...Object.values(roleLabels), superAdminLabel].map(name => name.toLocaleLowerCase('vi-VN')),
+    Object.values(roleLabels).map(name => name.toLocaleLowerCase('vi-VN')),
   );
 
   test('exports canonical role names and order', () => {
@@ -51,7 +51,6 @@ describe('roles', () => {
       Secretary: 'Giáo vụ Khoa',
       Admin: 'Admin IT',
     });
-    expect(superAdminLabel).toBe('Super Admin');
     expect(roleOrder).toEqual(['Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary', 'Admin']);
     expect([...roleOrder].reverse().sort(compareRoles)).toEqual(roleOrder);
   });
@@ -59,14 +58,14 @@ describe('roles', () => {
   test('detects standalone role names while ignoring running prose', () => {
     const sample = [
       `const a = '${roleLabels.Dean}';`,
-      `const b = \`${superAdminLabel}\`;`,
+      `const b = \`${roleLabels.ViceDean}\`;`,
       `const c = 'Hãy liên hệ ${roleLabels.Dean} hoặc ${roleLabels.Admin}.';`,
       `export const view = <span title="${roleLabels.Admin}">${roleLabels.Lecturer.replace(' ', '\n  ')}</span>;`,
     ].join('\n');
 
     expect(findRoleNameLiterals('sample.tsx', sample, canonicalNames)).toEqual([
       roleLabels.Dean,
-      superAdminLabel,
+      roleLabels.ViceDean,
       roleLabels.Admin,
       roleLabels.Lecturer,
     ]);
