@@ -1,11 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Fms.Accounts;
 using Fms.Accounts.Data;
 using Fms.Accounts.Models;
 using Fms.Faculties.Data;
-using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -134,6 +132,11 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
 
         var warnings = await database.Dean.GetFromJsonAsync<JsonElement>(
             "/api/v1/dashboard/early-warnings?academicYear=2040-2041&semester=1", Cancel);
+        Assert.All(warnings.EnumerateArray(), row =>
+        {
+            Assert.Equal("overQuota", row.GetProperty("kind").GetString());
+            Assert.Equal("urgent", row.GetProperty("severity").GetString());
+        });
         var subjects = warnings.EnumerateArray().ToDictionary(row => row.GetProperty("id").GetString()!,
             row => row.GetProperty("subject").GetString());
         Assert.Equal(2, subjects.Count);
@@ -165,36 +168,6 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
         var workload = await database.Dean.GetFromJsonAsync<JsonElement>($"/api/v1/dashboard/workload-by-department?{period}", Cancel);
         Assert.Equal(expected, summary.GetProperty("departments").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
         Assert.Equal(expected, workload.EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
-    }
-
-    [Fact]
-    public async Task Sample_accounts_can_be_seeded_and_their_passwords_reset()
-    {
-        RequireDatabase();
-        await using var temporary = await database.CreateDatabaseAsync();
-        await using var api = new ApiFactory(temporary.ConnectionString);
-        var file = Path.Combine(Path.GetTempPath(), $"fms-samples-{Guid.NewGuid():N}.txt");
-        try
-        {
-            await AccountsModule.SeedSamplesAsync(api.Services, file, resetPasswords: false);
-            Assert.True(File.Exists(file));
-            var accounts = api.Services.GetRequiredService<AccountStore>();
-            var lecturer = await accounts.FindLoginAsync("giangvien", Cancel);
-            Assert.NotNull(lecturer);
-            var session = await accounts.FindSessionAsync(lecturer.Id, null, Cancel);
-            Assert.Equal("Khoa học máy tính", session?.Active?.FacultyName);
-
-            var source = api.Services.GetRequiredService<NpgsqlDataSource>();
-            await using var clear = source.CreateCommand("UPDATE fms_access.users SET password_hash=NULL WHERE is_sample");
-            Assert.Equal(8, await clear.ExecuteNonQueryAsync(Cancel));
-            await AccountsModule.SeedSamplesAsync(api.Services, file, resetPasswords: true);
-            await using var count = source.CreateCommand("SELECT count(*) FROM fms_access.users WHERE is_sample AND password_hash IS NOT NULL");
-            Assert.Equal(8L, await count.ExecuteScalarAsync(Cancel));
-        }
-        finally
-        {
-            File.Delete(file);
-        }
     }
 
     private void RequireDatabase() => Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the module tests.");

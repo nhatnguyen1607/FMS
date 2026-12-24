@@ -26,6 +26,7 @@ internal static class FmsAuthentication
     private const string RoleClaim = "fms_role";
     private const string AssignmentClaim = "fms_assignment";
     private const string DemoClaim = "fms_demo";
+    private static readonly string DemoLecturerName = $"{RoleNames.DisplayName("Lecturer")} mẫu";
 
     internal record AuthOptions(bool SsoEnabled, bool DemoEnabled, bool PasswordEnabled);
     internal record LoginInput(string? Login, string? Password);
@@ -169,7 +170,7 @@ internal static class FmsAuthentication
             if (session is not null) return Results.Ok(SessionResponse(session));
             return Results.Ok(new
             {
-                id = "demo-lecturer", name = "Giảng viên mẫu", email = (string?)null, roles = new[] { "Lecturer" },
+                id = "demo-lecturer", name = DemoLecturerName, email = (string?)null, roles = new[] { "Lecturer" },
                 isDemo = true, isSample = false, isSuperAdmin = false, assignments = Array.Empty<Assignment>(), activeAssignment = (Assignment?)null,
             });
         }).RequireAuthorization();
@@ -200,7 +201,7 @@ internal static class FmsAuthentication
             api.MapPost("/demo", async (HttpContext http) =>
             {
                 if (!IsAppRequest(http)) return Results.BadRequest();
-                var identity = new ClaimsIdentity([new Claim("sub", "demo-lecturer"), new Claim("name", "Giảng viên mẫu"),
+                var identity = new ClaimsIdentity([new Claim("sub", "demo-lecturer"), new Claim("name", DemoLecturerName),
                     new Claim(RoleClaim, "Lecturer"), new Claim(DemoClaim, "true")], CookieScheme, "name", RoleClaim);
                 await http.SignInAsync(CookieScheme, new ClaimsPrincipal(identity));
                 return Results.NoContent();

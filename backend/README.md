@@ -12,6 +12,29 @@ Cài .NET SDK 10. Nếu không muốn cài vào máy, có thể đặt SDK trong
 dotnet run --project backend/Fms.Api --launch-profile Fms.Api
 ```
 
+## Tài khoản mẫu
+
+Hai lệnh chỉ chạy trong môi trường Development với PostgreSQL cục bộ. Lệnh đầu tạo bộ tài khoản mẫu. Lệnh thứ hai cập nhật bộ tài khoản mẫu đã có và giữ nguyên ID. Chọn một lệnh phù hợp với cơ sở dữ liệu hiện tại.
+
+```powershell
+$accountFile = Join-Path ([System.IO.Path]::GetTempPath()) 'fms-sample-accounts.txt'
+dotnet run --project backend/Fms.Api --launch-profile Fms.Api -- --seed-local-accounts $accountFile
+dotnet run --project backend/Fms.Api --launch-profile Fms.Api -- --reset-local-passwords $accountFile
+```
+
+Mật khẩu là tên đăng nhập ghép với hậu tố `123`. Xem mật khẩu trong tệp đầu ra.
+
+| Tên đăng nhập | Tên hiển thị | Vai trò | Khoa | Phạm vi |
+| --- | --- | --- | --- | --- |
+| `superadmin` | Super Admin (mẫu) | Super Admin | Toàn trường | |
+| `truongkhoa.khmt` | Trưởng khoa KHMT (mẫu) | Trưởng khoa | Khoa học máy tính | |
+| `photruongkhoa.khmt` | Phó Trưởng khoa KHMT (mẫu) | Phó Trưởng khoa | Khoa học máy tính | `training` |
+| `truongbomon.khmt` | Trưởng Bộ môn KHMT (mẫu) | Trưởng Bộ môn | Khoa học máy tính | Công nghệ thông tin |
+| `giangvien.khmt` | Giảng viên KHMT (mẫu) | Giảng viên | Khoa học máy tính | |
+| `giaovu.khmt` | Giáo vụ Khoa KHMT (mẫu) | Giáo vụ Khoa | Khoa học máy tính | |
+| `adminit.khmt` | Admin IT KHMT (mẫu) | Admin IT | Khoa học máy tính | |
+| `truongkhoa.ttnt` | Trưởng khoa TTNT (mẫu) | Trưởng khoa | Trí tuệ nhân tạo và khoa học dữ liệu | |
+
 ## Cấu trúc
 
 | Dự án | Trách nhiệm | Schema |

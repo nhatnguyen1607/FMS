@@ -100,7 +100,7 @@ internal sealed class DashboardStore(NpgsqlDataSource database, IFacultyDirector
             WHERE w.start_year=@year AND (@semester IS NULL OR w.semester=@semester) AND w.resolved_at IS NULL AND {WarningVisibility}
             UNION ALL
             SELECT concat('quota:',m.department_id,':',m.user_id,':',m.start_year,':',m.semester),
-                   'overQuota','attention','Giờ giảng vượt 150% định mức','',m.department_id,m.updated_at,
+                   'overQuota','urgent','Giờ giảng vượt 150% định mức','',m.department_id,m.updated_at,
                    round(m.numerator * 100 / nullif(m.denominator,0),1)::text || '%', '150%', 'Đối chiếu số giờ giảng đã quy đổi với định mức trong kỳ.',m.user_id
             FROM fms_dashboard.period_metrics m JOIN scoped_departments d ON d.id=m.department_id
             WHERE m.start_year=@year AND (@semester IS NULL OR m.semester=@semester) AND m.metric='teaching_hours'

@@ -111,5 +111,5 @@ internal static partial class AccessAdministration
         (session?.Active is { Role: "Dean" } active && active.FacultyId == grant.FacultyId && grant.Role is not null && AccountStore.DelegatedRoles.Contains(grant.Role));
 
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{2,63}$", RegexOptions.CultureInvariant)]
-    private static partial Regex UsernamePattern();
+    internal static partial Regex UsernamePattern();
 }
