@@ -6,8 +6,8 @@
 
 ## Data
 
-- Schema: `<schema>`
-- Tables: <table and what it holds>
+- Owns: <table and what it holds>
+- Reads: <foundation tables it points to>
 
 ## Permissions
 

@@ -1,6 +1,6 @@
 # FMS VKU
 
-Cổng quản lý nghiệp vụ cấp Khoa của Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn. FMS có đăng nhập bằng tài khoản/mật khẩu và Google Workspace. Dashboard của tài khoản đăng nhập lấy dữ liệu PostgreSQL theo quyền và Khoa đang chọn. Bản xem trước Development dùng dữ liệu minh họa. Xem [hợp đồng API và bảng nguồn Dashboard](docs/module-01-api.md#nguồn-postgresql).
+Cổng quản lý nghiệp vụ cấp Khoa của Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn. Người dùng đăng nhập bằng Google. Vai trò và phạm vi làm việc do Admin IT hoặc Trưởng khoa cấp.
 
 ## 1. Chuẩn bị môi trường
 
@@ -38,13 +38,7 @@ git config core.hooksPath .githooks
 
 ## 2. Chạy cục bộ
 
-### Xem Module 1 bằng dữ liệu mô phỏng
-
-Chạy `npm.cmd --prefix .\frontend run dev`, mở [Dashboard mô phỏng](http://localhost:5173/dashboard-preview) và chọn **Vai trò mô phỏng**. Có thể vào từ màn hình đăng nhập bằng **Xem trước bảng điều hành**. Luồng này chạy bằng frontend, dùng dữ liệu mẫu và chỉ mở trong dev server. Xem phạm vi bàn giao trong [kế hoạch Module 1](docs/module-01-plan.md).
-
-### Chạy luồng xác thực
-
-Mở hai cửa sổ PowerShell từ thư mục gốc.
+Cần có PostgreSQL trước, xem [mục 3](#3-postgresql-và-đăng-nhập-google). Sau đó mở hai cửa sổ PowerShell từ thư mục gốc.
 
 **Cửa sổ 1 · Backend**
 
@@ -52,7 +46,7 @@ Mở hai cửa sổ PowerShell từ thư mục gốc.
 dotnet run --project .\backend\Fms.Api\Fms.Api.csproj --launch-profile Fms.Api
 ```
 
-Profile `Fms.Api` chạy ở `http://localhost:5080`, đặt môi trường `Development` và bật demo.
+Profile `Fms.Api` chạy ở `http://localhost:5080` trong môi trường `Development`. Khi khởi động, API tự chạy migration và tạo tài khoản mẫu nếu PostgreSQL nằm trên máy.
 
 **Cửa sổ 2 · Frontend**
 
@@ -60,31 +54,14 @@ Profile `Fms.Api` chạy ở `http://localhost:5080`, đặt môi trường `Dev
 npm.cmd --prefix .\frontend run dev
 ```
 
-Mở [trang đăng nhập](http://localhost:5173/login) và chọn **Trải nghiệm bản demo**. Tài khoản demo dùng phiên cookie và chạy được với cấu hình mặc định, không cần PostgreSQL hay tài khoản VKU. Giữ hai cửa sổ mở và nhấn `Ctrl+C` trong cửa sổ tương ứng để dừng.
-
-### Đăng nhập bằng tài khoản trong PostgreSQL
-
-Sau khi cấu hình `ConnectionStrings:Fms`, API tự chạy các migration để tạo bảng và thêm bốn Khoa mặc định vào cơ sở dữ liệu lần đầu. Có thể tạo tám tài khoản thử cho đủ vai trò bằng lệnh sau. Chạy từ thư mục gốc dự án bằng profile `Development`.
-
-```powershell
-$accountFile = Join-Path (Get-Location) 'outputs\fms-local-accounts.txt'
-dotnet run --project .\backend\Fms.Api\Fms.Api.csproj --launch-profile Fms.Api -- --seed-local-accounts $accountFile
-```
-
-Mật khẩu tài khoản mẫu là tên đăng nhập ghép với `123`. Lệnh chỉ chạy trong Development với PostgreSQL local, ghi mật khẩu vào file đã được Git bỏ qua và lưu hash trong PostgreSQL. Với tài khoản mẫu đã có, thay `--seed-local-accounts` bằng `--reset-local-passwords` để đưa tên đăng nhập, vai trò và mật khẩu về đúng bộ chuẩn. Danh sách tài khoản nằm trong [hướng dẫn backend](backend/README.md#tài-khoản-mẫu). Chạy API bình thường rồi đăng nhập tại `/login`. Super Admin vào **Quản lý Khoa** và Trưởng khoa mở **Tài khoản và quyền** trong sidebar để quản lý quyền của Khoa mình.
-
-Trên máy đã được chuẩn bị sẵn ở `D:\FMS`, cấu hình `backend/Fms.Api/appsettings.Local.json` trỏ tới PostgreSQL thử riêng trên `127.0.0.1:55432`. Sau khi khởi động lại máy, có thể mở lại chính dữ liệu này trong một cửa sổ PowerShell, rồi chạy API và frontend theo các bước trên.
-
-```powershell
-& 'C:\Program Files\PostgreSQL\19\bin\postgres.exe' -D 'D:\FMS\.qa\postgres-access' -h 127.0.0.1 -p 55432
-```
+Mở [trang đăng nhập](http://localhost:5173/login), chọn một **Tài khoản mẫu** rồi bấm **Vào thử**. Tài khoản mẫu không có mật khẩu và chỉ có trên máy lập trình, xem danh sách trong [hướng dẫn backend](backend/README.md#tài-khoản-mẫu). Nhấn `Ctrl+C` trong từng cửa sổ để dừng.
 
 | Địa chỉ | Dùng để kiểm tra |
 | --- | --- |
 | [Frontend](http://localhost:5173/login) | Màn hình đăng nhập. Vite chuyển tiếp `/api` đến `http://127.0.0.1:5080`. |
 | [API health](http://localhost:5080/api/health) | Trạng thái tiến trình backend. |
 | [API readiness](http://localhost:5080/api/health/ready) | Kiểm tra PostgreSQL nếu đã cấu hình chuỗi kết nối. |
-| [Tùy chọn đăng nhập](http://localhost:5173/api/v1/auth/options) | Kiểm tra kết nối frontend–backend và trạng thái SSO/demo. |
+| [Tùy chọn đăng nhập](http://localhost:5173/api/v1/auth/options) | Kiểm tra kết nối frontend–backend và trạng thái Google, tài khoản mẫu. |
 
 ### Cổng đang được sử dụng
 
@@ -96,7 +73,7 @@ netstat -ano | Select-String ':(5080|5173)\s+\S+\s+LISTENING'
 
 Để chạy frontend trên cổng khác, dùng `npm.cmd --prefix .\frontend run dev -- --port 5174`. Nếu đổi cổng backend, đặt `FMS_API_TARGET=http://127.0.0.1:<cổng_mới>` trong `frontend/.env.local` rồi khởi động lại Vite.
 
-## 3. PostgreSQL và SSO
+## 3. PostgreSQL và đăng nhập Google
 
 ### PostgreSQL cục bộ
 
@@ -120,7 +97,7 @@ dotnet run --project .\backend\Fms.Api\Fms.Api.csproj --launch-profile Fms.Api
 
 Mật khẩu trong chuỗi kết nối phải khớp với `.env`. Docker Compose đọc tệp `.env`, còn backend nhận cấu hình từ biến môi trường hoặc .NET User Secrets. Khi cơ sở dữ liệu sẵn sàng, `/api/health/ready` trả HTTP `200`. `docker compose stop postgres` dừng dịch vụ và giữ dữ liệu trong volume `fms-data`.
 
-### SSO với tài khoản VKU
+### Đăng nhập Google
 
 Backend sử dụng **OpenID Connect Authorization Code + PKCE** với cookie phiên `HttpOnly`. Sau khi có cấu hình từ đơn vị quản trị SSO của trường, đưa thông tin kết nối vào biến môi trường của backend hoặc .NET User Secrets. Dùng môi trường `Development` để đọc User Secrets khi chạy cục bộ.
 
@@ -130,10 +107,10 @@ Backend sử dụng **OpenID Connect Authorization Code + PKCE** với cookie ph
 | `Sso__ClientId` | `Sso:ClientId` | Mã ứng dụng OIDC do trường cấp. |
 | `Sso__ClientSecret` | `Sso:ClientSecret` | Secret của ứng dụng OIDC. |
 | `Sso__AllowedHostedDomains__0` | `Sso:AllowedHostedDomains:0` | Miền Workspace xác nhận bởi VKU. Thêm chỉ số `1`, `2` nếu áp dụng nhiều miền. |
-| `Auth__EnableDemo` | `Auth:EnableDemo` | Chế độ demo chỉ khả dụng khi đặt `true` trong `Development`. |
+| `Auth__EnableSampleAccounts` | `Auth:EnableSampleAccounts` | Bật tài khoản mẫu. Chỉ có tác dụng trong `Development` với PostgreSQL trên máy. |
 | `ConnectionStrings__Fms` | `ConnectionStrings:Fms` | Chuỗi kết nối PostgreSQL khi cần. |
 
-Tạo OAuth Client ID loại **Web application** trong Google Auth Platform. Đăng ký callback local `http://localhost:5173/api/v1/auth/sso/callback` và callback HTTPS của bản triển khai. Trưởng khoa hoặc Super Admin tạo tài khoản có đúng email VKU và cấp vai trò trước. Backend kiểm tra email đã xác minh, miền `hd` và dùng Google `sub` để liên kết danh tính với tài khoản FMS. Quyền và Khoa lấy từ PostgreSQL. Đăng xuất kết thúc phiên tại FMS.
+Tạo OAuth Client ID loại **Web application** trong Google Auth Platform. Đăng ký callback local `http://localhost:5173/api/v1/auth/sso/callback` và callback HTTPS của bản triển khai. Backend kiểm tra email đã xác minh và miền `hd`, rồi nối người dùng theo mã Google hoặc email. Người đăng nhập lần đầu được ghi nhận với trạng thái chưa có quyền. Admin IT hoặc Trưởng khoa cấp vai trò sau đó. FMS không lưu mật khẩu. Đăng xuất kết thúc phiên tại FMS.
 
 ## 4. Build và xem thử bản Release
 
@@ -152,7 +129,7 @@ dotnet publish .\backend\Fms.Api\Fms.Api.csproj -c Release -o .\backend\Fms.Api\
 
 Để xem thử bản build frontend, giữ backend chạy và dùng `npm.cmd --prefix .\frontend run preview -- --port 4173 --strictPort`, rồi mở [http://localhost:4173/login](http://localhost:4173/login).
 
-Khi triển khai, phục vụ `frontend/dist/` và API qua cùng một origin HTTPS. Reverse proxy chuyển tiếp `/api/*` về ASP.NET Core và chuyển các route frontend như `/login` hoặc `/dashboard` về `index.html`. Đặt `AllowedHosts` cho tên miền triển khai, cấu hình forwarded headers từ reverse proxy tin cậy để callback SSO giữ đúng scheme và host, rồi cung cấp cấu hình kết nối qua môi trường máy chủ. Profile `Development` dùng cho chạy cục bộ.
+Khi triển khai, phục vụ `frontend/dist/` và API qua cùng một origin HTTPS. Reverse proxy chuyển tiếp `/api/*` về ASP.NET Core và chuyển các route frontend như `/login` hoặc `/administration` về `index.html`. Đặt `AllowedHosts` cho tên miền triển khai, cấu hình forwarded headers từ reverse proxy tin cậy để callback SSO giữ đúng scheme và host, rồi cung cấp cấu hình kết nối qua môi trường máy chủ. Profile `Development` dùng cho chạy cục bộ.
 
 Ví dụ lệnh chạy API đã publish phía sau reverse proxy trên cùng máy:
 
@@ -194,14 +171,13 @@ Dùng các biến trong [tokens.css](frontend/src/styles/tokens.css) khi viết 
 | Vị trí | Nội dung |
 | --- | --- |
 | `frontend/src/app/` | Khung React và điều hướng theo phiên. |
-| `frontend/src/features/auth/` | Trang đăng nhập và API client xác thực. |
-| `frontend/src/features/dashboard/` | Module 1 gồm giao diện theo vai trò, dữ liệu mock và adapter HTTP. |
-| `frontend/src/styles/` | Token màu, phông chữ, layout và style thành phần. |
+| `frontend/src/features/auth/` | Đăng nhập, hồ sơ cá nhân, quản lý Khoa, người dùng và quyền. |
+| `frontend/src/shared/`, `frontend/src/styles/` | Thành phần dùng chung, màu, phông chữ và bố cục. |
 | `frontend/public/` | Ảnh cổng trường, logo và banner FMS. |
-| `backend/Fms.Api/Features/Auth/` | OIDC, cookie phiên và API xác thực. |
-| `backend/Fms.Api/Infrastructure/` | Kết nối và kiểm tra sức khỏe PostgreSQL. |
+| `backend/Fms.Api/` | Khởi động, cấu hình và nối các module. |
+| `backend/Modules/` | Mỗi module một thư mục: Khoa và Bộ môn, Tài khoản và quyền. |
+| `backend/Fms.Shared/` | Migration và phần dùng chung. |
 | `compose.yaml` | Dịch vụ PostgreSQL cho môi trường phát triển. |
-| `docs/` | Kế hoạch triển khai và hợp đồng API Module 1. |
 | `outputs/` | Tài liệu và tệp xuất cục bộ, đã được Git bỏ qua. |
 
 Đưa mã nguồn, file cấu hình mẫu và `frontend/package-lock.json` lên Git. Lưu cấu hình máy cá nhân trong `.env`, `frontend/.env.local` hoặc .NET User Secrets. `.gitignore` đã loại trừ tài liệu xuất, dependencies, cache và thư mục build.

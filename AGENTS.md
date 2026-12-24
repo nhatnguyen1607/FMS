@@ -27,8 +27,9 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 
 ## Boundaries
 
-- A module or feature uses another one only through its public interface. It never reads the other's tables, internal types or components.
-- Each backend module owns one PostgreSQL schema. No new foreign keys or queries across schemas; store the other record's id.
+- A module or feature uses another one only through its public interface. It never uses the other's internal types or components.
+- There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
+- Add a table only when a requirement document asks for it and its module is being built. Never copy data that a foundation table already holds.
 - Shared code holds no business rules.
 - Coefficients, quotas and thresholds come from the people who decide them. If a value is missing, show that it is missing. Never invent one.
 - Connections to outside systems come last. Do not add them unless the task says so.
@@ -36,11 +37,12 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 
 ## Names
 
-- Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`, `Super Admin`. Take them from `frontend/src/shared/roles.ts` or `backend/Modules/Accounts/Models/RoleNames.cs`, never write them again.
-- Sample sign-in names: `<role>.<faculty>`, for example `truongkhoa.khmt`. One role per account. The full list is in `backend/README.md`.
+- Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`. Admin IT works for the whole school and there is no other administrator role. Take them from `frontend/src/shared/roles.ts` or `backend/Modules/Accounts/Models/RoleNames.cs`, never write them again.
+- Sample account codes: `<role>.<faculty>`, for example `truongkhoa.khmt`; `adminit` has no faculty. One role per account. The full list is in `backend/README.md`.
 
 ## Security
 
+- People sign in with Google only. Never add passwords or a form that creates accounts.
 - Every endpoint requires sign-in unless the task says it is public. Check role and scope in the backend, before reading data.
 - Every request that changes data checks the `X-FMS-Request` header.
 - SQL uses parameters for every value.
