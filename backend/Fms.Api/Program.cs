@@ -41,14 +41,13 @@ var app = builder.Build();
 if (seedFile is not null && (!app.Environment.IsDevelopment() || string.IsNullOrWhiteSpace(postgres) ||
     new Npgsql.NpgsqlConnectionStringBuilder(postgres).Host is not ("localhost" or "127.0.0.1" or "::1")))
     throw new InvalidOperationException("Chỉ quản lý mật khẩu mẫu trong Development trên PostgreSQL local.");
-if (app.Services.GetService<AccountStore>() is { } store) await store.InitializeAsync(CancellationToken.None);
+if (app.Services.GetService<Npgsql.NpgsqlDataSource>() is { } database) await DatabaseMigrator.ApplyAsync(database);
 if (seedFile is not null)
 {
     await SampleAccounts.SeedAsync(app.Services.GetRequiredService<Npgsql.NpgsqlDataSource>(),
         app.Services.GetRequiredService<IPasswordHasher<Account>>(), seedFile, resetPasswords);
     return;
 }
-if (app.Services.GetService<Npgsql.NpgsqlDataSource>() is { } database) await DashboardSchema.InitializeAsync(database);
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();

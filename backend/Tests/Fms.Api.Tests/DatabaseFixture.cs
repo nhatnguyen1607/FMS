@@ -14,8 +14,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
 {
     private const string Password = "only-for-automated-tests";
     private readonly string? server = Environment.GetEnvironmentVariable("FMS_TEST_DB");
-    private readonly string databaseName = $"fms_test_{Guid.NewGuid():N}";
     private readonly Dictionary<string, HttpClient> browsers = [];
+    private TemporaryDatabase? database;
     private ApiFactory? api;
 
     internal bool IsAvailable => !string.IsNullOrWhiteSpace(server);
@@ -36,8 +36,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
                 throw new InvalidOperationException("CI must set FMS_TEST_DB so the permission tests run.");
             return;
         }
-        await RunOnServerAsync($"CREATE DATABASE {databaseName}");
-        api = new ApiFactory(new NpgsqlConnectionStringBuilder(server) { Database = databaseName }.ConnectionString);
+        database = await CreateDatabaseAsync();
+        api = new ApiFactory(database.ConnectionString);
 
         var faculties = await Services.GetRequiredService<AccountStore>().ReadFacultiesAsync(null, CancellationToken.None);
         (OwnFaculty, OtherFaculty) = (faculties[0].Id, faculties[1].Id);
@@ -57,9 +57,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (api is null) return;
-        await api.DisposeAsync();
-        await RunOnServerAsync($"DROP DATABASE {databaseName} WITH (FORCE)");
+        if (api is not null) await api.DisposeAsync();
+        if (database is not null) await database.DisposeAsync();
     }
 
     internal IServiceProvider Services => api!.Services;
@@ -125,6 +124,27 @@ public sealed class DatabaseFixture : IAsyncLifetime
         command.Parameters.AddWithValue("name", name);
         return (Guid)(await command.ExecuteScalarAsync())!;
     }
+
+    internal Task<TemporaryDatabase> CreateDatabaseAsync() => TemporaryDatabase.CreateAsync(server!);
+}
+
+internal sealed class TemporaryDatabase : IAsyncDisposable
+{
+    private readonly string server;
+    private readonly string name = $"fms_test_{Guid.NewGuid():N}";
+
+    private TemporaryDatabase(string server) => this.server = server;
+
+    internal string ConnectionString => new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+
+    internal static async Task<TemporaryDatabase> CreateAsync(string server)
+    {
+        var database = new TemporaryDatabase(server);
+        await database.RunOnServerAsync($"CREATE DATABASE {database.name}");
+        return database;
+    }
+
+    public async ValueTask DisposeAsync() => await RunOnServerAsync($"DROP DATABASE {name} WITH (FORCE)");
 
     private async Task RunOnServerAsync(string sql)
     {
