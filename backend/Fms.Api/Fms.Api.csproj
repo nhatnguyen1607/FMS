@@ -6,6 +6,9 @@
     <UserSecretsId>Fms.Api.Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Fms.Api.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.8" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
   </ItemGroup>

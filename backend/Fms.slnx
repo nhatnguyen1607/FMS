@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Fms.Api.Tests/Fms.Api.Tests.csproj" />
+  </Folder>
+  <Project Path="Fms.Api/Fms.Api.csproj" />
+</Solution>
