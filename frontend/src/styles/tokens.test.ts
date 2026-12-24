@@ -69,6 +69,11 @@ const textPairs: [string, string][] = [
   ['--color-primary', '--color-surface'],
   ['--color-primary', '--color-page'],
   ['--color-primary', '--color-tint'],
+  ['--color-primary', '--color-info-surface'],
+  ['--color-primary', '--color-danger-surface'],
+  ['--color-research', '--color-surface'],
+  ['--color-research', '--color-page'],
+  ['--color-research', '--color-research-surface'],
   ['--color-danger', '--color-surface'],
   ['--color-danger', '--color-page'],
   ['--color-danger', '--color-danger-surface'],
@@ -78,20 +83,33 @@ const textPairs: [string, string][] = [
   ['--color-warning-text', '--color-surface'],
   ['--color-warning-text', '--color-page'],
   ['--color-warning-text', '--color-warning-surface'],
+  ['--color-warning-text', '--color-danger-surface'],
   ['--color-text', '--color-surface'],
   ['--color-text', '--color-page'],
   ['--color-text', '--color-tint'],
+  ['--color-text', '--color-info-surface'],
+  ['--color-text', '--color-danger-surface'],
   ['--color-text-muted', '--color-surface'],
   ['--color-text-muted', '--color-page'],
   ['--color-text-muted', '--color-tint'],
+  ['--color-text-muted', '--color-info-surface'],
+  ['--color-text-muted', '--color-danger-surface'],
   ['--color-surface', '--color-primary'],
   ['--color-surface', '--color-primary-dark'],
+  ['--color-surface', '--color-success'],
+  ['--color-surface', '--color-success-text'],
   ['--color-tint', '--color-primary-dark'],
 ];
 
-const iconPairs: [string, string][] = [
+const largeNumberAndIconPairs: [string, string][] = [
+  ['--color-primary', '--color-info-surface'],
+  ['--color-research', '--color-research-surface'],
   ['--color-success', '--color-success-surface'],
+  ['--color-success', '--color-surface'],
   ['--color-warning', '--color-warning-surface'],
+  ['--color-warning', '--color-surface'],
+  ['--color-danger', '--color-danger-surface'],
+  ['--color-research-bar', '--color-tint'],
 ];
 
 describe('token contrast', () => {
@@ -99,7 +117,7 @@ describe('token contrast', () => {
     expect(contrastRatio(tokens, foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test.each(iconPairs)('%s on %s meets 3:1 for icons', (foreground, background) => {
+  test.each(largeNumberAndIconPairs)('%s on %s meets 3:1 for icons and large bold numbers', (foreground, background) => {
     expect(contrastRatio(tokens, foreground, background)).toBeGreaterThanOrEqual(3);
   });
 });

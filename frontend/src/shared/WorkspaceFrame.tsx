@@ -11,6 +11,14 @@ export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
   </div>;
 }
 
+export function WorkspaceBreadcrumb({ area, current }: { area: string; current: string }) {
+  return <span className="dash-breadcrumb">
+    <span className="dash-breadcrumb-area">{area}</span>
+    <span className="dash-breadcrumb-sep" aria-hidden="true">/</span>
+    <strong className="dash-breadcrumb-current">{current}</strong>
+  </span>;
+}
+
 export function WorkspaceFrame({ children, navigation, navigationLabel, context, account, onExit, exitDisabled, exitLabel = 'Đăng xuất', className = '' }: {
   children: ReactNode; navigation: ReactNode; navigationLabel: string; context: ReactNode; account: ReactNode;
   onExit: () => void; exitDisabled?: boolean; exitLabel?: string; className?: string;
@@ -18,11 +26,13 @@ export function WorkspaceFrame({ children, navigation, navigationLabel, context,
   return <div className={`dash-shell ${className}`}>
     <a className="dash-skip" href="#main-content">Đến nội dung chính</a>
     <aside className="dash-rail">
-      <div className="dash-brand">
-        <span className="dash-logo"><img src="/vku-logo.png" alt="VKU" width="52" height="52" /></span>
-        <div><strong>FMS VKU</strong><span>Hệ thống quản lý Khoa</span></div>
+      <div className="dash-rail-inner">
+        <div className="dash-brand">
+          <span className="dash-logo"><img src="/vku-logo.png" alt="VKU" width="52" height="52" /></span>
+          <div><strong>FMS VKU</strong><span>Hệ thống quản lý Khoa</span></div>
+        </div>
+        <nav className="dash-nav" aria-label={navigationLabel}>{navigation}</nav>
       </div>
-      <nav className="dash-nav" aria-label={navigationLabel}>{navigation}</nav>
     </aside>
     <div className="dash-workspace">
       <header className="dash-topbar">

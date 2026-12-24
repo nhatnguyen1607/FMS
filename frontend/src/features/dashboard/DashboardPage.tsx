@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Icon } from '../../shared/Icons';
 import { roleLabels } from '../../shared/roles';
 import type { Role } from '../../shared/roles';
-import { WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
+import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { AcademicKpis, ApprovalPanel, OperationsKpis, WarningPanel, WorkloadPanel } from './DashboardPanels';
 import type { WarningFilters } from './DashboardPanels';
 import { DashboardReports } from './DashboardReports';
@@ -90,7 +90,7 @@ function DetailsDialog({ selection, summary, approve, onClose }: {
     </div>
     <div className="dash-dialog-actions">
       <button type="button" className="dash-button" disabled={busy} onClick={() => confirming ? setConfirming(false) : ref.current?.close()}>{confirming ? 'Hủy' : 'Đóng'}</button>
-      {import.meta.env.DEV && approval && approve && <button type="button" className="dash-button dash-primary" disabled={busy} onClick={() => confirming ? void confirm() : setConfirming(true)}>
+      {import.meta.env.DEV && approval && approve && <button type="button" className="dash-button dash-approve" disabled={busy} onClick={() => confirming ? void confirm() : setConfirming(true)}>
         {confirming ? (busy ? 'Đang cập nhật…' : 'Xác nhận duyệt mẫu') : 'Duyệt mô phỏng'}
       </button>}
     </div>
@@ -174,7 +174,13 @@ export function DashboardPage({ gateway, userName, role, preview = false, onChan
           <Icon name={sections[key].icon} size={19} /><span>{sections[key].label}</span>
         </button>)}
         {onManage && <button type="button" onClick={onManage}><Icon name="shield" size={19} /><span>Tài khoản và quyền</span></button>}
-      </>} context={isPreview ? <span className="dash-demo-label">Dữ liệu minh họa</span> : <span>Không gian làm việc</span>}
+      </>} context={<>
+        <WorkspaceBreadcrumb
+          area="Bảng điều hành"
+          current={currentSection === 'overview' ? (operations ? 'Vận hành hệ thống' : 'Tổng quan') : sections[currentSection].label}
+        />
+        {isPreview && <span className="dash-demo-label">Dữ liệu minh họa</span>}
+      </>}
       onExit={onExit} exitDisabled={exitDisabled} exitLabel={canChangeRole ? 'Thoát bản xem trước' : undefined} account={<>
           {accountControls}
           {canChangeRole && activeRole && <label className="dash-role-select"><span>Vai trò mô phỏng</span>

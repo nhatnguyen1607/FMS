@@ -6,18 +6,28 @@
 
   --color-page: #F8FAFC;
   --color-surface: #FFFFFF;
-  --color-border: #E1E6F0;
+  --color-border: #CBD5E1;
   --color-tint: #EAEFF8;
+
+  --color-research: #6B46C1;
+  --color-research-bar: #805AD5;
+  --color-research-surface: #F3EFFC;
+  --color-research-border: color-mix(in srgb, var(--color-research) 35%, var(--color-surface));
+  --color-info-surface: #EBF4FF;
+  --color-info-border: #A9CBEE;
 
   --color-text: #1B2438;
   --color-text-muted: #5A6478;
   --color-success: #2F855A;
   --color-success-text: #1E7A4C;
   --color-success-surface: #E6F4EC;
+  --color-success-border: #8CCBA5;
   --color-warning: #B7791F;
   --color-warning-text: #8A5300;
   --color-warning-surface: #FEF3E0;
+  --color-warning-border: #E3BC74;
   --color-danger-surface: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
+  --color-danger-border: #F5B5B5;
 
   --font-ui: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
   --radius-control: 9px;
