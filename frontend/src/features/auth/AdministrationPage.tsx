@@ -24,14 +24,17 @@ function roleBadgeTone(role: Role): BadgeTone {
   return 'neutral';
 }
 
+type Tab = 'faculties' | 'accounts';
+type Feedback = { tab: Tab; notice?: string; error?: string };
+
 export function AdministrationPage({ session, onExit, onBack, exitDisabled, sessionError }: {
   session: Session; onExit: () => void; onBack?: () => void; exitDisabled: boolean; sessionError: string;
 }) {
   const { isSuperAdmin: globalAdmin } = session;
-  const [tab, setTab] = useState<'faculties' | 'accounts'>(globalAdmin ? 'faculties' : 'accounts');
+  const [tab, setTab] = useState<Tab>(globalAdmin ? 'faculties' : 'accounts');
   const [view, setView] = useState<Overview | null>(null);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
   const [facultyEdit, setFacultyEdit] = useState<Faculty | null>(null);
   const [facultyName, setFacultyName] = useState('');
@@ -43,29 +46,30 @@ export function AdministrationPage({ session, onExit, onBack, exitDisabled, sess
   useEffect(() => {
     const controller = new AbortController();
     appRequest<Overview>(`${api}/overview`, 'GET', undefined, controller.signal).then(setView).catch(reason => {
-      if (!controller.signal.aborted) setError(reason.message);
+      if (!controller.signal.aborted) setLoadError(reason.message);
     });
     return () => controller.abort();
   }, []);
 
-  function switchTab(next: 'faculties' | 'accounts') {
+  function switchTab(next: Tab) {
     if (next === tab) return;
     setTab(next);
-    setError('');
-    setNotice('');
+    setFeedback(null);
   }
 
   async function mutate(path: string, method: string, success: string, after?: () => void, body?: unknown) {
+    let notice = '';
     setBusy(true);
-    setError('');
-    setNotice('');
+    setFeedback(null);
     try {
       await appRequest(`${api}${path}`, method, body);
-      setNotice(success);
+      notice = success;
+      setFeedback({ tab, notice });
       after?.();
       setView(await appRequest<Overview>(`${api}/overview`, 'GET'));
+      setLoadError('');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể lưu thay đổi.');
+      setFeedback({ tab, notice, error: reason instanceof Error ? reason.message : 'Không thể lưu thay đổi.' });
     } finally { setBusy(false); }
   }
 
@@ -85,6 +89,9 @@ export function AdministrationPage({ session, onExit, onBack, exitDisabled, sess
     }
   }
 
+  // An answer can arrive after a tab change; it belongs to the tab where the action started.
+  const { error = '', notice = '' } = feedback?.tab === tab ? feedback : {};
+  const shownError = error || loadError || sessionError;
   const heading = tab === 'faculties' ? 'Quản lý Khoa' : 'Quản lý tài khoản';
   const term = search.trim().toLocaleLowerCase('vi-VN');
   const accounts = view?.accounts.filter(account => [account.name, account.username, account.email ?? ''].some(value => value.toLocaleLowerCase('vi-VN').includes(term))) ?? [];
@@ -113,9 +120,9 @@ export function AdministrationPage({ session, onExit, onBack, exitDisabled, sess
     onExit={onExit} exitDisabled={exitDisabled}>
       <main className="dash-main" id="main-content" tabIndex={-1}>
         <div className="dash-page-heading"><div><h1>{heading}</h1><p>{tab === 'faculties' ? 'Danh mục các Khoa của VKU' : session.activeAssignment?.facultyName ?? 'Toàn trường'}</p></div></div>
-        {(error || sessionError) && <p className="dash-load-error" role="alert">{error || sessionError}</p>}
+        {shownError && <p className="dash-load-error" role="alert">{shownError}</p>}
         {notice && <p className="dash-success" role="status">{notice}</p>}
-        {!view && !error && <p role="status">Đang tải dữ liệu quản trị…</p>}
+        {!view && !loadError && <p role="status">Đang tải dữ liệu quản trị…</p>}
         {view && tab === 'faculties' && <>
           <StatCards title="Tổng quan quản trị" hideTitle items={[
             { label: 'Khoa', icon: 'building', tone: 'info', value: numbers.format(view.faculties.length), detail: 'Đơn vị đào tạo trực thuộc' },

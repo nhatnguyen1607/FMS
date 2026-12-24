@@ -25,7 +25,7 @@ function findRoleNameLiterals(filePath: string, source: string, roleNames: Reado
 
   function visit(node: ts.Node) {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isJsxText(node)) {
-      const value = node.text.trim();
+      const value = node.text.trim().replace(/\s+/g, ' ');
       if (value && roleNames.has(value.toLocaleLowerCase('vi-VN'))) {
         matches.push(value);
       }
@@ -61,7 +61,7 @@ describe('roles', () => {
       `const a = '${roleLabels.Dean}';`,
       `const b = \`${superAdminLabel}\`;`,
       `const c = 'Hãy liên hệ ${roleLabels.Dean} hoặc ${roleLabels.Admin}.';`,
-      `export const view = <span title="${roleLabels.Admin}">${roleLabels.Lecturer}</span>;`,
+      `export const view = <span title="${roleLabels.Admin}">${roleLabels.Lecturer.replace(' ', '\n  ')}</span>;`,
     ].join('\n');
 
     expect(findRoleNameLiterals('sample.tsx', sample, canonicalNames)).toEqual([
