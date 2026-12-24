@@ -1,21 +1,22 @@
 using System.Data;
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Npgsql;
 
-namespace Fms.Api.Infrastructure;
+namespace Fms.Shared.Infrastructure;
 
-internal static class DatabaseMigrator
+public static class DatabaseMigrator
 {
     private const string ResourcePrefix = "Fms.Migrations/";
     private const long LockId = 48011959;
 
     internal sealed record Migration(string Version, string Name, string Sql, string Checksum);
 
-    internal static Task ApplyAsync(NpgsqlDataSource database) =>
-        ApplyAsync(database, LoadMigrations(ReadEmbeddedScripts()));
+    public static Task ApplyAsync(NpgsqlDataSource database, params Assembly[] modules) =>
+        ApplyAsync(database, LoadMigrations(modules.Distinct().SelectMany(ReadEmbeddedScripts)));
 
     internal static async Task ApplyAsync(NpgsqlDataSource database, IReadOnlyList<Migration> migrations)
     {
@@ -73,13 +74,12 @@ internal static class DatabaseMigrator
         return [.. migrations.Values];
     }
 
-    private static IEnumerable<(string Name, string Sql)> ReadEmbeddedScripts()
+    private static IEnumerable<(string Name, string Sql)> ReadEmbeddedScripts(Assembly assembly)
     {
-        var assembly = typeof(DatabaseMigrator).Assembly;
         foreach (var resource in assembly.GetManifestResourceNames())
         {
             if (!resource.StartsWith(ResourcePrefix, StringComparison.Ordinal)) continue;
-            var name = resource[(Math.Max(resource.LastIndexOf('/'), resource.LastIndexOf('\\')) + 1)..];
+            var name = resource[ResourcePrefix.Length..];
             using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
             yield return (name, reader.ReadToEnd());
         }

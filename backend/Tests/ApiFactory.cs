@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Fms.Api.Tests;
+namespace Fms.Testing;
 
 internal sealed class ApiFactory(string connectionString = "", string environment = "Production", bool enableDemo = false)
     : WebApplicationFactory<Program>

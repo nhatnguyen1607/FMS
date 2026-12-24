@@ -1,6 +1,10 @@
 using System.Net;
-using Fms.Api.Features.Auth;
-using Fms.Api.Infrastructure;
+using Fms.Accounts;
+using Fms.Dashboard;
+using Fms.Faculties;
+using Fms.Faculties.Interfaces;
+using Fms.Shared.Infrastructure;
+using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -24,9 +28,9 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
         await using var reader = await command.ExecuteReaderAsync(Cancel);
         var names = new List<string>();
         while (await reader.ReadAsync(Cancel)) names.Add(reader.GetString(0));
-        Assert.Equal(["202612240001_accounts.sql", "202612240002_dashboard.sql"], names);
+        Assert.Equal(["202612240001_accounts.sql", "202612240002_dashboard.sql", "202612240101_faculties.sql"], names);
 
-        var faculties = await api.Services.GetRequiredService<AccountStore>().ReadFacultiesAsync(null, Cancel);
+        var faculties = await api.Services.GetRequiredService<IFacultyDirectory>().ReadFacultiesAsync(null, Cancel);
         Assert.Equal(4, faculties.Length);
     }
 
@@ -79,7 +83,10 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
             )::text
             """);
         var before = Assert.IsType<string>(await snapshot.ExecuteScalarAsync(Cancel));
-        await DatabaseMigrator.ApplyAsync(database);
+        await ApplyModuleMigrationsAsync(database);
+        snapshot.CommandText = snapshot.CommandText
+            .Replace("fms_access.faculties", "fms_faculties.faculties", StringComparison.Ordinal)
+            .Replace("fms_dashboard.departments", "fms_faculties.departments", StringComparison.Ordinal);
         var after = Assert.IsType<string>(await snapshot.ExecuteScalarAsync(Cancel));
         Assert.Equal(before, after);
         Assert.DoesNotContain(deletedFaculty, after);
@@ -127,7 +134,7 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
         const string version = "202612240003";
         await DatabaseMigrator.ApplyAsync(database, DatabaseMigrator.LoadMigrations([($"{version}_extra.sql", "SELECT 1")]));
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseMigrator.ApplyAsync(database));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ApplyModuleMigrationsAsync(database));
         Assert.Equal($"Unknown applied migration version {version}.", error.Message);
     }
 
@@ -150,6 +157,9 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
         table.Parameters.AddWithValue("name", "public.partial");
         Assert.Equal(true, await table.ExecuteScalarAsync(Cancel));
     }
+
+    private static Task ApplyModuleMigrationsAsync(NpgsqlDataSource database) =>
+        DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly, typeof(DashboardModule).Assembly);
 
     private Task<TemporaryDatabase> CreateDatabaseAsync()
     {

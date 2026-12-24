@@ -1,9 +1,9 @@
-using Fms.Api.Features.Auth;
-using Fms.Api.Features.Dashboard;
-using Fms.Api.Infrastructure;
+using Fms.Accounts;
+using Fms.Dashboard;
+using Fms.Faculties;
+using Fms.Shared.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Identity;
 using System.Threading.RateLimiting;
 
 var resetPasswords = args is ["--reset-local-passwords", _];
@@ -17,7 +17,7 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 }
 builder.Services.AddProblemDetails();
-builder.Services.AddFmsAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddAccounts(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
@@ -32,8 +32,8 @@ var postgres = builder.Configuration.GetConnectionString("Fms");
 if (!string.IsNullOrWhiteSpace(postgres))
 {
     builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(postgres));
-    builder.Services.AddSingleton<AccountStore>();
-    builder.Services.AddSingleton<DashboardStore>();
+    builder.Services.AddFaculties();
+    builder.Services.AddDashboard();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
@@ -41,11 +41,11 @@ var app = builder.Build();
 if (seedFile is not null && (!app.Environment.IsDevelopment() || string.IsNullOrWhiteSpace(postgres) ||
     new Npgsql.NpgsqlConnectionStringBuilder(postgres).Host is not ("localhost" or "127.0.0.1" or "::1")))
     throw new InvalidOperationException("Chỉ quản lý mật khẩu mẫu trong Development trên PostgreSQL local.");
-if (app.Services.GetService<Npgsql.NpgsqlDataSource>() is { } database) await DatabaseMigrator.ApplyAsync(database);
+if (app.Services.GetService<Npgsql.NpgsqlDataSource>() is { } database)
+    await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly, typeof(DashboardModule).Assembly);
 if (seedFile is not null)
 {
-    await SampleAccounts.SeedAsync(app.Services.GetRequiredService<Npgsql.NpgsqlDataSource>(),
-        app.Services.GetRequiredService<IPasswordHasher<Account>>(), seedFile, resetPasswords);
+    await AccountsModule.SeedSamplesAsync(app.Services, seedFile, resetPasswords);
     return;
 }
 app.UseExceptionHandler();
@@ -55,11 +55,11 @@ app.UseRateLimiter();
 
 app.MapHealthChecks("/api/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/api/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
-app.MapFmsAuth();
+app.MapAccounts(!string.IsNullOrWhiteSpace(postgres));
 if (!string.IsNullOrWhiteSpace(postgres))
 {
-    app.MapAdministration();
-    app.MapScopedDashboard();
+    app.MapFaculties();
+    app.MapDashboard();
 }
 
 app.Run();

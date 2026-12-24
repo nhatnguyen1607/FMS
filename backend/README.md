@@ -12,11 +12,30 @@ Cài .NET SDK 10. Nếu không muốn cài vào máy, có thể đặt SDK trong
 dotnet run --project backend/Fms.Api --launch-profile Fms.Api
 ```
 
+## Cấu trúc
+
+| Dự án | Trách nhiệm | Schema |
+| --- | --- | --- |
+| `Fms.Api/` | Khởi động, cấu hình và đăng ký các module | |
+| `Fms.Shared/` | Migration, kiểm tra PostgreSQL, kiểm tra header, phản hồi lỗi và hợp đồng người dùng hiện tại | `fms_migrations` |
+| `Modules/Faculties/` | Khoa và bộ môn | `fms_faculties` |
+| `Modules/Accounts/` | Tài khoản, đăng nhập và phân quyền | `fms_access` |
+| `Modules/Dashboard/` | Số liệu, cảnh báo, hồ sơ chờ xử lý và báo cáo | `fms_dashboard` |
+| `Tests/` | Kiểm thử API, migration và ranh giới giữa các module | |
+
+## Thêm module
+
+1. Tạo dự án trong `backend/Modules/<Tên>/` và thêm vào `backend/Fms.slnx`. Chỉ tạo các thư mục cần dùng như `Endpoints/`, `Services/`, `Models/`, `Data/`, `Interfaces/`, `Migrations/`. Đặt namespace theo thư mục.
+2. Để các kiểu nội bộ ở mức `internal`. Công khai hợp đồng trong `Interfaces/` và lớp tĩnh `<Tên>Module` để đăng ký dịch vụ và định tuyến. Thêm tham chiếu dự án theo các hợp đồng module cần dùng.
+3. Cấp schema riêng cho module. Khi cần dữ liệu của module khác, lưu ID và đọc qua hợp đồng công khai. Khai báo tệp SQL trong `Migrations/` là tài nguyên nhúng với tên logic `Fms.Migrations/%(Filename)%(Extension)`.
+4. Gọi đăng ký dịch vụ và định tuyến trong `Fms.Api/Program.cs`, đồng thời thêm assembly của module vào lệnh gọi migrator.
+5. Bổ sung kiểm thử phân quyền theo vai trò và phạm vi. Cập nhật danh sách dự án trong `Architecture.Tests` và thêm `AGENTS.md` theo mẫu ở `handoff/MODULE_TEMPLATE.md`.
+
 ## Migration cơ sở dữ liệu
 
-Thêm tệp SQL vào thư mục `backend/Fms.Api/Features/<tính năng>/Migrations/`. Đặt tên theo mẫu `yyyyMMddHHmm_ten.sql` và chọn phiên bản lớn hơn các phiên bản hiện có, duy nhất trong toàn bộ ứng dụng.
+Thêm tệp SQL vào `backend/Modules/<Tên>/Migrations/`. Đặt tên theo mẫu `yyyyMMddHHmm_ten.sql` và chọn phiên bản lớn hơn các phiên bản hiện có, duy nhất trong toàn bộ ứng dụng.
 
-Khi khởi động với cấu hình PostgreSQL, API chạy các migration chưa được ghi nhận theo thứ tự phiên bản, mỗi tệp trong một giao dịch. Không sửa tệp đã áp dụng. Khi cần thay đổi tiếp, hãy thêm tệp mới.
+Khi khởi động với cấu hình PostgreSQL, migrator gom các tệp từ các assembly đã đăng ký và chạy migration chưa được ghi nhận theo thứ tự phiên bản, mỗi tệp trong một giao dịch. Khi cần thay đổi tiếp, hãy thêm tệp mới để giữ nguyên checksum của các tệp đã áp dụng.
 
 ## Kiểm tra
 
@@ -26,7 +45,7 @@ dotnet build backend/Fms.slnx -warnaserror
 dotnet test --solution backend/Fms.slnx
 ```
 
-Kiểm thử phân quyền cần PostgreSQL và bị bỏ qua nếu chưa đặt `FMS_TEST_DB`. Kiểm thử tự tạo một database tạm rồi xóa, không đụng tới database `fms`.
+Các bài kiểm thử cần PostgreSQL sẽ được bỏ qua nếu chưa đặt `FMS_TEST_DB`. Chúng tự tạo và xóa database tạm.
 
 ```powershell
 $env:FMS_TEST_DB = 'Host=127.0.0.1;Port=5432;Database=postgres;Username=fms;Password=mat_khau_local'

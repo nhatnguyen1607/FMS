@@ -1,26 +1,37 @@
 using System.Security.Claims;
+using Fms.Accounts.Data;
+using Fms.Accounts.Models;
+using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
-namespace Fms.Api.Features.Auth;
+using static Fms.Shared.Http.ApiResponses;
 
-public static class FmsAuthentication
+namespace Fms.Accounts.Endpoints;
+
+internal static class FmsAuthentication
 {
     private const string CookieScheme = CookieAuthenticationDefaults.AuthenticationScheme;
     private const string SchoolScheme = "school";
     private const string RoleClaim = "fms_role";
     private const string AssignmentClaim = "fms_assignment";
     private const string DemoClaim = "fms_demo";
-    private static readonly object SessionKey = new();
 
     internal record AuthOptions(bool SsoEnabled, bool DemoEnabled, bool PasswordEnabled);
     internal record LoginInput(string? Login, string? Password);
     internal record ScopeInput(Guid AssignmentId);
 
-    public static void AddFmsAuthentication(this IServiceCollection services, IConfiguration config, IWebHostEnvironment environment)
+    internal static void AddFmsAuthentication(this IServiceCollection services, IConfiguration config, IWebHostEnvironment environment)
     {
         var hasDatabase = !string.IsNullOrWhiteSpace(config.GetConnectionString("Fms"));
         var authority = config["Sso:Authority"] ?? "https://accounts.google.com";
@@ -58,7 +69,7 @@ public static class FmsAuthentication
                     var session = await store.FindSessionAsync(userId, selected, context.HttpContext.RequestAborted);
                     if (session is not null)
                     {
-                        context.HttpContext.Items[SessionKey] = session;
+                        context.HttpContext.Features.Set<ICurrentUser>(session);
                         context.ReplacePrincipal(CreatePrincipal(session));
                         return;
                     }
@@ -121,7 +132,7 @@ public static class FmsAuthentication
         });
     }
 
-    public static void MapFmsAuth(this IEndpointRouteBuilder routes)
+    internal static void MapFmsAuth(this IEndpointRouteBuilder routes)
     {
         var api = routes.MapGroup("/api/v1/auth");
         api.MapGet("/options", (AuthOptions options, HttpContext http) =>
@@ -138,7 +149,7 @@ public static class FmsAuthentication
             if (!IsAppRequest(http)) return Results.BadRequest();
             http.Response.Headers.CacheControl = "no-store";
             var store = http.RequestServices.GetService<AccountStore>();
-            if (store is null) return Results.Problem("Đăng nhập bằng mật khẩu cần kết nối PostgreSQL.", statusCode: 503);
+            if (store is null) return Error(503, "Đăng nhập bằng mật khẩu cần kết nối PostgreSQL.");
             if (string.IsNullOrWhiteSpace(input.Login) || input.Login.Length > 254 || input.Password is null || input.Password.Length is < 1 or > 128)
                 return InvalidLogin();
             var account = await store.FindLoginAsync(input.Login, ct);
@@ -146,7 +157,7 @@ public static class FmsAuthentication
             var result = hasher.VerifyHashedPassword(account ?? fallback.Account, hash ?? fallback.Hash, input.Password);
             if (account is null || hash is null || result == PasswordVerificationResult.Failed) return InvalidLogin();
             var session = await store.FindSessionAsync(account.Id, null, ct);
-            if (session is null) return Results.Problem("Tài khoản chưa được phân quyền FMS.", statusCode: 403);
+            if (session is null) return Error(403, "Tài khoản chưa được phân quyền FMS.");
             await http.SignInAsync(CookieScheme, CreatePrincipal(session));
             return Results.Ok(SessionResponse(session));
         }).RequireRateLimiting("login");
@@ -197,10 +208,9 @@ public static class FmsAuthentication
         }
     }
 
-    internal static AccountSession? GetSession(HttpContext http) => http.Items[SessionKey] as AccountSession;
-    internal static bool IsAppRequest(HttpContext http) => http.Request.Headers["X-FMS-Request"] == "1";
+    internal static AccountSession? GetSession(HttpContext http) => http.Features.Get<ICurrentUser>() as AccountSession;
 
-    private static IResult InvalidLogin() => Results.Problem("Tên đăng nhập hoặc mật khẩu chưa đúng.", statusCode: 401);
+    private static IResult InvalidLogin() => Error(401, "Tên đăng nhập hoặc mật khẩu chưa đúng.");
     private sealed record LoginFallback(Account Account, string Hash);
 
     private static ClaimsPrincipal CreatePrincipal(AccountSession session)

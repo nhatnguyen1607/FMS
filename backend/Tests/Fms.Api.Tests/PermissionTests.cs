@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Fms.Api.Features.Auth;
+using Fms.Accounts.Data;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fms.Api.Tests;

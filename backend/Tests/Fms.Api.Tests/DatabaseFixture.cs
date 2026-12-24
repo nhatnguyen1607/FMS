@@ -1,5 +1,8 @@
 using System.Net.Http.Json;
-using Fms.Api.Features.Auth;
+using Fms.Accounts.Data;
+using Fms.Accounts.Models;
+using Fms.Faculties.Interfaces;
+using Fms.Testing;
 using Fms.Api.Tests;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +42,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         database = await CreateDatabaseAsync();
         api = new ApiFactory(database.ConnectionString);
 
-        var faculties = await Services.GetRequiredService<AccountStore>().ReadFacultiesAsync(null, CancellationToken.None);
+        var faculties = await Services.GetRequiredService<IFacultyDirectory>().ReadFacultiesAsync(null, CancellationToken.None);
         (OwnFaculty, OtherFaculty) = (faculties[0].Id, faculties[1].Id);
         var departmentName = $"Test department {Guid.NewGuid():N}";
         OwnDepartment = await CreateDepartmentAsync(OwnFaculty, departmentName);
@@ -80,7 +83,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
         }
 
         var grant = new GrantRequest(null, facultyId ?? OwnFaculty, role, department, portfolio);
-        return await Services.GetRequiredService<AccountStore>().CreateAccountAsync(account, grant, CancellationToken.None);
+        return await Services.GetRequiredService<AccountStore>().CreateAccountAsync(account, grant, CancellationToken.None)
+            ?? throw new InvalidOperationException("Test faculty is missing.");
     }
 
     internal async Task<HttpClient> SignInAsync(string username)
@@ -119,38 +123,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private async Task<Guid> CreateDepartmentAsync(Guid facultyId, string name)
     {
         await using var command = Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
-            "INSERT INTO fms_dashboard.departments(faculty_id, name) VALUES (@faculty, @name) RETURNING id");
+            "INSERT INTO fms_faculties.departments(faculty_id, name) VALUES (@faculty, @name) RETURNING id");
         command.Parameters.AddWithValue("faculty", facultyId);
         command.Parameters.AddWithValue("name", name);
         return (Guid)(await command.ExecuteScalarAsync())!;
     }
 
     internal Task<TemporaryDatabase> CreateDatabaseAsync() => TemporaryDatabase.CreateAsync(server!);
-}
-
-internal sealed class TemporaryDatabase : IAsyncDisposable
-{
-    private readonly string server;
-    private readonly string name = $"fms_test_{Guid.NewGuid():N}";
-
-    private TemporaryDatabase(string server) => this.server = server;
-
-    internal string ConnectionString => new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
-
-    internal static async Task<TemporaryDatabase> CreateAsync(string server)
-    {
-        var database = new TemporaryDatabase(server);
-        await database.RunOnServerAsync($"CREATE DATABASE {database.name}");
-        return database;
-    }
-
-    public async ValueTask DisposeAsync() => await RunOnServerAsync($"DROP DATABASE {name} WITH (FORCE)");
-
-    private async Task RunOnServerAsync(string sql)
-    {
-        await using var connection = new NpgsqlConnection(server);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
-    }
 }

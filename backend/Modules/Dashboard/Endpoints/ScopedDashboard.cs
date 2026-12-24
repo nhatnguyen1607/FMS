@@ -1,8 +1,14 @@
 using System.Globalization;
-using Fms.Api.Features.Auth;
+using Fms.Dashboard.Data;
+using Fms.Dashboard.Models;
+using Fms.Faculties.Interfaces;
+using Fms.Shared.Interfaces;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using static Fms.Shared.Http.ApiResponses;
 
-namespace Fms.Api.Features.Dashboard;
+namespace Fms.Dashboard.Endpoints;
 
 internal static class ScopedDashboard
 {
@@ -42,13 +48,14 @@ internal static class ScopedDashboard
                 });
             }
 
-            var years = await store.YearsAsync(session, ct);
+            var departmentScope = await store.ReadDepartmentScopeAsync(active, ct);
+            var years = await store.YearsAsync(session, departmentScope, ct);
             var defaultYear = years.Count == 0 || years.Contains(currentYear) ? currentYear : years[0];
             var defaultSemester = years.Count == 0 ? currentSemester : "all";
             if (Parse(query, defaultYear, defaultSemester) is not { } filter) return Results.BadRequest();
-            var departments = await store.DepartmentsAsync(session, ct);
+            var departments = await store.VisibleDepartmentsAsync(session, departmentScope, ct);
             if (filter.DepartmentId is { } id && departments.All(d => d.Id != id)) return Results.Forbid();
-            var rows = await store.MetricsAsync(session, filter, ct);
+            var rows = await store.MetricsAsync(session, departmentScope, filter, ct);
             return Results.Ok(new
             {
                 scope = Scope(active), filters = PublicFilter(filter, active),
@@ -66,24 +73,23 @@ internal static class ScopedDashboard
         });
 
         api.MapGet("/workload-by-department", (HttpContext http, [AsParameters] DashboardQuery query, DashboardStore store, CancellationToken ct) =>
-            ReadAcademic(http, store, query, ct, async (session, filter) =>
-                WorkloadRows(session, await store.MetricsAsync(session, filter, ct))));
+            ReadAcademic(http, store, query, ct, async (session, departments, filter) =>
+                WorkloadRows(session, await store.MetricsAsync(session, departments, filter, ct))));
         api.MapGet("/early-warnings", (HttpContext http, [AsParameters] DashboardQuery query, DashboardStore store, CancellationToken ct) =>
-            ReadAcademic(http, store, query, ct, (session, filter) => store.WarningsAsync(session, filter, ct)));
+            ReadAcademic(http, store, query, ct, (session, departments, filter) => store.WarningsAsync(session, departments, filter, ct)));
         api.MapGet("/pending-approvals", (HttpContext http, [AsParameters] DashboardQuery query, DashboardStore store, CancellationToken ct) =>
-            ReadAcademic(http, store, query, ct, (session, filter) => store.ApprovalsAsync(session, filter, ct), role => role == "Dean"));
+            ReadAcademic(http, store, query, ct, (session, departments, filter) => store.ApprovalsAsync(session, departments, filter, ct), role => role == "Dean"));
 
         routes.MapPost("/api/v1/reports/generate", async (HttpContext http, ReportRequest request, DashboardStore store, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            if (!FmsAuthentication.IsAppRequest(http)) return Results.BadRequest();
+            if (!IsAppRequest(http)) return Results.BadRequest();
             if (request.Template != "accreditation" || request.Format is not ("xlsx" or "pdf") || request.Filters is null) return Results.BadRequest();
-            return await ReadAcademic(http, store, request.Filters, ct, async (session, filter) =>
+            return await ReadAcademic(http, store, request.Filters, ct, async (session, departments, filter) =>
             {
-                var metrics = await store.MetricsAsync(session, filter, ct);
-                var warnings = await store.WarningsAsync(session, filter, ct);
-                var departments = await store.DepartmentsAsync(session, ct);
-                var selected = departments.Find(item => item.Id == filter.DepartmentId);
+                var metrics = await store.MetricsAsync(session, departments, filter, ct);
+                var warnings = await store.WarningsAsync(session, departments, filter, ct);
+                var selected = departments.FirstOrDefault(item => item.Id == filter.DepartmentId);
                 var scope = ScopeLabel(session.Active!);
                 var semester = filter.Semester is { } term ? $"Học kỳ {term}" : "Cả năm";
                 var updated = metrics.Select(row => (DateTime?)row.UpdatedAt).Max();
@@ -100,19 +106,21 @@ internal static class ScopedDashboard
     }
 
     private static async Task<IResult> ReadAcademic<T>(HttpContext http, DashboardStore store, DashboardQuery query, CancellationToken ct,
-        Func<AccountSession, DashboardFilter, Task<T>> read, Func<string, bool>? roleAllowed = null)
+        Func<ICurrentUser, Department[], DashboardFilter, Task<T>> read, Func<string, bool>? roleAllowed = null)
     {
         if (Session(http) is not { Active: { } active } session || active.Role == "Admin" || roleAllowed?.Invoke(active.Role) == false)
             return Results.Forbid();
         if (ScopeChanged(query, active)) return Results.Conflict();
         if (Parse(query, null, null) is not { } filter) return Results.BadRequest();
-        if (filter.DepartmentId is { } id && (await store.DepartmentsAsync(session, ct)).All(d => d.Id != id)) return Results.Forbid();
-        return Results.Ok(await read(session, filter));
+        var departments = await store.ReadDepartmentScopeAsync(active, ct);
+        if (filter.DepartmentId is { } id && (await store.VisibleDepartmentsAsync(session, departments, ct)).All(d => d.Id != id))
+            return Results.Forbid();
+        return Results.Ok(await read(session, departments, filter));
     }
 
-    private static AccountSession? Session(HttpContext http)
+    private static ICurrentUser? Session(HttpContext http)
     {
-        var session = FmsAuthentication.GetSession(http);
+        var session = http.Features.Get<ICurrentUser>();
         return session?.Active is { } active && (active.Role != "ViceDean" || active.Portfolio is "training" or "research") ? session : null;
     }
 
@@ -161,17 +169,17 @@ internal static class ScopedDashboard
     private static Rate? Share(IEnumerable<DashboardMetric> rows, string key) =>
         Total(rows, key) is { } pair ? new(pair.Completed, pair.Target) : null;
 
-    private static List<Workload> WorkloadRows(AccountSession session, List<DashboardMetric> rows)
+    private static List<Workload> WorkloadRows(ICurrentUser session, List<DashboardMetric> rows)
     {
         var hours = rows.Where(row => row.Metric is "teaching_hours" or "research_hours").ToList();
         if (hours.Count == 0) return [];
         if (session.Active!.Role == "Lecturer")
-            return [new(session.Account.Id.ToString(), session.Account.Name, Total(hours, "teaching_hours"), Total(hours, "research_hours"))];
+            return [new(session.Id.ToString(), session.Name, Total(hours, "teaching_hours"), Total(hours, "research_hours"))];
         return hours.GroupBy(row => new { row.DepartmentId, row.DepartmentName })
             .Select(group => new Workload(group.Key.DepartmentId.ToString(), group.Key.DepartmentName, Total(group, "teaching_hours"), Total(group, "research_hours"))).ToList();
     }
 
-    private static List<object?[]> ReportRows(AccountSession session, List<DashboardMetric> metrics, List<DashboardWarning> warnings)
+    private static List<object?[]> ReportRows(ICurrentUser session, List<DashboardMetric> metrics, List<DashboardWarning> warnings)
     {
         List<object?[]> rows = [["Chỉ số", "Thực hiện", "Mục tiêu hoặc tổng số"]];
         foreach (var (key, label) in new[] { ("teaching_hours", "Giờ giảng"), ("indexed_publications", "Bài ISI/Scopus"),

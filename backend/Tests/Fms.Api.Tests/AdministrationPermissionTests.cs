@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Fms.Api.Features.Auth;
+using Fms.Accounts.Data;
+using Fms.Faculties.Data;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fms.Api.Tests;
@@ -20,6 +21,7 @@ public class AdministrationPermissionTests
     ];
     private readonly DatabaseFixture database;
     private AccountStore Accounts => database.Services.GetRequiredService<AccountStore>();
+    private FacultyStore Faculties => database.Services.GetRequiredService<FacultyStore>();
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public AdministrationPermissionTests(DatabaseFixture database)
@@ -141,11 +143,11 @@ public class AdministrationPermissionTests
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/faculties",
                     new { name = UniqueName() }, includeHeader);
             case "update faculty":
-                var update = await Accounts.SaveFacultyAsync(null, UniqueName(), Cancel);
+                var update = await Faculties.SaveFacultyAsync(null, UniqueName(), Cancel);
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Put, $"{Administration}/faculties/{update!.Id}",
                     new { name = UniqueName() }, includeHeader);
             case "delete faculty":
-                var delete = await Accounts.SaveFacultyAsync(null, UniqueName(), Cancel);
+                var delete = await Faculties.SaveFacultyAsync(null, UniqueName(), Cancel);
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Administration}/faculties/{delete!.Id}", null, includeHeader);
             case "create account":
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/accounts",

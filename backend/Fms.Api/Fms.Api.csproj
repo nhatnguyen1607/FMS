@@ -7,10 +7,10 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Fms.Api.Tests" />
-    <EmbeddedResource Include="Features/**/Migrations/*.sql" LogicalName="Fms.Migrations/%(Identity)" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.8" />
-    <PackageReference Include="Npgsql" Version="10.0.0" />
+    <InternalsVisibleTo Include="Architecture.Tests" />
+    <ProjectReference Include="../Fms.Shared/Fms.Shared.csproj" />
+    <ProjectReference Include="../Modules/Faculties/Fms.Faculties.csproj" />
+    <ProjectReference Include="../Modules/Accounts/Fms.Accounts.csproj" />
+    <ProjectReference Include="../Modules/Dashboard/Fms.Dashboard.csproj" />
   </ItemGroup>
 </Project>

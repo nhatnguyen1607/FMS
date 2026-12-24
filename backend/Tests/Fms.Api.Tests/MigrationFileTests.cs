@@ -1,4 +1,4 @@
-using Fms.Api.Infrastructure;
+using Fms.Shared.Infrastructure;
 
 namespace Fms.Api.Tests;
 

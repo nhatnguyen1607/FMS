@@ -1,11 +1,14 @@
+using Fms.Accounts.Data;
+using Fms.Accounts.Models;
+using Fms.Faculties.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
-namespace Fms.Api.Features.Auth;
+namespace Fms.Accounts.Services;
 
 internal static class SampleAccounts
 {
-    internal static async Task SeedAsync(NpgsqlDataSource database, IPasswordHasher<Account> hasher, string file, bool resetPasswords)
+    internal static async Task SeedAsync(NpgsqlDataSource database, IPasswordHasher<Account> hasher, IFacultyDirectory faculties, string file, bool resetPasswords)
     {
         var samples = new (string Login, string Name, string Role, string? Faculty, string? Department, string? Portfolio)[]
         {
@@ -19,6 +22,8 @@ internal static class SampleAccounts
             ("truongkhoa-ai", "Trưởng khoa AI mẫu", "Dean", "Trí tuệ nhân tạo và khoa học dữ liệu", null, null),
         };
 
+        var facultyIds = resetPasswords ? null : (await faculties.ReadFacultiesAsync(null, CancellationToken.None))
+            .ToDictionary(faculty => faculty.Name, faculty => faculty.Id, StringComparer.Ordinal);
         await using var connection = await database.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         await using var scope = new NpgsqlCommand("SELECT pg_advisory_xact_lock(48011957)", connection, transaction);
@@ -44,9 +49,9 @@ internal static class SampleAccounts
             await AccountStore.InsertAccountAsync(connection, transaction, account with { PasswordHash = hasher.HashPassword(account, password) }, CancellationToken.None);
             if (sample.Faculty is not null)
             {
-                await using var faculty = new NpgsqlCommand("SELECT id FROM fms_access.faculties WHERE name = @name", connection, transaction);
-                faculty.Parameters.AddWithValue("name", sample.Faculty);
-                if (await faculty.ExecuteScalarAsync() is not Guid facultyId) throw new InvalidOperationException($"Thiếu Khoa {sample.Faculty} để tạo dữ liệu mẫu.");
+                if (!facultyIds!.TryGetValue(sample.Faculty, out var facultyId) ||
+                    !await faculties.LockFacultyForAssignmentAsync(facultyId, transaction, CancellationToken.None))
+                    throw new InvalidOperationException($"Thiếu Khoa {sample.Faculty} để tạo dữ liệu mẫu.");
                 await AccountStore.InsertAssignmentAsync(connection, transaction, account.Id,
                     new(null, facultyId, sample.Role, sample.Department, sample.Portfolio), CancellationToken.None);
             }
