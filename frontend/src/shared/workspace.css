@@ -80,7 +80,7 @@
 .dash-count { padding: 1px 6px; border-radius: 5px; background: var(--color-tint); color: var(--color-primary); font-size: .6875rem; line-height: 1.65; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dash-load-error, .dash-success { display: flex; align-items: center; justify-content: space-between; gap: 9px 12px; padding: 10px 12px; margin-bottom: var(--dash-gap); border-radius: 6px; }
 .dash-load-error { color: var(--color-danger); background: var(--color-danger-surface); }
-.dash-success { justify-content: flex-start; color: var(--color-success); background: var(--color-success-surface); }
+.dash-success { justify-content: flex-start; color: var(--color-success-text); background: var(--color-success-surface); }
 
 @media (max-width: 1190px) {
   .dash-shell { --dash-rail-width: 215px; --dash-gutter: 20px; --dash-gap: 15px; }

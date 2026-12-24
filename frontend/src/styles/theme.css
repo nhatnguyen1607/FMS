@@ -11,7 +11,7 @@ button, input, select { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
 a { color: var(--color-primary); text-underline-offset: .2em; }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
-::selection { color: var(--color-text); background: var(--color-accent); }
+::selection { color: var(--color-text); background: var(--color-tint); }
 
 .app-shell { min-height: 100svh; display: flex; flex-direction: column; }
 .site-header, .site-footer {
