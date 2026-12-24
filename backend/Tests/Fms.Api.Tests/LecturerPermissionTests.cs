@@ -240,10 +240,22 @@ public sealed class LecturerPermissionTests
         var all = (await ReadDepartmentsAsync("Admin")).Select(option => option.GetProperty("id").GetGuid()).ToList();
         Assert.Contains(database.OwnDepartment, all);
         Assert.Contains(database.OtherDepartment, all);
-        Assert.Equal(await database.ReadAsync<Guid[]>(
-            "SELECT array_agg(id ORDER BY name) FROM departments WHERE faculty_id=@id", database.OwnFaculty),
-            (await ReadDepartmentsAsync("Dean")).Select(option => option.GetProperty("id").GetGuid()));
         Assert.True(all.IndexOf(database.OwnDepartment) < all.IndexOf(database.OtherDepartment));
+    }
+
+    [Fact]
+    public async Task Department_options_list_the_whole_faculty_by_name()
+    {
+        // Other tests add departments to the shared faculties while this one runs.
+        var faculty = await database.CreateFacultyAsync();
+        for (var count = 0; count < 5; count++) await database.CreateDepartmentAsync(faculty);
+        using var dean = database.SignIn(await database.CreateAccountAsync(marker, "Dean", faculty));
+
+        var options = await ReadDepartmentsAsync(dean);
+
+        Assert.Equal(await database.ReadAsync<Guid[]>(
+            "SELECT array_agg(id ORDER BY name) FROM departments WHERE faculty_id=@id", faculty),
+            options.Select(option => option.GetProperty("id").GetGuid()));
     }
 
     [Fact]
@@ -284,8 +296,10 @@ public sealed class LecturerPermissionTests
             (await WriteAsync(browser, HttpMethod.Delete, $"{path}/qualifications/{qualification}")).Status);
     }
 
-    private async Task<JsonElement[]> ReadDepartmentsAsync(string role) =>
-        [.. (await database.BrowserFor(role).GetFromJsonAsync<JsonElement>($"{LecturersPath}/departments", Cancel)).EnumerateArray()];
+    private Task<JsonElement[]> ReadDepartmentsAsync(string role) => ReadDepartmentsAsync(database.BrowserFor(role));
+
+    private static async Task<JsonElement[]> ReadDepartmentsAsync(HttpClient browser) =>
+        [.. (await browser.GetFromJsonAsync<JsonElement>($"{LecturersPath}/departments", Cancel)).EnumerateArray()];
 
     private async Task<JsonElement[]> FindAsync(HttpClient browser, string filters = "") =>
         [.. (await browser.GetFromJsonAsync<JsonElement>($"{LecturersPath}?search={marker}{filters}", Cancel)).GetProperty("items").EnumerateArray()];
