@@ -7,7 +7,6 @@ namespace Fms.Api.Tests;
 
 public class AuthenticationWithoutDatabaseTests
 {
-    private static readonly object Credentials = new { login = "someone", password = "a-wrong-password" };
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -15,9 +14,7 @@ public class AuthenticationWithoutDatabaseTests
     {
         await using var api = new ApiFactory();
         using var browser = api.CreateBrowser();
-
-        var response = await browser.GetAsync("/api/health", Cancel);
-
+        using var response = await browser.GetAsync("/api/health", Cancel);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
@@ -26,70 +23,39 @@ public class AuthenticationWithoutDatabaseTests
     {
         await using var api = new ApiFactory();
         using var browser = api.CreateBrowser();
-
-        var response = await browser.GetAsync("/api/v1/auth/me", Cancel);
-
+        using var response = await browser.GetAsync("/api/v1/auth/me", Cancel);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task Password_sign_in_is_unavailable()
+    public async Task Sign_in_options_need_a_database()
+    {
+        await using var api = new ApiFactory(environment: "Development", enableSampleAccounts: true);
+        using var browser = api.CreateBrowser();
+        var options = await browser.GetFromJsonAsync<JsonElement>("/api/v1/auth/options", Cancel);
+        Assert.False(options.GetProperty("ssoEnabled").GetBoolean());
+        Assert.Empty(options.GetProperty("samples").EnumerateArray());
+        using var sample = await browser.PostAsJsonAsync("/api/v1/auth/sample", new { code = "adminit" }, Cancel);
+        Assert.Equal(HttpStatusCode.NotFound, sample.StatusCode);
+        using var sso = await browser.GetAsync("/api/v1/auth/sso", Cancel);
+        Assert.Equal("/login?error=unavailable", sso.Headers.Location?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("POST", "/api/v1/auth/login")]
+    [InlineData("POST", "/api/v1/administration/accounts")]
+    [InlineData("GET", "/api/v1/dashboard")]
+    [InlineData("GET", "/api/v1/dashboard/summary")]
+    [InlineData("GET", "/api/v1/dashboard/workload-by-department")]
+    [InlineData("GET", "/api/v1/dashboard/early-warnings")]
+    [InlineData("GET", "/api/v1/dashboard/pending-approvals")]
+    [InlineData("GET", "/dashboard")]
+    public async Task Removed_paths_return_not_found(string method, string path)
     {
         await using var api = new ApiFactory();
         using var browser = api.CreateBrowser();
-
-        var response = await browser.PostAsJsonAsync("/api/v1/auth/login", Credentials, Cancel);
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Sign_in_rejects_requests_without_the_app_header()
-    {
-        await using var api = new ApiFactory();
-        using var browser = api.CreateBrowser();
-        browser.DefaultRequestHeaders.Remove("X-FMS-Request");
-
-        var response = await browser.PostAsJsonAsync("/api/v1/auth/login", Credentials, Cancel);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Sign_in_is_limited_to_twelve_attempts_per_minute()
-    {
-        await using var api = new ApiFactory();
-        using var browser = api.CreateBrowser();
-
-        var statuses = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < 13; attempt++)
-            statuses.Add((await browser.PostAsJsonAsync("/api/v1/auth/login", Credentials, Cancel)).StatusCode);
-
-        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses.Take(12));
-        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[12]);
-    }
-
-    [Fact]
-    public async Task Demo_is_unavailable_in_production_even_when_enabled()
-    {
-        await using var api = new ApiFactory(enableDemo: true);
-        using var browser = api.CreateBrowser();
-
-        var response = await browser.PostAsync("/api/v1/auth/demo", null, Cancel);
-
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        using var response = await browser.SendAsync(request, Cancel);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Demo_opens_a_demo_session_in_development()
-    {
-        await using var api = new ApiFactory(environment: "Development", enableDemo: true);
-        using var browser = api.CreateBrowser();
-
-        var signIn = await browser.PostAsync("/api/v1/auth/demo", null, Cancel);
-        var session = await browser.GetFromJsonAsync<JsonElement>("/api/v1/auth/me", Cancel);
-
-        Assert.Equal(HttpStatusCode.NoContent, signIn.StatusCode);
-        Assert.True(session.GetProperty("isDemo").GetBoolean());
     }
 }

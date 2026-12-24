@@ -1,12 +1,9 @@
 using System.Net.Http.Json;
-using Fms.Accounts.Data;
-using Fms.Accounts.Models;
-using Fms.Faculties.Interfaces;
-using Fms.Testing;
 using Fms.Api.Tests;
-using Microsoft.AspNetCore.Identity;
+using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using NpgsqlTypes;
 
 [assembly: AssemblyFixture(typeof(DatabaseFixture))]
 
@@ -15,9 +12,8 @@ namespace Fms.Api.Tests;
 /// <summary>Creates a temporary database on the server named by FMS_TEST_DB and drops it afterwards.</summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private const string Password = "only-for-automated-tests";
     private readonly string? server = Environment.GetEnvironmentVariable("FMS_TEST_DB");
-    private readonly Dictionary<string, HttpClient> browsers = [];
+    private readonly Dictionary<string, (Guid Id, HttpClient Browser)> users = [];
     private TemporaryDatabase? database;
     private ApiFactory? api;
 
@@ -25,11 +21,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
     internal Guid OwnFaculty { get; private set; }
     internal Guid OtherFaculty { get; private set; }
     internal Guid OwnDepartment { get; private set; }
-    internal Guid SiblingDepartment { get; private set; }
     internal Guid OtherDepartment { get; private set; }
-    internal Guid LecturerId { get; private set; }
     internal HttpClient Dean => BrowserFor("Dean");
-    internal HttpClient Lecturer => BrowserFor("Lecturer");
+    internal HttpClient Admin => BrowserFor("Admin");
+    internal IServiceProvider Services => api!.Services;
+    internal NpgsqlDataSource Source => Services.GetRequiredService<NpgsqlDataSource>();
 
     public async ValueTask InitializeAsync()
     {
@@ -42,67 +38,65 @@ public sealed class DatabaseFixture : IAsyncLifetime
         database = await CreateDatabaseAsync();
         api = new ApiFactory(database.ConnectionString);
 
-        var faculties = await Services.GetRequiredService<IFacultyDirectory>().ReadFacultiesAsync(null, CancellationToken.None);
-        (OwnFaculty, OtherFaculty) = (faculties[0].Id, faculties[1].Id);
-        // PostgreSQL sorts "ổ" before "Z"; an ordinal sort does the opposite, so order tests can tell them apart.
-        var departmentName = $"ổ Test department {Guid.NewGuid():N}";
-        OwnDepartment = await CreateDepartmentAsync(OwnFaculty, departmentName);
-        SiblingDepartment = await CreateDepartmentAsync(OwnFaculty, $"Z Test department {Guid.NewGuid():N}");
-        OtherDepartment = await CreateDepartmentAsync(OtherFaculty, $"Test department {Guid.NewGuid():N}");
+        await using var command = Source.CreateCommand("SELECT id FROM faculties ORDER BY name LIMIT 2");
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            await reader.ReadAsync();
+            OwnFaculty = reader.GetGuid(0);
+            await reader.ReadAsync();
+            OtherFaculty = reader.GetGuid(0);
+        }
+        OwnDepartment = await CreateDepartmentAsync(OwnFaculty);
+        OtherDepartment = await CreateDepartmentAsync(OtherFaculty);
 
-        await AddRoleAsync("test-dean", "Dean");
-        await AddRoleAsync("test-vice-dean", "ViceDean", portfolio: "training");
-        await AddRoleAsync("test-department-head", "DepartmentHead", department: departmentName);
-        LecturerId = await AddRoleAsync("test-lecturer", "Lecturer");
-        await AddRoleAsync("test-secretary", "Secretary");
-        await AddRoleAsync("test-admin", "Admin");
-        await AddRoleAsync("test-super-admin", "SuperAdmin");
+        await AddRoleAsync("Dean");
+        await AddRoleAsync("ViceDean", portfolio: "training");
+        await AddRoleAsync("DepartmentHead", department: OwnDepartment);
+        await AddRoleAsync("Lecturer");
+        await AddRoleAsync("Secretary");
+        await AddRoleAsync("Admin");
     }
 
     public async ValueTask DisposeAsync()
     {
+        foreach (var user in users.Values) user.Browser.Dispose();
         if (api is not null) await api.DisposeAsync();
         if (database is not null) await database.DisposeAsync();
     }
 
-    internal IServiceProvider Services => api!.Services;
     internal HttpClient CreateBrowser() => api!.CreateBrowser();
-    internal HttpClient BrowserFor(string role) => browsers[role];
+    internal HttpClient SignIn(Guid userId) => api!.CreateSignedInBrowser(userId);
+    internal HttpClient BrowserFor(string role) => users[role].Browser;
+    internal Guid UserFor(string role) => users[role].Id;
 
-    internal async Task<Guid> CreateAccountAsync(string username, string role, Guid? facultyId = null,
-        string? department = null, string? portfolio = null)
+    internal async Task<Guid> CreateAccountAsync(string code, string? role = null, Guid? facultyId = null,
+        Guid? department = null, string? portfolio = null, Guid? membership = null, string? email = null)
     {
-        var account = new Account(Guid.NewGuid(), username, username, null, null, role == "SuperAdmin", false);
-        account = account with { PasswordHash = Services.GetRequiredService<IPasswordHasher<Account>>().HashPassword(account, Password) };
-        if (account.IsSuperAdmin)
-        {
-            await using var connection = await Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
-            await using var transaction = await connection.BeginTransactionAsync();
-            await AccountStore.InsertAccountAsync(connection, transaction, account, CancellationToken.None);
-            await transaction.CommitAsync();
-            return account.Id;
-        }
-
-        var grant = new GrantRequest(null, facultyId ?? OwnFaculty, role, department, portfolio);
-        return await Services.GetRequiredService<AccountStore>().CreateAccountAsync(account, grant, CancellationToken.None)
-            ?? throw new InvalidOperationException("Test faculty is missing.");
+        await using var command = Source.CreateCommand("""
+            INSERT INTO users (staff_code, full_name, email, department_id)
+            VALUES (@code, @code, @email, @department) RETURNING id
+            """);
+        command.Parameters.AddWithValue("code", code);
+        command.Parameters.AddWithValue("email", NpgsqlDbType.Text, (object?)email ?? DBNull.Value);
+        command.Parameters.AddWithValue("department", NpgsqlDbType.Uuid, (object?)membership ?? DBNull.Value);
+        var id = (Guid)(await command.ExecuteScalarAsync())!;
+        if (role is not null) await AddAssignmentAsync(id, role, facultyId, department, portfolio);
+        return id;
     }
 
-    internal async Task<HttpClient> SignInAsync(string username)
+    internal async Task<Guid> AddAssignmentAsync(Guid userId, string role, Guid? facultyId = null,
+        Guid? department = null, string? portfolio = null)
     {
-        var browser = api!.CreateBrowser(includeHeader: false);
-        using var request = CreateWriteRequest(HttpMethod.Post, "/api/v1/auth/login", new { login = username, password = Password });
-        try
-        {
-            using var response = await browser.SendAsync(request);
-            response.EnsureSuccessStatusCode();
-            return browser;
-        }
-        catch
-        {
-            browser.Dispose();
-            throw;
-        }
+        await using var command = Source.CreateCommand("""
+            INSERT INTO assignments (user_id, role, faculty_id, department_id, portfolio)
+            VALUES (@user, @role, @faculty, @department, @portfolio) RETURNING id
+            """);
+        command.Parameters.AddWithValue("user", userId);
+        command.Parameters.AddWithValue("role", role);
+        command.Parameters.AddWithValue("faculty", NpgsqlDbType.Uuid, role == "Admin" ? DBNull.Value : facultyId ?? OwnFaculty);
+        command.Parameters.AddWithValue("department", NpgsqlDbType.Uuid, (object?)department ?? DBNull.Value);
+        command.Parameters.AddWithValue("portfolio", NpgsqlDbType.Text, (object?)portfolio ?? DBNull.Value);
+        return (Guid)(await command.ExecuteScalarAsync())!;
     }
 
     internal static HttpRequestMessage CreateWriteRequest(HttpMethod method, string path, object? body,
@@ -114,19 +108,17 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return request;
     }
 
-    private async Task<Guid> AddRoleAsync(string username, string role, string? department = null, string? portfolio = null)
+    private async Task AddRoleAsync(string role, Guid? department = null, string? portfolio = null)
     {
-        var id = await CreateAccountAsync(username, role, department: department, portfolio: portfolio);
-        browsers.Add(role, await SignInAsync(username));
-        return id;
+        var id = await CreateAccountAsync($"test-{role}", role, department: department, portfolio: portfolio);
+        users.Add(role, (id, SignIn(id)));
     }
 
-    private async Task<Guid> CreateDepartmentAsync(Guid facultyId, string name)
+    internal async Task<Guid> CreateDepartmentAsync(Guid facultyId)
     {
-        await using var command = Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
-            "INSERT INTO fms_faculties.departments(faculty_id, name) VALUES (@faculty, @name) RETURNING id");
+        await using var command = Source.CreateCommand("INSERT INTO departments (faculty_id, name) VALUES (@faculty,@name) RETURNING id");
         command.Parameters.AddWithValue("faculty", facultyId);
-        command.Parameters.AddWithValue("name", name);
+        command.Parameters.AddWithValue("name", $"Test department {Guid.NewGuid():N}");
         return (Guid)(await command.ExecuteScalarAsync())!;
     }
 

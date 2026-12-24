@@ -11,6 +11,5 @@
     <ProjectReference Include="../Fms.Shared/Fms.Shared.csproj" />
     <ProjectReference Include="../Modules/Faculties/Fms.Faculties.csproj" />
     <ProjectReference Include="../Modules/Accounts/Fms.Accounts.csproj" />
-    <ProjectReference Include="../Modules/Dashboard/Fms.Dashboard.csproj" />
   </ItemGroup>
 </Project>

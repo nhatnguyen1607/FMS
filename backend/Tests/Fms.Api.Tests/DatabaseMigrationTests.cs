@@ -1,8 +1,6 @@
 using System.Net;
 using Fms.Accounts;
-using Fms.Dashboard;
 using Fms.Faculties;
-using Fms.Faculties.Interfaces;
 using Fms.Shared.Infrastructure;
 using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,68 +26,11 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
         await using var reader = await command.ExecuteReaderAsync(Cancel);
         var names = new List<string>();
         while (await reader.ReadAsync(Cancel)) names.Add(reader.GetString(0));
-        Assert.Equal(["202612240001_accounts.sql", "202612240002_dashboard.sql", "202612240101_faculties.sql"], names);
+        Assert.Equal(["202612241501_faculties.sql", "202612241502_accounts.sql", "202612241503_audit_logs.sql"], names);
 
-        var faculties = await api.Services.GetRequiredService<IFacultyDirectory>().ReadFacultiesAsync(null, Cancel);
-        Assert.Equal(4, faculties.Length);
-    }
-
-    [Fact]
-    public async Task Legacy_database_keeps_its_rows_and_deleted_default_faculty()
-    {
-        await using var temporary = await CreateDatabaseAsync();
-        await using var database = NpgsqlDataSource.Create(temporary.ConnectionString);
-        using var resource = typeof(DatabaseMigrationTests).Assembly
-            .GetManifestResourceStream("Fms.Api.Tests.LegacySchema.sql")!;
-        using var reader = new StreamReader(resource);
-        await using (var schema = database.CreateCommand(await reader.ReadToEndAsync(Cancel)))
-            await schema.ExecuteNonQueryAsync(Cancel);
-
-        const string deletedFaculty = "Khoa học máy tính";
-        await using var seed = database.CreateCommand("""
-            INSERT INTO fms_access.faculties(id, name) VALUES (@faculty, @facultyName);
-            INSERT INTO fms_access.users(id, username, name) VALUES (@account, @username, @accountName);
-            INSERT INTO fms_access.assignments(user_id, faculty_id, role) VALUES (@account, @faculty, @role);
-            INSERT INTO fms_dashboard.departments(id, faculty_id, name) VALUES (@department, @faculty, @departmentName);
-            INSERT INTO fms_dashboard.period_metrics(department_id, start_year, semester, user_id, metric, numerator, denominator)
-                VALUES (@department, @year, @semester, @account, @metric, @numerator, @denominator);
-            """);
-        seed.Parameters.AddWithValue("faculty", Guid.NewGuid());
-        seed.Parameters.AddWithValue("facultyName", "Legacy faculty");
-        seed.Parameters.AddWithValue("account", Guid.NewGuid());
-        seed.Parameters.AddWithValue("username", "legacy-lecturer");
-        seed.Parameters.AddWithValue("accountName", "Legacy lecturer");
-        seed.Parameters.AddWithValue("role", "Lecturer");
-        seed.Parameters.AddWithValue("department", Guid.NewGuid());
-        seed.Parameters.AddWithValue("departmentName", "Legacy department");
-        seed.Parameters.AddWithValue("year", 2026);
-        seed.Parameters.AddWithValue("semester", 1);
-        seed.Parameters.AddWithValue("metric", "teaching_hours");
-        seed.Parameters.AddWithValue("numerator", 12m);
-        seed.Parameters.AddWithValue("denominator", 20m);
-        await seed.ExecuteNonQueryAsync(Cancel);
-
-        await using var delete = database.CreateCommand("DELETE FROM fms_access.faculties WHERE name = @name");
-        delete.Parameters.AddWithValue("name", deletedFaculty);
-        Assert.Equal(1, await delete.ExecuteNonQueryAsync(Cancel));
-
-        await using var snapshot = database.CreateCommand("""
-            SELECT jsonb_build_array(
-                (SELECT jsonb_agg(to_jsonb(f) ORDER BY f.id) FROM fms_access.faculties f),
-                (SELECT jsonb_agg(to_jsonb(u)) FROM fms_access.users u),
-                (SELECT jsonb_agg(to_jsonb(a)) FROM fms_access.assignments a),
-                (SELECT jsonb_agg(to_jsonb(d)) FROM fms_dashboard.departments d),
-                (SELECT jsonb_agg(to_jsonb(m)) FROM fms_dashboard.period_metrics m)
-            )::text
-            """);
-        var before = Assert.IsType<string>(await snapshot.ExecuteScalarAsync(Cancel));
-        await ApplyModuleMigrationsAsync(database);
-        snapshot.CommandText = snapshot.CommandText
-            .Replace("fms_access.faculties", "fms_faculties.faculties", StringComparison.Ordinal)
-            .Replace("fms_dashboard.departments", "fms_faculties.departments", StringComparison.Ordinal);
-        var after = Assert.IsType<string>(await snapshot.ExecuteScalarAsync(Cancel));
-        Assert.Equal(before, after);
-        Assert.DoesNotContain(deletedFaculty, after);
+        await reader.DisposeAsync();
+        await using var faculties = database.CreateCommand("SELECT count(*) FROM faculties");
+        Assert.Equal(4L, await faculties.ExecuteScalarAsync(Cancel));
     }
 
     [Fact]
@@ -159,7 +100,7 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
     }
 
     private static Task ApplyModuleMigrationsAsync(NpgsqlDataSource database) =>
-        DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly, typeof(DashboardModule).Assembly);
+        DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly);
 
     private Task<TemporaryDatabase> CreateDatabaseAsync()
     {

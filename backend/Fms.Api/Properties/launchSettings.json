@@ -5,7 +5,7 @@
       "applicationUrl": "http://localhost:5080",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "Auth__EnableDemo": "true"
+        "Auth__EnableSampleAccounts": "true"
       }
     }
   }

@@ -10,12 +10,11 @@ namespace Fms.Api.Tests;
 public class AdministrationPermissionTests
 {
     private const string Administration = "/api/v1/administration";
-    private static readonly (string Operation, HttpStatusCode Status, bool SuperAdminOnly)[] Writes =
+    private static readonly (string Operation, HttpStatusCode Status, bool AdminOnly)[] Writes =
     [
         ("create faculty", HttpStatusCode.OK, true),
         ("update faculty", HttpStatusCode.OK, true),
         ("delete faculty", HttpStatusCode.NoContent, true),
-        ("create account", HttpStatusCode.OK, false),
         ("grant assignment", HttpStatusCode.NoContent, false),
         ("revoke assignment", HttpStatusCode.NoContent, false),
     ];
@@ -37,8 +36,7 @@ public class AdministrationPermissionTests
         { "DepartmentHead", false },
         { "Lecturer", false },
         { "Secretary", false },
-        { "Admin", false },
-        { "SuperAdmin", true },
+        { "Admin", true },
     };
 
     public static TheoryData<string, string, HttpStatusCode> WriteAccess
@@ -47,10 +45,10 @@ public class AdministrationPermissionTests
         {
             var cases = new TheoryData<string, string, HttpStatusCode>();
             foreach (var row in OverviewAccess)
-                foreach (var (operation, status, superAdminOnly) in Writes)
+                foreach (var (operation, status, adminOnly) in Writes)
                 {
                     var (role, canManageAccounts) = row.Data;
-                    var allowed = superAdminOnly ? role == "SuperAdmin" : canManageAccounts;
+                    var allowed = adminOnly ? role == "Admin" : canManageAccounts;
                     cases.Add(role, operation, allowed ? status : HttpStatusCode.Forbidden);
                 }
             return cases;
@@ -62,8 +60,8 @@ public class AdministrationPermissionTests
         get
         {
             var cases = new TheoryData<string, string>();
-            foreach (var (operation, _, superAdminOnly) in Writes)
-                cases.Add(superAdminOnly ? "SuperAdmin" : "Dean", operation);
+            foreach (var (operation, _, adminOnly) in Writes)
+                cases.Add(adminOnly ? "Admin" : "Dean", operation);
             return cases;
         }
     }
@@ -99,7 +97,7 @@ public class AdministrationPermissionTests
 
     [Theory]
     [InlineData("Dean", false)]
-    [InlineData("SuperAdmin", true)]
+    [InlineData("Admin", true)]
     public async Task Overview_limits_faculties_and_accounts_to_the_allowed_scope(string role, bool seesOtherFaculty)
     {
         var ownAccount = await database.CreateAccountAsync(UniqueName(), "Lecturer");
@@ -113,16 +111,6 @@ public class AdministrationPermissionTests
         Assert.Contains(ownAccount, accounts);
         Assert.Equal(seesOtherFaculty, faculties.Contains(database.OtherFaculty));
         Assert.Equal(seesOtherFaculty, accounts.Contains(otherAccount));
-    }
-
-    [Fact]
-    public async Task Dean_cannot_create_an_account_in_another_faculty()
-    {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/accounts",
-            LecturerAccount(database.OtherFaculty));
-        using var response = await database.Dean.SendAsync(request, Cancel);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
@@ -149,14 +137,10 @@ public class AdministrationPermissionTests
             case "delete faculty":
                 var delete = await Faculties.SaveFacultyAsync(null, UniqueName(), Cancel);
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Administration}/faculties/{delete!.Id}", null, includeHeader);
-            case "create account":
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/accounts",
-                    LecturerAccount(database.OwnFaculty), includeHeader);
             case "grant assignment":
-                var login = UniqueName();
-                await database.CreateAccountAsync(login, "Lecturer");
+                var userId = await database.CreateAccountAsync(UniqueName(), "Lecturer");
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Administration}/assignments",
-                    new { login, facultyId = database.OwnFaculty, role = "Secretary" }, includeHeader);
+                    new { userId, facultyId = database.OwnFaculty, role = "Secretary" }, includeHeader);
             case "revoke assignment":
                 var assignment = await CreateLecturerAssignmentAsync(database.OwnFaculty);
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Administration}/assignments/{assignment}", null, includeHeader);
@@ -169,13 +153,7 @@ public class AdministrationPermissionTests
     {
         var account = await database.CreateAccountAsync(UniqueName(), "Lecturer", facultyId);
         var session = await Accounts.FindSessionAsync(account, null, Cancel);
-        return session!.Active!.Id;
-    }
-
-    private static object LecturerAccount(Guid facultyId)
-    {
-        var username = UniqueName();
-        return new { username, name = username, password = $"test-{Guid.NewGuid():N}", facultyId, role = "Lecturer" };
+        return session!.ActiveAssignment.Id;
     }
 
     private static string UniqueName() => $"test-{Guid.NewGuid():N}";

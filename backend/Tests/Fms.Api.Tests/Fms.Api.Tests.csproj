@@ -13,7 +13,6 @@
   <ItemGroup>
     <Compile Include="../ApiFactory.cs" />
     <Compile Include="../TemporaryDatabase.cs" />
-    <EmbeddedResource Include="LegacySchema.sql" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../Fms.Api/Fms.Api.csproj" />
   </ItemGroup>

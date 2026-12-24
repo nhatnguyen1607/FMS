@@ -22,7 +22,7 @@ internal static class FacultyAdministration
         api.MapDelete("/{id:guid}", async (Guid id, HttpContext http, FacultyStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return Results.BadRequest();
-            if (http.Features.Get<ICurrentUser>()?.IsSuperAdmin != true) return Results.Forbid();
+            if (http.Features.Get<ICurrentUser>()?.Active.Role != "Admin") return Results.Forbid();
             return await store.DeleteFacultyAsync(id, ct) switch
             {
                 FacultyDeletion.Deleted => Results.NoContent(),
@@ -35,7 +35,7 @@ internal static class FacultyAdministration
     private static async Task<IResult> SaveFaculty(FacultyInput input, Guid? id, HttpContext http, FacultyStore store, CancellationToken ct)
     {
         if (!IsAppRequest(http)) return Results.BadRequest();
-        if (http.Features.Get<ICurrentUser>()?.IsSuperAdmin != true) return Results.Forbid();
+        if (http.Features.Get<ICurrentUser>()?.Active.Role != "Admin") return Results.Forbid();
         var name = input.Name?.Trim();
         if (name is null || name.Length is < 2 or > 150) return Error(400, "Tên Khoa cần từ 2 đến 150 ký tự.");
         try

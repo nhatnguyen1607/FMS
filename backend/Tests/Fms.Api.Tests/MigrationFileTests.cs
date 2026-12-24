@@ -24,11 +24,11 @@ public sealed class MigrationFileTests
     {
         var error = Assert.Throws<InvalidOperationException>(() => DatabaseMigrator.LoadMigrations([
             ("202612240001_accounts.sql", "SELECT 1"),
-            ("202612240001_dashboard.sql", "SELECT 2")
+            ("202612240001_faculties.sql", "SELECT 2")
         ]));
         Assert.Contains("Duplicate migration version 202612240001", error.Message);
         Assert.Contains("202612240001_accounts.sql", error.Message);
-        Assert.Contains("202612240001_dashboard.sql", error.Message);
+        Assert.Contains("202612240001_faculties.sql", error.Message);
     }
 
     [Fact]

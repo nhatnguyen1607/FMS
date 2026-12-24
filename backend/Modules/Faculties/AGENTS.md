@@ -1,30 +1,7 @@
 # Faculties
 
-## Purpose
+Faculties owns the public tables `faculties` and `departments`. Admin can create, rename and delete faculties. A foreign key prevents deletion when a department or assignment references the faculty. Names are case-insensitively unique within their scope.
 
-Manage the faculty directory and provide ordered faculty and department lookups.
+Modules can read both tables through SQL joins. The Accounts sample setup calls `FacultiesModule.EnsureSampleDepartmentAsync` to create the sample department.
 
-## Data
-
-- Schema `fms_faculties` contains `faculties` and `departments`. Each department belongs to a faculty.
-
-## Permissions
-
-| Role | May read | May change |
-| --- | --- | --- |
-| SuperAdmin | All faculties through the Accounts overview | Create, rename and delete faculties |
-| Dean | Own faculty through the Accounts overview | |
-
-## Interfaces
-
-- Offers `IFacultyDirectory` for ordered faculty and department reads and a faculty lock for assignment writes.
-- Offers `IFacultyUsage` for other modules to register checks that run before deletion.
-- Uses the signed-in user from `Fms.Shared`.
-
-## Business rules
-
-- Faculty names are unique without regard to case. Faculties referenced by departments or assignments cannot be deleted.
-
-## Checks
-
-- From the repository root, run `dotnet test --project backend/Tests/Fms.Api.Tests -- --filter-class '*.AdministrationPermissionTests' --filter-class '*.ModuleBehaviorTests'` with `FMS_TEST_DB`.
+Run `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` for the PostgreSQL checks.

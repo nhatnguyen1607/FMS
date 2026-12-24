@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using Fms.Accounts.Data;
 using Fms.Accounts.Models;
+using Fms.Accounts.Services;
 using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -10,11 +13,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-
 using static Fms.Shared.Http.ApiResponses;
 
 namespace Fms.Accounts.Endpoints;
@@ -25,29 +24,23 @@ internal static class FmsAuthentication
     private const string SchoolScheme = "school";
     private const string RoleClaim = "fms_role";
     private const string AssignmentClaim = "fms_assignment";
-    private const string DemoClaim = "fms_demo";
-    private static readonly string DemoLecturerName = $"{RoleNames.DisplayName("Lecturer")} mẫu";
 
-    internal record AuthOptions(bool SsoEnabled, bool DemoEnabled, bool PasswordEnabled);
-    internal record LoginInput(string? Login, string? Password);
-    internal record ScopeInput(Guid AssignmentId);
+    internal sealed record AuthOptions(bool SsoEnabled, SampleAccounts.Option[] Samples);
+    internal sealed record SampleInput(string? Code);
+    internal sealed record ScopeInput(Guid AssignmentId);
 
     internal static void AddFmsAuthentication(this IServiceCollection services, IConfiguration config, IWebHostEnvironment environment)
     {
-        var hasDatabase = !string.IsNullOrWhiteSpace(config.GetConnectionString("Fms"));
+        var postgres = config.GetConnectionString("Fms");
         var authority = config["Sso:Authority"] ?? "https://accounts.google.com";
         var clientId = config["Sso:ClientId"];
         var clientSecret = config["Sso:ClientSecret"];
         var domains = (config.GetSection("Sso:AllowedHostedDomains").Get<string[]>() ?? [])
             .Where(domain => !string.IsNullOrWhiteSpace(domain)).Select(domain => domain.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var ssoEnabled = hasDatabase && (authority == "https://accounts.google.com" || authority == "https://accounts.google.com/") &&
+        var ssoEnabled = !string.IsNullOrWhiteSpace(postgres) && authority is "https://accounts.google.com" or "https://accounts.google.com/" &&
             !string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret) && domains.Count > 0;
-        var demoEnabled = environment.IsDevelopment() && config.GetValue<bool>("Auth:EnableDemo");
-        var hasher = AccountStore.CreateHasher();
-        var dummyAccount = new Account(Guid.Empty, "invalid", "", null, null, false, false);
-        services.AddSingleton(hasher);
-        services.AddSingleton(new LoginFallback(dummyAccount, hasher.HashPassword(dummyAccount, Guid.NewGuid().ToString())));
-        services.AddSingleton(new AuthOptions(ssoEnabled, demoEnabled, hasDatabase));
+        var samplesEnabled = SampleAccounts.Enabled(environment.IsDevelopment(), config.GetValue<bool>("Auth:EnableSampleAccounts"), postgres);
+        services.AddSingleton(new AuthOptions(ssoEnabled, samplesEnabled ? SampleAccounts.Options() : []));
 
         var auth = services.AddAuthentication(CookieScheme).AddCookie(options =>
         {
@@ -62,7 +55,6 @@ internal static class FmsAuthentication
             options.Events.OnValidatePrincipal = async context =>
             {
                 var principal = context.Principal;
-                if (demoEnabled && principal?.HasClaim(DemoClaim, "true") == true) return;
                 var store = context.HttpContext.RequestServices.GetService<AccountStore>();
                 if (store is not null && Guid.TryParse(principal?.FindFirstValue("sub"), out var userId))
                 {
@@ -114,12 +106,12 @@ internal static class FmsAuthentication
 
                 var store = context.HttpContext.RequestServices.GetRequiredService<AccountStore>();
                 var ct = context.HttpContext.RequestAborted;
-                var id = await store.LinkGoogleAsync(subject, email, ct);
-                var session = id is null ? null : await store.FindSessionAsync(id.Value, null, ct);
+                var identity = await store.SignInWithGoogleAsync(subject, email, principal?.FindFirstValue("name"), ct);
+                var session = identity is { Blocked: false } ? await store.FindSessionAsync(identity.Id, null, ct) : null;
                 if (session is null)
                 {
                     context.HandleResponse();
-                    context.Response.Redirect("/login?error=access");
+                    context.Response.Redirect(identity?.Blocked == true ? "/login?error=blocked" : "/login?error=access");
                     return;
                 }
                 context.Principal = CreatePrincipal(session);
@@ -145,34 +137,25 @@ internal static class FmsAuthentication
             ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [SchoolScheme])
             : Results.Redirect("/login?error=unavailable"));
 
-        api.MapPost("/login", async (LoginInput input, HttpContext http, IPasswordHasher<Account> hasher, LoginFallback fallback, CancellationToken ct) =>
+        var options = routes.ServiceProvider.GetRequiredService<AuthOptions>();
+        if (options.Samples.Length > 0)
         {
-            if (!IsAppRequest(http)) return Results.BadRequest();
-            http.Response.Headers.CacheControl = "no-store";
-            var store = http.RequestServices.GetService<AccountStore>();
-            if (store is null) return Error(503, "Đăng nhập bằng mật khẩu cần kết nối PostgreSQL.");
-            if (string.IsNullOrWhiteSpace(input.Login) || input.Login.Length > 254 || input.Password is null || input.Password.Length is < 1 or > 128)
-                return InvalidLogin();
-            var account = await store.FindLoginAsync(input.Login, ct);
-            var hash = account?.PasswordHash;
-            var result = hasher.VerifyHashedPassword(account ?? fallback.Account, hash ?? fallback.Hash, input.Password);
-            if (account is null || hash is null || result == PasswordVerificationResult.Failed) return InvalidLogin();
-            var session = await store.FindSessionAsync(account.Id, null, ct);
-            if (session is null) return Error(403, "Tài khoản chưa được phân quyền FMS.");
-            await http.SignInAsync(CookieScheme, CreatePrincipal(session));
-            return Results.Ok(SessionResponse(session));
-        }).RequireRateLimiting("login");
+            api.MapPost("/sample", async (SampleInput input, HttpContext http, AccountStore store, CancellationToken ct) =>
+            {
+                if (!IsAppRequest(http)) return Results.BadRequest();
+                http.Response.Headers.CacheControl = "no-store";
+                if (input.Code is null || !options.Samples.Any(sample => sample.Code == input.Code)) return Results.Unauthorized();
+                var session = await store.FindSampleSessionAsync(input.Code, ct);
+                if (session is null) return Error(401, "Tài khoản mẫu này đã bị khóa hoặc chưa có quyền.");
+                await http.SignInAsync(CookieScheme, CreatePrincipal(session));
+                return Results.Ok(session);
+            }).RequireRateLimiting("login");
+        }
 
         api.MapGet("/me", (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            var session = GetSession(http);
-            if (session is not null) return Results.Ok(SessionResponse(session));
-            return Results.Ok(new
-            {
-                id = "demo-lecturer", name = DemoLecturerName, email = (string?)null, roles = new[] { "Lecturer" },
-                isDemo = true, isSample = false, isSuperAdmin = false, assignments = Array.Empty<Assignment>(), activeAssignment = (Assignment?)null,
-            });
+            return Results.Ok(GetSession(http));
         }).RequireAuthorization();
 
         api.MapPost("/scope", async (ScopeInput input, HttpContext http, CancellationToken ct) =>
@@ -180,13 +163,12 @@ internal static class FmsAuthentication
             if (!IsAppRequest(http)) return Results.BadRequest();
             http.Response.Headers.CacheControl = "no-store";
             var previous = GetSession(http);
-            if (previous is null) return Results.Forbid();
             var store = http.RequestServices.GetRequiredService<AccountStore>();
-            var session = await store.FindSessionAsync(previous.Account.Id, input.AssignmentId, ct);
-            if (session?.Active?.Id != input.AssignmentId) return Results.Forbid();
+            var session = await store.FindSessionAsync(previous.Id, input.AssignmentId, ct);
+            if (session?.ActiveAssignment.Id != input.AssignmentId) return Results.Forbid();
             var current = await http.AuthenticateAsync(CookieScheme);
             await http.SignInAsync(CookieScheme, CreatePrincipal(session), current.Properties);
-            return Results.Ok(SessionResponse(session));
+            return Results.Ok(session);
         }).RequireAuthorization();
 
         api.MapPost("/logout", async (HttpContext http) =>
@@ -195,41 +177,15 @@ internal static class FmsAuthentication
             await http.SignOutAsync(CookieScheme);
             return Results.NoContent();
         }).RequireAuthorization();
-
-        if (routes.ServiceProvider.GetRequiredService<AuthOptions>().DemoEnabled)
-        {
-            api.MapPost("/demo", async (HttpContext http) =>
-            {
-                if (!IsAppRequest(http)) return Results.BadRequest();
-                var identity = new ClaimsIdentity([new Claim("sub", "demo-lecturer"), new Claim("name", DemoLecturerName),
-                    new Claim(RoleClaim, "Lecturer"), new Claim(DemoClaim, "true")], CookieScheme, "name", RoleClaim);
-                await http.SignInAsync(CookieScheme, new ClaimsPrincipal(identity));
-                return Results.NoContent();
-            });
-        }
     }
 
-    internal static AccountSession? GetSession(HttpContext http) => http.Features.Get<ICurrentUser>() as AccountSession;
+    internal static AccountSession GetSession(HttpContext http) => (AccountSession)http.Features.Get<ICurrentUser>()!;
 
-    private static IResult InvalidLogin() => Error(401, "Tên đăng nhập hoặc mật khẩu chưa đúng.");
-    private sealed record LoginFallback(Account Account, string Hash);
-
-    private static ClaimsPrincipal CreatePrincipal(AccountSession session)
-    {
-        var claims = new List<Claim> { new("sub", session.Account.Id.ToString()), new("name", session.Account.Name) };
-        if (session.Active is not null)
-        {
-            claims.Add(new(AssignmentClaim, session.Active.Id.ToString()));
-            claims.Add(new(RoleClaim, session.Active.Role));
-        }
-        if (session.Account.IsSuperAdmin) claims.Add(new(RoleClaim, "SuperAdmin"));
-        return new(new ClaimsIdentity(claims, CookieScheme, "name", RoleClaim));
-    }
-
-    private static object SessionResponse(AccountSession session) => new
-    {
-        session.Account.Id, session.Account.Name, session.Account.Email,
-        roles = session.Account.IsSuperAdmin ? new[] { "SuperAdmin" } : new[] { session.Active!.Role },
-        isDemo = false, session.Account.IsSample, session.Account.IsSuperAdmin, session.Assignments, activeAssignment = session.Active,
-    };
+    private static ClaimsPrincipal CreatePrincipal(AccountSession session) => new(new ClaimsIdentity(
+        [
+            new("sub", session.Id.ToString()),
+            new("name", session.Name),
+            new(AssignmentClaim, session.ActiveAssignment.Id.ToString()),
+            new(RoleClaim, session.ActiveAssignment.Role),
+        ], CookieScheme, "name", RoleClaim));
 }
