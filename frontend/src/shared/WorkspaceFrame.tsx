@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './Icons';
 import { userInitials } from './user-initials';
@@ -7,8 +8,14 @@ export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
   const initials = userInitials(name);
   return <div className="workspace-user">
     <span className="workspace-avatar" aria-hidden="true">{initials}</span>
-    <div><strong>{name}</strong>{role && <span className="workspace-user-role">{role}</span>}</div>
+    <div><strong>{name}</strong>{role && <span className="workspace-user-role"><BreakableEmail text={role} /></span>}</div>
   </div>;
+}
+
+/** Lets a long email continue on the next line after the @ instead of inside a word. */
+function BreakableEmail({ text }: { text: string }) {
+  const domainStart = text.indexOf('@') + 1;
+  return <>{text.slice(0, domainStart)}<wbr />{text.slice(domainStart)}</>;
 }
 
 export function WorkspaceBreadcrumb({ area, current }: { area: string; current: string }) {
@@ -17,6 +24,14 @@ export function WorkspaceBreadcrumb({ area, current }: { area: string; current: 
     <span className="workspace-breadcrumb-sep" aria-hidden="true">/</span>
     <strong className="workspace-breadcrumb-current">{current}</strong>
   </span>;
+}
+
+export function WorkspaceNavGroup({ label, children }: { label: string; children: ReactNode }) {
+  const labelId = useId();
+  return <div className="workspace-nav-group" role="group" aria-labelledby={labelId}>
+    <span className="workspace-nav-label" id={labelId}>{label}</span>
+    {children}
+  </div>;
 }
 
 export function WorkspaceFrame({ children, navigation, navigationLabel, context, account, onExit, exitDisabled, exitLabel = 'Đăng xuất', className = '' }: {

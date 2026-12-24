@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { roleLabels } from '../../../shared/roles';
+import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../../shared/WorkspaceFrame';
+import type { Session } from '../auth-api';
+import { DepartmentsScreen } from './DepartmentsScreen';
+import { FacultiesScreen } from './FacultiesScreen';
+import { emptyPeopleQuery } from './people-query';
+import { PeopleScreen } from './PeopleScreen';
+import './administration.css';
+
+export type AdminTab = 'faculties' | 'departments' | 'people';
+
+function describeTab(tab: AdminTab, session: Session): { name: string; heading: string; subtitle: string } {
+  const facultyName = session.activeAssignment.role === 'Admin' ? null : (session.activeAssignment.facultyName ?? 'Khoa');
+  if (tab === 'faculties') {
+    return { name: 'Khoa', heading: 'Quản lý Khoa', subtitle: 'Danh mục các Khoa trực thuộc VKU' };
+  }
+  if (tab === 'departments') {
+    return {
+      name: 'Bộ môn',
+      heading: 'Quản lý Bộ môn',
+      subtitle: facultyName ? `Danh mục các Bộ môn thuộc ${facultyName}` : 'Danh mục các Bộ môn trong từng Khoa',
+    };
+  }
+  return {
+    name: 'Người dùng và quyền',
+    heading: 'Người dùng và quyền',
+    subtitle: `Danh sách tài khoản và phân quyền ${facultyName ? `tại ${facultyName}` : 'trên toàn trường'}`,
+  };
+}
+
+export function AdministrationPage({ session, tab, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOwnRightsChange }: {
+  session: Session;
+  tab: AdminTab;
+  navigation: ReactNode;
+  navigationLabel: string;
+  onExit: () => void;
+  exitDisabled: boolean;
+  sessionError: string;
+  accountControls?: ReactNode;
+  onOwnRightsChange: () => Promise<void>;
+}) {
+  // Kept here so the filters are still set after a look at another catalogue.
+  const [peopleQuery, setPeopleQuery] = useState(emptyPeopleQuery);
+  const { role, facultyName } = session.activeAssignment;
+  const { name, heading, subtitle } = describeTab(tab, session);
+
+  return <WorkspaceFrame
+    className="administration"
+    navigationLabel={navigationLabel}
+    navigation={navigation}
+    context={<WorkspaceBreadcrumb area={role === 'Admin' ? 'Quản trị toàn trường' : (facultyName ?? 'Toàn trường')} current={name} />}
+    account={<>
+      {accountControls}
+      <WorkspaceUser name={session.name} role={roleLabels[role]} />
+    </>}
+    onExit={onExit}
+    exitDisabled={exitDisabled}>
+    <main className="workspace-main" id="main-content" tabIndex={-1}>
+      <div className="workspace-page-heading">
+        <div>
+          <h1>{heading}</h1>
+          <p>{subtitle}</p>
+        </div>
+      </div>
+      {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
+      {tab === 'faculties' && <FacultiesScreen />}
+      {tab === 'departments' && <DepartmentsScreen session={session} />}
+      {tab === 'people' && <PeopleScreen session={session} query={peopleQuery} onQueryChange={setPeopleQuery} onOwnRightsChange={onOwnRightsChange} />}
+    </main>
+  </WorkspaceFrame>;
+}

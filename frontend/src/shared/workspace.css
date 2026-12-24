@@ -23,7 +23,9 @@
 .workspace-logo img { display: block; object-fit: contain; width: 52px; height: 52px; margin-block: -7px; }
 .workspace-brand strong { font-size: 1rem; letter-spacing: -.012em; }
 .workspace-brand-sub { grid-column: 1 / -1; font-size: .875rem; color: var(--color-tint); line-height: 1.35; }
-.workspace-nav { display: grid; gap: 5px; padding-top: 20px; }
+.workspace-nav { display: grid; gap: 20px; padding-top: 20px; }
+.workspace-nav-group { display: grid; gap: 5px; }
+.workspace-nav-label { padding: 0 12px; color: var(--color-tint); font-weight: 600; }
 .workspace-nav button { display: flex; align-items: center; width: 100%; min-height: 46px; gap: 11px; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-control); color: var(--color-tint); background: transparent; text-align: left; font-size: .875rem; font-weight: 500; transition: background-color 160ms ease; }
 .workspace-nav button:hover { background: color-mix(in srgb, var(--color-primary) 63%, var(--color-primary-dark)); }
 .workspace-nav button[aria-current] { color: var(--color-surface); background: var(--color-primary); border-color: color-mix(in srgb, var(--color-tint) 17%, var(--color-primary)); font-weight: 600; }
@@ -111,9 +113,16 @@
   .workspace-brand { gap: 2px 10px; padding: 0 0 10px; }
   .workspace-logo { grid-row: 1 / 3; }
   .workspace-brand-sub { grid-column: 2; }
-  .workspace-nav { display: flex; flex-wrap: wrap; padding-top: 9px; }
+  .workspace-nav { display: flex; flex-wrap: wrap; gap: 6px 28px; padding-top: 9px; }
+  .workspace-nav-group { display: flex; align-items: center; gap: 4px; }
+  .workspace-nav-label { padding: 0 4px 0 0; font-weight: 400; }
   .workspace-nav button { width: auto; min-height: 42px; padding: 7px 10px; }
   .workspace-main { padding-top: 20px; }
+}
+
+@media (max-width: 975px) {
+  .workspace-nav { gap: 4px; }
+  .workspace-nav-label { display: none; }
 }
 
 @media (max-width: 580px) {
@@ -123,7 +132,6 @@
   .workspace-role-select { flex-wrap: wrap; gap: 5px; }
   .workspace-role-select select { padding-right: 18px; }
   .workspace-page-heading { align-items: start; }
-  .workspace-nav { gap: 4px; }
   .workspace-nav button { font-size: .875rem; gap: 6px; }
   .workspace-nav svg { width: 16px; height: 16px; }
 }
