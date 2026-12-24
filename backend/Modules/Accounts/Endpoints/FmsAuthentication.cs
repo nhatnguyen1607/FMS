@@ -106,7 +106,8 @@ internal static class FmsAuthentication
 
                 var store = context.HttpContext.RequestServices.GetRequiredService<AccountStore>();
                 var ct = context.HttpContext.RequestAborted;
-                var identity = await store.SignInWithGoogleAsync(subject, email, principal?.FindFirstValue("name"), ct);
+                var identity = await store.SignInWithGoogleAsync(subject, email, principal?.FindFirstValue("name"),
+                    GetCallerAddress(context.HttpContext), ct);
                 var session = identity is { Blocked: false } ? await store.FindSessionAsync(identity.Id, null, ct) : null;
                 if (session is null)
                 {

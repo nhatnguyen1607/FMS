@@ -2,6 +2,8 @@ namespace Fms.Accounts.Models;
 
 internal static class RoleNames
 {
+    internal static readonly HashSet<string> All = ["Admin", "Dean", "ViceDean", "DepartmentHead", "Lecturer", "Secretary"];
+
     internal static string DisplayName(string role) => role switch
     {
         "Dean" => "Trưởng khoa",

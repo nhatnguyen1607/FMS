@@ -10,40 +10,55 @@ namespace Fms.Faculties.Endpoints;
 
 internal static class FacultyAdministration
 {
-    internal record FacultyInput(string? Name);
+    internal sealed record FacultyInput(string? Name);
 
     internal static void MapFacultyAdministration(this IEndpointRouteBuilder routes)
     {
-        var api = routes.MapGroup("/api/v1/administration/faculties").RequireAuthorization();
+        var api = routes.MapGroup("/api/v1/faculties").RequireAuthorization();
+
+        api.MapGet("", async (HttpContext http, FacultyStore store, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            var active = http.Features.Get<ICurrentUser>()!.Active;
+            if (active.Role is not ("Admin" or "Dean")) return Forbidden();
+            return Results.Ok(await store.ListAsync(active.FacultyId, ct));
+        });
+
         api.MapPost("", (FacultyInput input, HttpContext http, FacultyStore store, CancellationToken ct) =>
-            SaveFaculty(input, null, http, store, ct));
+            SaveAsync(input, http, async name => await store.CreateAsync(name, GetActor(http), ct)));
+
         api.MapPut("/{id:guid}", (Guid id, FacultyInput input, HttpContext http, FacultyStore store, CancellationToken ct) =>
-            SaveFaculty(input, id, http, store, ct));
+            SaveAsync(input, http, name => store.RenameAsync(id, name, GetActor(http), ct)));
+
         api.MapDelete("/{id:guid}", async (Guid id, HttpContext http, FacultyStore store, CancellationToken ct) =>
         {
-            if (!IsAppRequest(http)) return Results.BadRequest();
-            if (http.Features.Get<ICurrentUser>()?.Active.Role != "Admin") return Results.Forbid();
-            return await store.DeleteFacultyAsync(id, ct) switch
+            if (!IsAppRequest(http)) return MissingHeader();
+            if (!IsAdmin(http)) return Forbidden();
+            return await store.DeleteAsync(id, GetActor(http), ct) switch
             {
-                FacultyDeletion.Deleted => Results.NoContent(),
-                FacultyDeletion.InUse => Error(409, "Khoa đang được dùng trong phân quyền hoặc dữ liệu nghiệp vụ. Cần xử lý các liên kết đó trước khi xóa Khoa."),
-                _ => Results.NotFound(),
+                Deletion.Deleted => Results.NoContent(),
+                Deletion.InUse => Error(409, "Khoa đang được dùng trong phân quyền hoặc dữ liệu nghiệp vụ. Cần xử lý các liên kết đó trước khi xóa Khoa."),
+                _ => MissingFaculty(),
             };
         });
     }
 
-    private static async Task<IResult> SaveFaculty(FacultyInput input, Guid? id, HttpContext http, FacultyStore store, CancellationToken ct)
+    private static async Task<IResult> SaveAsync(FacultyInput input, HttpContext http, Func<string, Task<Faculty?>> save)
     {
-        if (!IsAppRequest(http)) return Results.BadRequest();
-        if (http.Features.Get<ICurrentUser>()?.Active.Role != "Admin") return Results.Forbid();
-        var name = input.Name?.Trim();
-        if (name is null || name.Length is < 2 or > 150) return Error(400, "Tên Khoa cần từ 2 đến 150 ký tự.");
+        if (!IsAppRequest(http)) return MissingHeader();
+        if (!IsAdmin(http)) return Forbidden();
+        if (NameInput.Read(input.Name) is not { } name) return Error(400, "Tên Khoa cần từ 2 đến 150 ký tự.");
         try
         {
-            var faculty = await store.SaveFacultyAsync(id, name, ct);
-            return faculty is null ? Results.NotFound() : Results.Ok(faculty);
+            return await save(name) is { } faculty ? Results.Ok(faculty) : MissingFaculty();
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
-        { return Error(409, "Tên Khoa đã tồn tại."); }
+        {
+            return Error(409, "Tên Khoa đã tồn tại.");
+        }
     }
+
+    private static bool IsAdmin(HttpContext http) => http.Features.Get<ICurrentUser>()!.Active.Role == "Admin";
+
+    private static IResult MissingFaculty() => Error(404, "Không tìm thấy Khoa.");
 }

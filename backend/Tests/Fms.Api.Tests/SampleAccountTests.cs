@@ -79,11 +79,12 @@ public sealed class SampleAccountTests(DatabaseFixture database)
         Assert.Equal(ids, await AssertStandardAsync(second));
 
         await using var command = second.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
-            SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM assignments), (SELECT count(*) FROM departments)
+            SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM assignments), (SELECT count(*) FROM departments),
+                (SELECT count(*) FROM audit_logs)
             """);
         await using var reader = await command.ExecuteReaderAsync(Cancel);
         Assert.True(await reader.ReadAsync(Cancel));
-        Assert.Equal((7L, 7L, 1L), (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2)));
+        Assert.Equal((7L, 7L, 1L, 0L), (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetInt64(3)));
     }
 
     [Fact]

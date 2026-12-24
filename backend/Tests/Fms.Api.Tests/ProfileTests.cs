@@ -26,8 +26,8 @@ public sealed class ProfileTests
         var date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         var id = await database.CreateAccountAsync(code, "Lecturer", database.OtherFaculty,
             membership: database.OwnDepartment, email: email);
-        using var grant = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, "/api/v1/administration/assignments",
-            new { userId = id, facultyId = database.OtherFaculty, role = "Secretary" });
+        using var grant = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"/api/v1/users/{id}/assignments",
+            new { facultyId = database.OtherFaculty, role = "Secretary" });
         using var granted = await database.Admin.SendAsync(grant, Cancel);
         Assert.Equal(HttpStatusCode.NoContent, granted.StatusCode);
 

@@ -39,6 +39,7 @@ var app = builder.Build();
 if (app.Services.GetService<NpgsqlDataSource>() is { } database)
 {
     await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly);
+    await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }
 app.UseExceptionHandler();

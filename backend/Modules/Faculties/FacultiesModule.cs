@@ -7,10 +7,18 @@ namespace Fms.Faculties;
 
 public static class FacultiesModule
 {
-    public static void AddFaculties(this IServiceCollection services) => services.AddSingleton<FacultyStore>();
+    public static void AddFaculties(this IServiceCollection services)
+    {
+        services.AddSingleton<FacultyStore>();
+        services.AddSingleton<DepartmentStore>();
+    }
 
-    public static void MapFaculties(this IEndpointRouteBuilder routes) => routes.MapFacultyAdministration();
+    public static void MapFaculties(this IEndpointRouteBuilder routes)
+    {
+        routes.MapFacultyAdministration();
+        routes.MapDepartmentAdministration();
+    }
 
     public static Task<Guid> EnsureSampleDepartmentAsync(IServiceProvider services, Guid facultyId) =>
-        services.GetRequiredService<FacultyStore>().EnsureSampleDepartmentAsync(facultyId);
+        services.GetRequiredService<DepartmentStore>().EnsureSampleDepartmentAsync(facultyId);
 }
