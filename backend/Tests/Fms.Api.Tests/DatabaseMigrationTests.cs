@@ -1,6 +1,7 @@
 using System.Net;
 using Fms.Accounts;
 using Fms.Faculties;
+using Fms.Lecturers;
 using Fms.Shared.Infrastructure;
 using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,8 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
         await using var reader = await command.ExecuteReaderAsync(Cancel);
         var names = new List<string>();
         while (await reader.ReadAsync(Cancel)) names.Add(reader.GetString(0));
-        Assert.Equal(["202612241501_faculties.sql", "202612241502_accounts.sql", "202612241503_audit_logs.sql"], names);
+        Assert.Equal(["202612241501_faculties.sql", "202612241502_accounts.sql", "202612241503_audit_logs.sql",
+            "202612241630_lecturers.sql"], names);
 
         await reader.DisposeAsync();
         await using var faculties = database.CreateCommand("SELECT count(*) FROM faculties");
@@ -100,7 +102,8 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
     }
 
     private static Task ApplyModuleMigrationsAsync(NpgsqlDataSource database) =>
-        DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly);
+        DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly,
+            typeof(LecturersModule).Assembly);
 
     private Task<TemporaryDatabase> CreateDatabaseAsync()
     {

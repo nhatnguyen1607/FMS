@@ -35,6 +35,14 @@ public class PermissionTests
     [InlineData("PATCH", Api + "/users/00000000-0000-0000-0000-000000000001/status")]
     [InlineData("POST", Api + "/users/00000000-0000-0000-0000-000000000001/assignments")]
     [InlineData("DELETE", Api + "/assignments/00000000-0000-0000-0000-000000000001")]
+    [InlineData("GET", Api + "/lecturers")]
+    [InlineData("GET", Api + "/lecturers/departments")]
+    [InlineData("GET", Api + "/lecturers/00000000-0000-0000-0000-000000000001")]
+    [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/titles")]
+    [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/research")]
+    [InlineData("POST", Api + "/lecturers/00000000-0000-0000-0000-000000000001/qualifications")]
+    [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/qualifications/00000000-0000-0000-0000-000000000002")]
+    [InlineData("DELETE", Api + "/lecturers/00000000-0000-0000-0000-000000000001/qualifications/00000000-0000-0000-0000-000000000002")]
     public async Task Anonymous_visitors_cannot_access_protected_endpoints(string method, string path)
     {
         using var browser = database.CreateBrowser();

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Fms.Shared/Fms.Shared.csproj" />
+    <EmbeddedResource Include="Migrations/*.sql" LogicalName="Fms.Migrations/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Fms.Api.Tests" />
+  </ItemGroup>
+</Project>
