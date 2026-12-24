@@ -1,22 +1,22 @@
-## Summary
+## Tóm tắt
 
-<!-- What this changes and why, in one or two sentences. -->
+<!-- Thay đổi gì và vì sao, trong một hoặc hai câu. -->
 
-## Changes
+## Thay đổi
 
 -
 
-## Testing
+## Kiểm thử
 
-<!-- Commands run and their results. -->
+<!-- Đã chạy những gì, kết quả ra sao. -->
 
-## Impact and risks
+## Ảnh hưởng và rủi ro
 
-<!-- Effect on users, data, permissions and setup. Write "None" if there is none. -->
+<!-- Ảnh hưởng tới người dùng, dữ liệu, phân quyền, cài đặt. Ghi "Không có" nếu không có. -->
 
-## Checklist
+## Danh sách kiểm tra
 
-- [ ] CI passes
-- [ ] Tests cover the changed behaviour
-- [ ] No passwords, keys or personal data are included
-- [ ] Documentation is up to date
+- [ ] Kiểm tra tự động đạt hết
+- [ ] Có kiểm thử cho phần thay đổi
+- [ ] Không chứa mật khẩu, khóa bí mật hay dữ liệu cá nhân
+- [ ] Tài liệu đã được cập nhật

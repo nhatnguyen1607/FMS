@@ -63,4 +63,5 @@ If `dotnet` finds no SDK, use `.dotnet/dotnet.exe`. Permission tests are skipped
 - Workers do not commit, push, switch branches or open pull requests. The coordinator does this after checking the work.
 - Work happens on a branch such as `feat/lecturer-search`, never on `main`.
 - Commit messages follow Conventional Commits: `feat(lecturers): add search`. First line at most 72 characters, no final period.
+- Pull request titles and descriptions are written in Vietnamese. The title keeps the commit prefix: `feat(lecturers): thêm tìm kiếm`.
 - No co-author lines and no names of AI tools anywhere: commits, branches, pull requests, code, file names. Hooks and CI reject them.
