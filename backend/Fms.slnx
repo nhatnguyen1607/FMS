@@ -1,6 +1,12 @@
 <Solution>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="Tests/Fms.Api.Tests/Fms.Api.Tests.csproj" />
   </Folder>
+  <Folder Name="/Modules/">
+    <Project Path="Modules/Accounts/Fms.Accounts.csproj" />
+    <Project Path="Modules/Faculties/Fms.Faculties.csproj" />
+  </Folder>
   <Project Path="Fms.Api/Fms.Api.csproj" />
+  <Project Path="Fms.Shared/Fms.Shared.csproj" />
 </Solution>

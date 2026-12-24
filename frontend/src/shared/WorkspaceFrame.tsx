@@ -1,34 +1,45 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icons';
+import { userInitials } from './user-initials';
 import './workspace.css';
 
 export function WorkspaceUser({ name, role }: { name: string; role?: string }) {
-  const words = name.trim().split(/\s+/);
-  const initials = words.slice(-2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('vi-VN');
-  return <div className="dash-user">
-    <span className="dash-avatar" aria-hidden="true">{initials}</span>
-    <div><strong>{name}</strong>{role && <span className="dash-user-role">{role}</span>}</div>
+  const initials = userInitials(name);
+  return <div className="workspace-user">
+    <span className="workspace-avatar" aria-hidden="true">{initials}</span>
+    <div><strong>{name}</strong>{role && <span className="workspace-user-role">{role}</span>}</div>
   </div>;
+}
+
+export function WorkspaceBreadcrumb({ area, current }: { area: string; current: string }) {
+  return <span className="workspace-breadcrumb">
+    <span className="workspace-breadcrumb-area">{area}</span>
+    <span className="workspace-breadcrumb-sep" aria-hidden="true">/</span>
+    <strong className="workspace-breadcrumb-current">{current}</strong>
+  </span>;
 }
 
 export function WorkspaceFrame({ children, navigation, navigationLabel, context, account, onExit, exitDisabled, exitLabel = 'Đăng xuất', className = '' }: {
   children: ReactNode; navigation: ReactNode; navigationLabel: string; context: ReactNode; account: ReactNode;
   onExit: () => void; exitDisabled?: boolean; exitLabel?: string; className?: string;
 }) {
-  return <div className={`dash-shell ${className}`}>
-    <a className="dash-skip" href="#main-content">Đến nội dung chính</a>
-    <aside className="dash-rail">
-      <div className="dash-brand">
-        <span className="dash-logo"><img src="/vku-logo.png" alt="VKU" width="52" height="52" /></span>
-        <div><strong>FMS VKU</strong><span>Hệ thống quản lý Khoa</span></div>
+  return <div className={`workspace-shell ${className}`}>
+    <a className="workspace-skip" href="#main-content">Đến nội dung chính</a>
+    <aside className="workspace-rail">
+      <div className="workspace-rail-inner">
+        <div className="workspace-brand">
+          <span className="workspace-logo"><img src="/vku-logo.png" alt="VKU" width="52" height="52" /></span>
+          <strong>FMS VKU</strong>
+          <span className="workspace-brand-sub">Hệ thống quản lý Khoa</span>
+        </div>
+        <nav className="workspace-nav" aria-label={navigationLabel}>{navigation}</nav>
       </div>
-      <nav className="dash-nav" aria-label={navigationLabel}>{navigation}</nav>
     </aside>
-    <div className="dash-workspace">
-      <header className="dash-topbar">
-        <div className="dash-context">{context}</div>
-        <div className="dash-account">{account}
-          <button className="dash-button dash-exit" type="button" onClick={onExit} disabled={exitDisabled}>
+    <div className="workspace-content">
+      <header className="workspace-topbar">
+        <div className="workspace-context">{context}</div>
+        <div className="workspace-account">{account}
+          <button className="workspace-button workspace-exit" type="button" onClick={onExit} disabled={exitDisabled}>
             <Icon name="exit" size={17} />{exitDisabled ? 'Đang đăng xuất…' : exitLabel}
           </button>
         </div>

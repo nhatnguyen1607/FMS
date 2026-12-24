@@ -4,26 +4,31 @@ Update this file in the same commit as the work it describes.
 
 ## Done
 
-- Sign-in, permissions and the dashboard, built before this process existed.
-- Foundation: handoff files, lint, tests, Git hooks, CI.
-- Permission tests for every role, covering administration, the dashboard and reports.
-- Shared roles, page frame and its styles moved to `frontend/src/shared`. Features no longer import each other.
+- Working base: handoff files, lint, tests, Git hooks, CI, numbered migrations with a checksum.
+- Foundation database: `users`, `faculties`, `departments`, `assignments`, `audit_logs`, joined by foreign keys.
+- Google sign-in only. The first sign-in records a person without rights. Passwords, the account form and Super Admin are gone.
+- Administration screen with filters by faculty, department and role, and a profile page for other roles.
+- The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
-1. Replace table creation at startup with migrations, then split the backend into modules. Apply the colours of the interface specification.
-2. Add the default security layers and the activity history.
-3. Build the lecturers module as the model for the others.
-4. Build the remaining modules, then the dashboard, then connections to outside systems.
+Stop after each step so the result can be reviewed.
+
+1. Backend: write the activity history, manage departments, block people, set up the first Admin IT, filter and page on the server.
+2. Screens for the same functions.
+3. Lecturers module. Write its design before any code.
+4. The remaining modules one at a time, then the dashboard, then connections to outside systems.
 
 ## Decisions
 
-- One backend made of separate modules, each with its own schema and tests.
-- Dashboard comes after the modules, outside systems come last.
+- One backend made of separate modules, one database, one schema, foundation tables shared by foreign key.
+- A table is added only when a document asks for it and its module is being built.
 - Database, backend and frontend start separately.
 
 ## Known gaps
 
-- Shared page styles in `frontend/src/shared/workspace.css` still use the `dash-` prefix from the dashboard.
-- Dashboard tables still reference account tables.
+- `audit_logs` exists and cannot be changed, but nothing writes to it yet.
+- Departments can only be added in the database until step 1.
+- A new database has no Admin IT until step 1, except the sample account on a developer's computer.
 - There is no deployment. It needs a target server, a domain and somewhere to keep secrets.
+- Google sign-in needs a client ID, a secret and the allowed email domain from the school.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from '../../shared/Icons';
+import type { SampleAccount } from './auth-api';
 
 function GoogleMark() {
   return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -11,16 +12,16 @@ function GoogleMark() {
   </svg>;
 }
 
-export function LoginPage({ ready, passwordEnabled, ssoEnabled, demo, busy, error, onPassword, onSignIn, onDemo, onPreview, onRetry, offline }: {
-  ready: boolean; passwordEnabled: boolean; ssoEnabled: boolean; demo: boolean; busy: boolean; error: string; offline: boolean;
-  onPassword: (login: string, password: string) => void; onSignIn: () => void; onDemo: () => void; onPreview?: () => void; onRetry: () => void;
+export function LoginPage({ ready, ssoEnabled, samples, busy, error, offline, onSignIn, onSample, onRetry }: {
+  ready: boolean; ssoEnabled: boolean; samples: SampleAccount[]; busy: boolean; error: string; offline: boolean;
+  onSignIn: () => void; onSample: (code: string) => void; onRetry: () => void;
 }) {
-  const [showPassword, setShowPassword] = useState(false);
+  const [sampleCode, setSampleCode] = useState('');
+  const selectedSample = samples.some(sample => sample.code === sampleCode) ? sampleCode : (samples[0]?.code ?? '');
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submitSample(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    onPassword(String(data.get('login') ?? ''), String(data.get('password') ?? ''));
+    if (selectedSample) onSample(selectedSample);
   }
 
   return (
@@ -37,35 +38,27 @@ export function LoginPage({ ready, passwordEnabled, ssoEnabled, demo, busy, erro
         <div className="access-inner">
           <div className="access-body">
             <h1 id="login-heading">Đăng nhập</h1>
-            <p className="access-intro">Sử dụng tài khoản FMS hoặc email Google do VKU cấp.</p>
+            <p className="access-intro">Sử dụng email Google do VKU cấp.</p>
 
-            <form className="sign-in-form" onSubmit={submit}>
-              <label htmlFor="fms-login">Tên đăng nhập hoặc email</label>
-              <div className="login-field"><Icon name="person" size={19} /><input id="fms-login" name="login" placeholder="Nhập tên đăng nhập hoặc email" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} required /></div>
-              <label htmlFor="fms-password">Mật khẩu</label>
-              <div className="login-field password-field">
-                <Icon name="lock" size={18} />
-                <input id="fms-password" name="password" type={showPassword ? 'text' : 'password'} placeholder="Nhập mật khẩu" autoComplete="current-password" maxLength={128} required />
-                <button type="button" aria-pressed={showPassword} aria-controls="fms-password" onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Ẩn' : 'Hiện'}</button>
-              </div>
-              {error && <div className="auth-error" role="alert">
-                {error}{offline && <button type="button" onClick={onRetry}>Thử lại</button>}
-              </div>}
-              <button className="primary-action" type="submit" disabled={!passwordEnabled || busy}>
-                <span>{busy ? 'Đang xử lý…' : 'Đăng nhập'}</span><Icon name="arrow" size={19} />
-              </button>
-            </form>
-            {ready && !passwordEnabled && !error && <p className="auth-caption">Đăng nhập bằng mật khẩu cần kết nối cơ sở dữ liệu.</p>}
-            <div className="login-divider"><span>hoặc</span></div>
-            <button className="google-action" type="button" onClick={onSignIn} disabled={!ssoEnabled || busy}>
-              <GoogleMark />Đăng nhập bằng Google
+            <button className="primary-action" type="button" onClick={onSignIn} disabled={!ssoEnabled || busy}>
+              <span className="google-mark"><GoogleMark /></span>
+              <span>{busy ? 'Đang xử lý…' : 'Đăng nhập bằng Google'}</span>
             </button>
-            {ready && !ssoEnabled && <p className="auth-caption">Google SSO chưa được cấu hình.</p>}
+            {ready && !ssoEnabled && !error && <p className="auth-caption">Google SSO chưa được cấu hình.</p>}
 
-            {(demo || onPreview) && <div className="login-samples">
-              {demo && <button type="button" onClick={onDemo} disabled={busy}>Trải nghiệm bản demo</button>}
-              {onPreview && <button type="button" onClick={onPreview} disabled={busy}>Xem trước bảng điều hành</button>}
+            {error && <div className="auth-error" role="alert">
+              {error}{offline && <button type="button" onClick={onRetry}>Thử lại</button>}
             </div>}
+
+            {samples.length > 0 && <form className="sample-sign-in" onSubmit={submitSample}>
+              <label htmlFor="fms-sample">Tài khoản mẫu</label>
+              <div className="sample-controls">
+                <select id="fms-sample" value={selectedSample} onChange={event => setSampleCode(event.target.value)} disabled={busy}>
+                  {samples.map(sample => <option value={sample.code} key={sample.code}>{sample.name}</option>)}
+                </select>
+                <button className="secondary-action" type="submit" disabled={!selectedSample || busy}>Vào thử</button>
+              </div>
+            </form>}
           </div>
           <footer className="support">
             <Icon name="help" size={17} /><p>Cần hỗ trợ? Liên hệ bộ phận CNTT của Trường.</p>

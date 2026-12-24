@@ -1,0 +1,12 @@
+import type { ReactNode } from 'react';
+import './StatusBadge.css';
+
+export type BadgeTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+
+export function StatusBadge({ tone, children, className = '' }: {
+  tone: BadgeTone;
+  children: ReactNode;
+  className?: string;
+}) {
+  return <span className={`status-badge tone-${tone}${className ? ` ${className}` : ''}`}>{children}</span>;
+}

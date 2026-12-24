@@ -3,8 +3,14 @@ export const roleLabels = {
   ViceDean: 'Phó Trưởng khoa',
   DepartmentHead: 'Trưởng Bộ môn',
   Lecturer: 'Giảng viên',
-  Secretary: 'Giáo vụ / Thư ký',
-  Admin: 'Quản trị viên',
+  Secretary: 'Giáo vụ Khoa',
+  Admin: 'Admin IT',
 } as const;
 
 export type Role = keyof typeof roleLabels;
+
+export const roleOrder = Object.keys(roleLabels) as Role[];
+
+export function compareRoles(a: Role, b: Role) {
+  return roleOrder.indexOf(a) - roleOrder.indexOf(b);
+}
