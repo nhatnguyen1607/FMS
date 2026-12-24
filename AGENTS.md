@@ -54,6 +54,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 - Clear names, small functions, no dead code. Comment only what the code cannot say.
 - Follow the patterns already in the folder. Do not reformat lines you are not changing.
 - No new dependency unless the task allows it.
+- Screens follow `DESIGN.md`. Read it before changing one, and look at the result on a desktop and a phone size.
 - Use the colour variables in `frontend/src/styles/tokens.css`, not raw colour values.
 - A bug fix comes with a test that fails without it. Do not weaken or delete a test, lint rule or check to make it pass.
 
