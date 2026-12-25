@@ -112,7 +112,7 @@ public sealed class WorkloadTests(DatabaseFixture database)
         await scenario.AddOutputAsync(approved: false);
         var (status, detail) = await scenario.CloseAsync();
         Assert.Equal(HttpStatusCode.Conflict, status);
-        string[] problems = ["4 giảng viên còn thiếu số liệu.", "1 bản phân công giảng dạy chưa được duyệt.", "1 khóa luận chưa có kết quả.",
+        string[] problems = ["Khoa chưa có hệ số nào được duyệt cho năm học này.", "4 giảng viên còn thiếu số liệu.", "1 bản phân công giảng dạy chưa được duyệt.", "1 khóa luận chưa có kết quả.",
             "1 công trình nghiên cứu đang chờ xác nhận hoặc duyệt."];
         Assert.All(problems, problem => Assert.Contains(problem, detail));
         Assert.Equal(problems.Order(), (await ReadListAsync(scenario.Dean)).GetProperty("year").GetProperty("problems").EnumerateArray()
@@ -129,10 +129,26 @@ public sealed class WorkloadTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20191',2019,'2019-08-19','2020-01-19')");
         await scenario.SetEveryQuotaAsync(year);
+        await scenario.RunAsync($"INSERT INTO faculty_rules (faculty_id,academic_year,kind,code,value,approved_by,approved_at) VALUES ('{scenario.Faculty}',{year},'COEFFICIENT','K_LANG_VI',1,'{scenario.LecturerId}',now())");
         Assert.Equal((HttpStatusCode.Conflict, $"Chưa chốt được năm học. {problem}"), await scenario.CloseAsync(year: year));
 
         await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20192',2019,'2020-02-03','2020-06-21')");
         Assert.Equal(Done, await scenario.CloseAsync(year: year));
+    }
+
+    [Fact]
+    public async Task A_year_without_an_approved_coefficient_cannot_be_closed()
+    {
+        const string problem = "Khoa chưa có hệ số nào được duyệt cho năm học này.";
+        var scenario = await CreateAsync(database);
+        await scenario.SetEveryQuotaAsync();
+        Assert.Equal((HttpStatusCode.Conflict, $"Chưa chốt được năm học. {problem}"), await scenario.CloseAsync());
+
+        Assert.Equal(Done, await SaveRulesAsync(scenario.Secretary, AllRules()));
+        Assert.Equal([problem], (await ReadListAsync(scenario.Dean)).GetProperty("year").GetProperty("problems").EnumerateArray()
+            .Select(found => found.GetString()));
+        Assert.Equal(Done, await ApproveRulesAsync(scenario.Dean));
+        Assert.Equal(Done, await scenario.CloseAsync());
     }
 
     [Fact]

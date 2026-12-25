@@ -70,6 +70,7 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
         if (await FindRunningYearEndAsync(connection, academicYear, ct) is { } end)
             problems.Add($"Năm học kết thúc ngày {end:dd/MM/yyyy}.");
         if (workloads.Count == 0) problems.Add("Khoa chưa có giảng viên nào trong năm học này.");
+        if (!await HasApprovedRuleAsync(connection, facultyId, academicYear, ct)) problems.Add("Khoa chưa có hệ số nào được duyệt cho năm học này.");
         var incomplete = workloads.Count(workload => !workload.IsComplete);
         if (incomplete > 0) problems.Add($"{incomplete} giảng viên còn thiếu số liệu.");
         foreach (var source in sources)
@@ -114,6 +115,16 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
             """, connection);
         command.Parameters.AddWithValue("year", academicYear);
         return await Sql.ReadAllAsync(command, reader => reader.GetInt32(0), ct);
+    }
+
+    /// <summary>Without any approved number the hours are zero only because nobody has set the year up yet.</summary>
+    private static async Task<bool> HasApprovedRuleAsync(NpgsqlConnection connection, Guid facultyId, short academicYear, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM faculty_rules WHERE faculty_id=@faculty AND academic_year=@year AND approved_at IS NOT NULL)", connection);
+        command.Parameters.AddWithValue("faculty", facultyId);
+        command.Parameters.AddWithValue("year", academicYear);
+        return (bool)(await command.ExecuteScalarAsync(ct))!;
     }
 
     /// <summary>Returns the last day of the year when it is not over yet.</summary>
