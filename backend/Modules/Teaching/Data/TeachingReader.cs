@@ -10,6 +10,9 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
     private const string Plans = $"""
         FROM teaching_plans p JOIN departments d ON d.id=p.department_id JOIN faculties f ON f.id=d.faculty_id
         JOIN semesters sem ON sem.id=p.semester_id LEFT JOIN users reviewer ON reviewer.id=p.reviewed_by
+        LEFT JOIN LATERAL (SELECT sender.full_name,l.created_at FROM audit_logs l JOIN users sender ON sender.id=l.user_id
+            WHERE l.record_type='teaching_plans' AND l.record_id=p.id AND l.action='teaching_plan.submitted'
+            ORDER BY l.created_at DESC LIMIT 1) submission ON true
         WHERE {TeachingSql.PlanInScope}
         """;
 
@@ -19,7 +22,8 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
         """;
 
     private const string PlanColumns = """
-        p.id,p.status,d.id,d.name,f.id,f.name,sem.id,sem.code,sem.academic_year,reviewer.full_name,p.reviewed_at,p.review_note
+        p.id,p.status,d.id,d.name,f.id,f.name,sem.id,sem.code,sem.academic_year,submission.full_name,submission.created_at,
+        reviewer.full_name,p.reviewed_at,p.review_note
         """;
 
     private const string SectionColumns = $"""
@@ -230,6 +234,8 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
 
     private static PlanHeader ReadHeader(NpgsqlDataReader reader) =>
         new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3), reader.GetGuid(4), reader.GetString(5),
-            reader.GetGuid(6), reader.GetString(7), reader.GetInt16(8), TeachingSql.ReadText(reader, 9),
-            reader.IsDBNull(10) ? null : reader.GetDateTime(10), TeachingSql.ReadText(reader, 11));
+            reader.GetGuid(6), reader.GetString(7), reader.GetInt16(8), TeachingSql.ReadText(reader, 9), ReadTime(reader, 10),
+            TeachingSql.ReadText(reader, 11), ReadTime(reader, 12), TeachingSql.ReadText(reader, 13));
+
+    private static DateTime? ReadTime(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetDateTime(index);
 }

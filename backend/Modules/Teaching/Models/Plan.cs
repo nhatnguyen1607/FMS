@@ -1,7 +1,7 @@
 namespace Fms.Teaching.Models;
 
 internal sealed record PlanHeader(Guid Id, string Status, Guid DepartmentId, string DepartmentName, Guid FacultyId, string FacultyName,
-    Guid SemesterId, string SemesterCode, short AcademicYear, string? ReviewerName, DateTime? ReviewedAt, string? ReviewNote);
+    Guid SemesterId, string SemesterCode, short AcademicYear, string? SubmitterName, DateTime? SubmittedAt, string? ReviewerName, DateTime? ReviewedAt, string? ReviewNote);
 
 /// <summary>Total hours are null while the hours of an assigned section are not known.</summary>
 internal sealed record PlanTotals(int Sections, int Unassigned, int Lecturers, int Students, decimal? Hours, int Warnings);

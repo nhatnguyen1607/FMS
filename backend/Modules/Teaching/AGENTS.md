@@ -7,7 +7,7 @@ Teaching plans: which lecturer teaches which class (FR-3.2, UC-01). The Secretar
 ## Data
 
 - Owns: `teaching_plans` (one per department and semester), `course_sections`, `section_sessions` and `teaching_assignments`.
-- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters`, `majors` and `courses`.
+- Reads: `users`, `assignments`, `audit_logs` (who submitted), `faculties`, `departments`, `semesters`, `majors` and `courses`.
 
 ## Permissions
 

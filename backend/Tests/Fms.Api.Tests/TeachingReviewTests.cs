@@ -42,6 +42,7 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var section = await school.SubmitOneSectionAsync();
         await AssertLockedAsync(school, section);
+        Assert.Contains("DepartmentHead", (await school.ReadPlanAsync(school.Dean)).GetProperty("plan").GetProperty("submitterName").GetString());
 
         Assert.Equal(HttpStatusCode.BadRequest, (await school.MoveAsync(school.Dean, "reject", " ")).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "reject", "Cân lại số giờ.")).Status);

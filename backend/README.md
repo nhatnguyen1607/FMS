@@ -63,6 +63,23 @@ Giảng viên luôn xem và sửa được hồ sơ của mình (trừ học hà
 
 `GET /` nhận `search`, `facultyId`, `departmentId`, `academicRank` (`GS`, `PGS`), `degree` (`TSKH`, `TS`, `THS`, `CN`), `page` và `pageSize` (tối đa 100, mặc định 20). `academicRank` và `degree` nhận thêm `none` để tìm người chưa có thông tin.
 
+## API phân công giảng dạy
+
+Địa chỉ gốc là `/api/v1`. Quyền của từng vai trò nằm trong `backend/Modules/Teaching/AGENTS.md` và `backend/Modules/Catalog/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /semesters` | Các học kỳ |
+| `GET /courses`, `GET /courses/options` | Tìm học phần; Bộ môn và chuyên ngành để chọn |
+| `POST /courses`, `PUT`, `DELETE /courses/{id}` | Thêm, sửa, xóa học phần |
+| `GET /teaching-plans`, `GET /teaching-plans/{id}` | Danh sách và chi tiết bản phân công |
+| `POST /teaching-plans/open` | Mở kỳ phân công cho mọi Bộ môn trong Khoa |
+| `POST /teaching-plans/{id}/sections`, `PUT`, `DELETE /course-sections/{id}` | Thêm, sửa, xóa lớp cùng lịch học |
+| `GET /course-sections/{id}/candidates` | Giảng viên có thể chọn, kèm trùng lịch |
+| `PUT /course-sections/{id}/assignments` | Gán, đổi, bỏ giảng viên; lưu giải trình |
+| `POST /teaching-plans/{id}/submit`, `approve`, `reject`, `reopen` | Gửi, duyệt, từ chối, mở lại |
+| `GET /my-teaching` | Lịch dạy của người đang đăng nhập |
+
 ## Tài khoản mẫu
 
 Bảy tài khoản dùng để thử trên máy lập trình, không có mật khẩu. Chúng chỉ được tạo trong `Development`, khi bật `Auth:EnableSampleAccounts` và PostgreSQL nằm trên máy (`localhost`, `127.0.0.1` hoặc `::1`). Profile `Fms.Api` đã bật cờ này.
