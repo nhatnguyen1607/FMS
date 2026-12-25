@@ -46,15 +46,15 @@ export function SyllabusForm({ course, programs, source, edited, action, onDone,
     </label>}
     {dropped.length > 0 && <p className="workspace-notice tone-warning">Các PLO sau đã đổi hoặc không còn áp dụng nên được bỏ khỏi ma trận: {dropped.join('; ')}. Hãy chọn lại.</p>}
     {offered.length === 0 && <p className="workspace-notice tone-warning">Chưa có PLO nào áp dụng cho học phần này, nên chưa lập được ma trận. Bạn vẫn có thể nhập CLO.</p>}
+    {offered.length > 0 && <div>{offered.map(program => <details className="program-outcomes" key={program.id}>
+      <summary>Nội dung PLO của {program.name}</summary>
+      <OutcomeList outcomes={program.outcomes} />
+    </details>)}</div>}
     {draft.rows.map(row => <OutcomeFields key={row.key} row={row} programs={offered} onChange={changeRow}
       onRemove={() => change({ rows: draft.rows.filter(other => other.key !== row.key) })} />)}
     <div className="workspace-inline">
       <button className="workspace-button" type="button" disabled={draft.rows.length >= mostOutcomes} onClick={() => change({ rows: [...draft.rows, newRow(draft.rows)] })}>Thêm CLO</button>
     </div>
-    {offered.map(program => <details className="program-outcomes" key={program.id}>
-      <summary>Nội dung PLO của {program.name}</summary>
-      <OutcomeList outcomes={program.outcomes} />
-    </details>)}
     {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>{action.busy ? 'Đang lưu…' : 'Lưu bản nháp'}</button>

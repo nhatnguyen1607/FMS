@@ -6,7 +6,7 @@ import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatTime } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { useAction } from '../../shared/use-action';
-import { describeStep } from './curriculum-api';
+import { describeStep, syllabusStatuses } from './curriculum-api';
 import type { CourseDetail, CourseProgram, SyllabusVersion } from './curriculum-api';
 import { OutcomeList, SyllabusStatusBadge } from './CurriculumParts';
 import { OutcomeMatrix } from './OutcomeMatrix';
@@ -84,7 +84,7 @@ function CourseHead({ course }: { course: CourseDetail['course'] }) {
 function VersionPicker({ versions, shown, onChoose }: { versions: readonly SyllabusVersion[]; shown: SyllabusVersion; onChoose: (id: string) => void }) {
   return <div className="version-picker" role="group" aria-label="Chọn phiên bản">
     {versions.map(version => <button type="button" className="workspace-button" key={version.id} aria-pressed={version.id === shown.id} onClick={() => onChoose(version.id)}>
-      Phiên bản {version.versionNo}
+      Phiên bản {version.versionNo} · {syllabusStatuses[version.status].label}
     </button>)}
   </div>;
 }
@@ -126,7 +126,7 @@ function LinkedPrograms({ version, programs }: { version: SyllabusVersion; progr
   return <section className="workspace-panel" aria-label="Nội dung PLO">
     <div className="workspace-panel-header"><h2>Nội dung PLO</h2></div>
     {shown.map(program => <details className="program-outcomes" key={program.id} open={shown.length === 1}>
-      <summary>{program.name} <span className="workspace-muted">{program.code}</span></summary>
+      <summary>{program.name} <span className="workspace-muted program-code">{program.code}</span></summary>
       <OutcomeList outcomes={program.outcomes} />
     </details>)}
   </section>;

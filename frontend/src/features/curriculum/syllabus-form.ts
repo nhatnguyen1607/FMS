@@ -41,7 +41,9 @@ export function toggleLink(row: OutcomeRow, id: string): OutcomeRow {
 /** What is wrong, or an empty text. A version that is corrected keeps its file when no other one is chosen. */
 export function findDraftProblem({ changeNote, rows }: SyllabusDraft, file: File | null, versionNo: number, hasFile: boolean): string {
   if (versionNo > 1 && !changeNote.trim()) return 'Hãy ghi nội dung thay đổi so với phiên bản trước.';
-  if (rows.some(row => !row.code.trim() || !row.content.trim())) return 'Mỗi CLO cần có mã và nội dung. Hãy xóa dòng không dùng.';
+  if (rows.some(row => !row.code.trim())) return 'Mỗi CLO cần có mã. Hãy xóa dòng không dùng.';
+  const empty = rows.filter(row => !row.content.trim()).map(row => row.code.trim());
+  if (empty.length > 0) return `${empty.join(', ')} chưa có nội dung. Hãy nhập nội dung hoặc xóa dòng không dùng.`;
   if (new Set(rows.map(row => row.code.trim().toLowerCase())).size < rows.length) return 'Mỗi mã CLO chỉ được dùng một lần.';
   return file || !hasFile ? findPdfProblem(file) : '';
 }

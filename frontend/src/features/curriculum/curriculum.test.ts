@@ -76,7 +76,8 @@ describe('the draft', () => {
     expect(findDraftProblem(good, null, 1, false)).toContain('PDF');
     expect(findDraftProblem(good, null, 1, true)).toBe('');
     expect(findDraftProblem({ ...good, changeNote: ' ' }, pdf, 2, false)).toContain('nội dung thay đổi');
-    expect(findDraftProblem({ ...good, rows: [{ ...good.rows[0], content: ' ' }] }, pdf, 1, false)).toContain('mã và nội dung');
+    expect(findDraftProblem({ ...good, rows: [{ ...good.rows[0], content: ' ' }] }, pdf, 1, false)).toContain('CLO1 chưa có nội dung');
+    expect(findDraftProblem({ ...good, rows: [{ ...good.rows[0], code: ' ' }] }, pdf, 1, false)).toContain('cần có mã');
     expect(findDraftProblem({ ...good, rows: good.rows.map(row => ({ ...row, code: 'clo1' })) }, pdf, 1, false)).toContain('một lần');
   });
 

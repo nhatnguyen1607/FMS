@@ -44,7 +44,7 @@ export function SyllabusesScreen({ active, query, onQueryChange, onOpen }: {
 
   return <>
     <SourceErrors sources={[courses, options, faculties]} />
-    {courses.data && <StatusStrip label="Số học phần theo trạng thái đề cương" stations={stations.map(status => group(status, courses.data!.counts))}
+    {courses.data && <StatusStrip label="Số học phần theo trạng thái của bản đề cương mới nhất" stations={stations.map(status => group(status, courses.data!.counts))}
       alerts={[{ ...group('RETURNED', courses.data.counts), icon: 'alert', tone: 'danger' }]} />}
     <FilterBar label="Bộ lọc đề cương" total={courses.data?.total} noun={noun} active={hasActiveFilters(query)}
       onClear={() => { setSearchText(''); onQueryChange(emptySyllabusesQuery); }}>
@@ -71,15 +71,15 @@ function SyllabusesTable({ courses, showFaculty, onOpen }: { courses: readonly C
   return <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng đề cương học phần">
     <table className="workspace-table workspace-stack-table">
       <thead><tr>
-        <th scope="col">Học phần</th><th scope="col">Bộ môn</th>{showFaculty && <th scope="col">Khoa</th>}<th scope="col">Bản đang áp dụng</th><th scope="col">Trạng thái</th>
+        <th scope="col">Học phần</th><th scope="col">Bộ môn</th>{showFaculty && <th scope="col">Khoa</th>}<th scope="col">Đang áp dụng</th><th scope="col">Bản mới nhất</th>
       </tr></thead>
       <tbody>{courses.map(course => <tr key={course.id}>
         <th scope="row"><RecordLink view={{ area: 'syllabuses', id: course.id }} onOpen={onOpen}>{course.name}</RecordLink><span className="record-code">{course.code}</span></th>
         <td data-label="Bộ môn">{course.departmentName}</td>
         {showFaculty && <td data-label="Khoa">{course.facultyName}</td>}
-        <td data-label="Bản đang áp dụng">{course.approvedVersion === null || course.approvedAt === null ? <span className="workspace-muted">Chưa có</span>
+        <td data-label="Đang áp dụng">{course.approvedVersion === null || course.approvedAt === null ? <span className="workspace-muted">Chưa có</span>
           : <div>Phiên bản {course.approvedVersion}<span className="record-code">Duyệt {formatTime(course.approvedAt)}</span></div>}</td>
-        <td data-label="Trạng thái"><div className="badge-list">
+        <td data-label="Bản mới nhất"><div className="badge-list">
           <SyllabusStatusBadge status={course.status} />
           {course.isOutdated && <StatusBadge tone="warning">PLO đã đổi</StatusBadge>}
         </div></td>
