@@ -6,15 +6,18 @@ import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveView, sc
 const ownId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const otherId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e02';
 
+const activeAs = (role: Role) => ({ role, portfolio: role === 'ViceDean' ? 'training' as const : null });
+
 function labels(role: Role, ...otherRoles: Role[]) {
   const assignments = [role, ...otherRoles].map(held => ({ role: held }));
-  return menuFor({ id: ownId, activeAssignment: { role }, assignments }).map(group => [group.label, ...group.items.map(item => item.label)]);
+  return menuFor({ id: ownId, activeAssignment: activeAs(role), assignments }).map(group => [group.label, ...group.items.map(item => item.label)]);
 }
 
 describe('menuFor', () => {
   test('Admin IT sees every group', () => {
     expect(labels('Admin')).toEqual([
       ['Danh mục', 'Khoa', 'Bộ môn'],
+      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần'],
       ['Nhân sự', roleLabels.Lecturer],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông tin tài khoản'],
@@ -24,23 +27,24 @@ describe('menuFor', () => {
   test('a Dean does not see the faculty catalogue', () => {
     expect(labels('Dean')).toEqual([
       ['Danh mục', 'Bộ môn'],
+      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông tin tài khoản'],
     ]);
   });
 
-  test.each<Role>(['ViceDean', 'DepartmentHead'])('%s sees the lecturers and the own profile', role => {
-    expect(labels(role)).toEqual([['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  test.each<Role>(['ViceDean', 'DepartmentHead'])('%s sees the teaching, the lecturers and the own profile', role => {
+    expect(labels(role)).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'], ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
-  test('a Lecturer sees only the own profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  test('a Lecturer sees only the own timetable, profile and account', () => {
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Lịch dạy của tôi'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
-    expect(labels('Secretary', 'Lecturer')[0]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
+    expect(labels('Secretary', 'Lecturer')[1]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
 
@@ -62,7 +66,7 @@ describe('resolveAdminTab', () => {
 });
 
 describe('views and addresses', () => {
-  test.each(['/profile', '/lecturers', `/lecturers/${ownId}`, '/administration'])('%s opens the same address again', address => {
+  test.each(['/profile', '/lecturers', `/lecturers/${ownId}`, '/administration', '/courses', '/my-teaching', '/teaching-plans', `/teaching-plans/${ownId}`])('%s opens the same address again', address => {
     expect(addressOf(readView(address, null))).toBe(address);
   });
 
@@ -71,17 +75,25 @@ describe('views and addresses', () => {
   });
 
   test.each<[Role, string]>([['Admin', '/administration'], ['Dean', '/administration'], ['Secretary', '/profile'], ['Lecturer', '/profile']])(
-    '%s lands on %s', (role, address) => expect(addressOf(resolveView(role, landing))).toBe(address),
+    '%s lands on %s', (role, address) => expect(addressOf(resolveView(activeAs(role), landing))).toBe(address),
   );
 
   test('the list opens for a role that may see it and sends the others to their landing screen', () => {
     const list = readView('/lecturers', null);
-    expect(resolveView('Secretary', list)).toEqual({ area: 'lecturers', lecturerId: null });
-    expect(resolveView('Lecturer', list)).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Secretary'), list)).toEqual({ area: 'lecturers', lecturerId: null });
+    expect(resolveView(activeAs('Lecturer'), list)).toEqual({ area: 'account' });
   });
 
   test('a profile address stays open for every role, the server decides', () => {
-    expect(resolveView('Lecturer', readView(`/lecturers/${ownId}`, null))).toEqual({ area: 'lecturers', lecturerId: ownId });
+    expect(resolveView(activeAs('Lecturer'), readView(`/lecturers/${ownId}`, null))).toEqual({ area: 'lecturers', lecturerId: ownId });
+  });
+
+  test('teaching screens follow the role and the portfolio', () => {
+    const plans = readView('/teaching-plans', null);
+    expect(resolveView(activeAs('ViceDean'), plans)).toEqual({ area: 'plans', planId: null });
+    expect(resolveView({ role: 'ViceDean', portfolio: 'research' }, plans)).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Lecturer'), readView(`/teaching-plans/${otherId}`, null))).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Secretary'), readView('/my-teaching', null))).toEqual({ area: 'account' });
   });
 
   test('marks the own profile and the list in the menu', () => {

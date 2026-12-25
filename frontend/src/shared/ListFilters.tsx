@@ -22,11 +22,13 @@ export function FilterBar({ label, total, noun, active, onClear, children }: {
   </div>;
 }
 
-export function SearchFilter({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
+export function SearchFilter({ label, value, placeholder = 'Tên, email hoặc mã cán bộ', onChange }: {
+  label: string; value: string; placeholder?: string; onChange: (text: string) => void;
+}) {
   return <label>{label}
     <span className="workspace-search">
       <Icon name="search" size={17} />
-      <input type="search" value={value} maxLength={searchMaxLength} onChange={event => onChange(event.target.value)} placeholder="Tên, email hoặc mã cán bộ" />
+      <input type="search" value={value} maxLength={searchMaxLength} onChange={event => onChange(event.target.value)} placeholder={placeholder} />
     </span>
   </label>;
 }
