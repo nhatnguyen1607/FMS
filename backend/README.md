@@ -75,9 +75,34 @@ Giảng viên luôn xem và sửa được phần này trong hồ sơ của mìn
 | `POST /teaching-plans/{id}/submit`, `approve`, `reject`, `reopen` | Gửi, duyệt, từ chối, mở lại |
 | `GET /my-teaching` | Lịch dạy của người đang đăng nhập |
 
+## API khóa luận tốt nghiệp
+
+Địa chỉ gốc là `/api/v1`. Quyền của từng vai trò nằm trong `backend/Modules/Theses/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /theses`, `GET /theses/{id}` | Tìm, lọc khóa luận kèm số lượng theo mốc; chi tiết một khóa luận |
+| `GET /theses/options`, `students`, `lecturers` | Bộ môn và hạn đã đặt; sinh viên và giảng viên có thể chọn |
+| `POST /theses`, `PUT /theses/{id}` | Đăng ký, sửa đề tài |
+| `PUT /theses/deadlines` | Đặt hạn bốn mốc cho Khoa trong một học kỳ |
+| `PUT /theses/{id}/reviewer` | Chọn giảng viên phản biện |
+| `POST /theses/{id}/outline-approval` | Duyệt đề cương |
+| `PUT`, `GET /theses/{id}/draft` | Nộp, tải bản thảo PDF |
+| `PUT /theses/{id}/plagiarism`, `PUT /theses/{id}/scores` | Nhập tỷ lệ trùng lặp, nhập điểm |
+| `POST /theses/{id}/fail` | Ghi nhận không đạt kèm lý do |
+| `GET`, `POST /thesis-councils`, `GET`, `PUT /thesis-councils/{id}` | Xem, lập, sửa hội đồng |
+| `GET /thesis-councils/candidates` | Khóa luận có thể xếp vào hội đồng |
+| `POST /thesis-councils/{id}/submit`, `approve`, `reject`, `reopen` | Gửi, duyệt, từ chối, mở lại |
+
+Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
+
+### Nơi lưu tệp tải lên
+
+Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
+
 ## Dữ liệu của các phòng
 
-Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm và học vị do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
+Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm, học vị và sinh viên do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
 
 1. Các phòng xuất tệp theo mẫu dưới đây.
 2. Admin IT đặt các tệp vào một thư mục trên máy chủ, ngoài thư mục mã nguồn. Chỉ tài khoản chạy backend và Admin IT được đọc thư mục này vì tệp có dữ liệu cá nhân.
@@ -95,6 +120,7 @@ Tệp CSV lưu dạng UTF-8 (trong Excel chọn **CSV UTF-8**), phân cách bằ
 | `semesters.csv` | `code`, `starts_on`, `ends_on` | Mã như `20261` là học kỳ 1 năm học 2026–2027; ngày dạng `2026-08-17` |
 | `courses.csv` | `code`, `department_code`, `name`, `credits` | Số tín chỉ từ 1 đến 99 |
 | `lecturers.csv` | `staff_code`, `email`, `full_name`, `department_code`, `academic_rank`, `degree` | Email là tài khoản Google của trường; học hàm `GS`, `PGS` hoặc để trống; học vị `TSKH`, `TS`, `THS`, `CN` hoặc để trống |
+| `students.csv` | `code`, `faculty_code`, `full_name`, `email` | Email có thể để trống |
 | `sections.csv` | `semester_code`, `class_code`, `course_code`, `student_count`, `language`, `class_type` | Ngôn ngữ `VI`, `EN`; loại lớp `STANDARD`, `CLC` |
 | `sessions.csv` | `semester_code`, `class_code`, `weekday`, `first_period`, `last_period`, `room` | Ngày `T2` đến `T7`, `CN`; mỗi buổi học một dòng |
 
@@ -106,7 +132,7 @@ FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là k
 
 ### Khi nạp lại
 
-- Dòng mới được thêm, dòng đã đổi được cập nhật theo mã. Khoa, Bộ môn, học phần, học kỳ và người không còn trong tệp vẫn được giữ.
+- Dòng mới được thêm, dòng đã đổi được cập nhật theo mã. Khoa, Bộ môn, học phần, học kỳ, sinh viên và người không còn trong tệp vẫn được giữ.
 - Người mới chưa có vai trò. Admin IT cấp vai trò Giảng viên thì người đó mới xuất hiện trong danh sách giảng viên và khi phân công. Vai trò, trạng thái khóa, hướng nghiên cứu, văn bằng và chứng chỉ không bị đổi.
 - Bộ môn của giảng viên trong tệp thay thế Bộ môn đã chọn khi cấp quyền.
 - Bản phân công còn sửa được (bản nháp, bị từ chối) nhận dữ liệu mới và giữ giảng viên đã gán. Lớp bị bỏ mà còn giảng viên thì ở lại với cảnh báo cho đến khi Trưởng Bộ môn bỏ gán. Lịch mới làm trùng giờ thì báo trùng lịch. Cả hai trường hợp phải xử lý xong mới gửi được.
@@ -144,9 +170,9 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Files, Theses, Research và ba bảng cuối của Lecturers mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Research và ba bảng cuối của Lecturers mới có bảng.
 
-Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

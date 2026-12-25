@@ -15,6 +15,7 @@ public static class LecturersModule
         services.AddSingleton<ProfileStore>();
         services.AddSingleton<TitleReceiver>();
         services.AddSingleton<ITeachingStandards, TeachingStandards>();
+        services.AddSingleton<IFacultyLimits, FacultyLimits>();
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>

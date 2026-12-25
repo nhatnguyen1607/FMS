@@ -2,28 +2,45 @@
 
 ## Purpose
 
-Graduation theses, their four milestones and the defence councils (FR-3.3, UC-02). Only the tables exist so far. There is no API or screen yet.
+Graduation theses, their four milestones and the defence councils (FR-3.3, UC-02).
 
 ## Data
 
 - Owns: `theses`, `thesis_milestones`, `thesis_councils` and `thesis_council_members`.
-- Reads: `users`, `departments`, `semesters`, `students` and `files`.
+- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters`, `students` and `files`.
 
 ## Permissions
 
-Not defined yet. They come with the approved brief of the module.
+`ThesisScope` decides who sees what, `ThesisRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404.
+
+| Role | Sees | May |
+| --- | --- | --- |
+| Admin | Whole school | Nothing |
+| Secretary | Own faculty | Register, edit the topic, set the dates, enter the plagiarism rate, record a fail |
+| DepartmentHead | Own department, and where they take part | Register, edit the topic, choose the reviewer, make and submit councils |
+| Dean | Own faculty | Approve, reject and reopen councils |
+| ViceDean for training | Own faculty | Nothing |
+| ViceDean for research | No | No |
+| Lecturer | Theses they supervise, review or sit in the council of | See the next line |
+
+Whoever supervises a thesis approves the outline and submits the draft, also a Dean or DepartmentHead. The secretary of the council, and nobody else, enters the scores.
 
 ## Interfaces
 
 - Offers: none.
-- Uses: none.
+- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` from `Fms.Files`, `IFacultyLimits` from `Fms.Lecturers`.
 
 ## Business rules
 
-- Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`, so a retake needs the earlier attempt to be recorded as failed. Old attempts stay as they are.
-- The database does not check that a retake is in a later semester. The change that registers a thesis must.
+- Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`. A retake is only possible in a later semester. Old attempts stay as they are.
+- The milestones are completed in order: outline, draft, plagiarism check, defence. All theses of a faculty in a semester share the dates. New dates change open milestones only.
+- A rate above 20% (BR-TH-01) keeps the third milestone open until another draft passes. A new draft clears the rate.
 - The reviewer is not the supervisor (document 02, section 2.4).
-- A thesis and its council are in the same semester. A council has at most one chair and one secretary.
+- A council takes theses of its own department and semester that passed the plagiarism check, each in one council. It needs a secretary, a thesis and a reviewer for each thesis before it is submitted. It cannot be reopened once there are scores.
+- Scores wait for an approved council. Every change of a score writes the old and the new value to the history.
+- The final score and `PASSED` need approved weights and a pass mark. Until then the final score is empty.
+- The supervision limit comes from `SUPERVISED_THESES` of `IFacultyLimits`. Without an approved value there is no limit, and the form says so.
+- Every change goes through `ThesisChanges`: lock (council first, then theses by id), rule, version, save, history and notifications in one transaction. An outdated `version` gives 409.
 
 ## Checks
 
