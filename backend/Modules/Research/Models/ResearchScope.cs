@@ -8,6 +8,7 @@ namespace Fms.Research.Models;
 /// </summary>
 internal sealed record ResearchScope(Guid UserId, string Role, Guid? FacultyId, Guid? DepartmentId, bool SeesOthers, bool CanApprove)
 {
+    internal bool CanExport => Role == "Dean";
     internal bool CanDeclare => Role is "Dean" or "ViceDean" or "DepartmentHead" or "Lecturer";
     internal bool CanVerify => Role == "Secretary";
 

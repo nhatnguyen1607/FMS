@@ -12,6 +12,7 @@ public static class LecturersModule
     public static void AddLecturers(this IServiceCollection services)
     {
         services.AddSingleton<LecturerDirectory>();
+        services.AddSingleton<IRecordNames, LecturersRecordNames>();
         services.AddSingleton<ProfileStore>();
         services.AddSingleton<TitleReceiver>();
         services.AddSingleton<ITeachingStandards, TeachingStandards>();

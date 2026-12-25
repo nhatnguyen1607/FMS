@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Messages to one person about one record. Other modules can send them. There is no API or screen to read them yet.
+Messages to one person about one record. Other modules can send them. The API lists messages and counts unread messages.
 
 ## Data
 
@@ -11,12 +11,12 @@ Messages to one person about one record. Other modules can send them. There is n
 
 ## Permissions
 
-Not defined yet. They come with the approved brief of the module.
+Any signed-in person can read and mark their own messages as read. Writes require the app header. Marking a message twice keeps its first read time and writes no history.
 
 ## Interfaces
 
 - Offers: `INotificationSender`, declared in `Fms.Shared`. It writes inside the transaction of the caller, so a message is only kept when the change is.
-- Uses: none.
+- Uses: `ICurrentUser` and the shared record-name lookup.
 
 ## Business rules
 

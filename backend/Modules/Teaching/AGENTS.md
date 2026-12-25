@@ -46,6 +46,10 @@ Missing hours are only sent to the lecturer, the head of their department and th
 - `k_size`, `k_lang` and `converted_hours` stay empty until the faculty approves the coefficients `HOURS_PER_CREDIT`, `K_SIZE`, `K_LANG_VI` and `K_LANG_EN` in `faculty_rules`. The formula in `ConvertedHours` still needs to be confirmed (BR-TEACH-02 is not in the documents). A class with empty hours makes the total and the 150% check unknown, never 0. New coefficients update every plan of the year, also approved ones.
 - Nothing changes in a plan of a closed year.
 
+## History and exports
+
+Deans and Secretaries can export sections of plans in their faculty. Teaching implements `IRecordNames` for plans and class sections.
+
 ## Checks
 
 - `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` set

@@ -38,6 +38,10 @@ Versions of the detailed syllabus of a course, its outcomes (CLO) and the matrix
 - Outcomes that can be linked are the current ones of the newest programme of every major that has the course. A link to any other outcome is outdated: an approved version keeps it and shows a notice, any other version cannot be submitted or approved until it is corrected.
 - Every change goes through `SyllabusChanges`: lock, scope, version, rule, save, history and notifications in one transaction. An outdated `version` gives 409.
 
+## History and exports
+
+Secretaries can export the syllabus list for their faculty. Syllabuses implements `IRecordNames` for versions, which open by course id.
+
 ## Checks
 
 - `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` set

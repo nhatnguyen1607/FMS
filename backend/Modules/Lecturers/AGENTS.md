@@ -55,6 +55,10 @@ Quotas are only for the person and the Dean (NFR-SEC-01).
 - A year can be closed when semesters 1 and 2 were received, it is over, at least one coefficient is approved, no number is missing and no work is open. It cannot be opened again.
 - Lock order: `IClosedYears.IsClosedAsync` takes a shared lock for the year. Call it before locking rows that an `IRuleFollower` writes. Saving and approving numbers and closing take the exclusive lock.
 
+## History and exports
+
+Deans and Secretaries can export the lecturer list for their faculty. Only Deans can export faculty yearly hours. Lecturers implements `IRecordNames` for profiles, qualifications, faculty rules and yearly workloads.
+
 ## Checks
 
 - `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` set

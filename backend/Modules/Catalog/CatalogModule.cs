@@ -11,6 +11,7 @@ public static class CatalogModule
     public static void AddCatalog(this IServiceCollection services)
     {
         services.AddSingleton<SemesterStore>();
+        services.AddSingleton<IRecordNames, CatalogRecordNames>();
         services.AddSingleton<CourseStore>();
         services.AddSingleton<ProgramStore>();
         services.AddSingleton<CatalogReceiver>();

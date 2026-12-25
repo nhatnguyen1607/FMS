@@ -8,4 +8,6 @@ Every received change writes its history through `IAuditLog` from `Fms.Shared` i
 
 Modules can read both tables through SQL joins. The Accounts sample setup calls `FacultiesModule.EnsureSampleDepartmentAsync` to create the sample department.
 
+Faculties implements `IRecordNames` for faculties and departments.
+
 Run `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` for the PostgreSQL checks.

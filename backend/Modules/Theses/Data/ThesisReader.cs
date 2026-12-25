@@ -49,10 +49,10 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
 
     private const string SummaryColumns = $"""
         t.id,t.status,st.student_code,st.full_name,t.title_vi,sem.id,sem.code,d.id,d.name,f.id,f.name,supervisor.id,supervisor.full_name,
-        progress.completed+1,progress.next_due,{IsLate},t.plagiarism_rate
+        progress.completed+1,progress.next_due,{IsLate},t.plagiarism_rate,t.final_score
         """;
 
-    private const int SummaryWidth = 17;
+    private const int SummaryWidth = 18;
 
     internal async Task<ThesisPage> FindAsync(ThesisFilter filter, ThesisScope scope, CancellationToken ct)
     {
@@ -97,7 +97,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var command = new NpgsqlCommand($"""
             SELECT {SummaryColumns},t.title_en,t.updated_at,reviewer.id,reviewer.full_name,
-                t.supervisor_score,t.reviewer_score,t.council_score,t.final_score,
+                t.supervisor_score,t.reviewer_score,t.council_score,
                 t.id,t.status,progress.completed,t.department_id,t.supervisor_id,t.reviewer_id,t.council_id,
                 (SELECT c.status FROM thesis_councils c WHERE c.id=t.council_id),
                 (SELECT lecturer_id FROM thesis_council_members WHERE council_id=t.council_id AND role='{CouncilRole.Secretary}'),
@@ -113,9 +113,10 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
             TitleEn = reader.GetString(more),
             Version = reader.GetFieldValue<DateTimeOffset>(more + 1),
             Reviewer = reader.IsDBNull(more + 2) ? null : new Person(reader.GetGuid(more + 2), reader.GetString(more + 3)),
-            Scores = ThesisChanges.ReadScores(reader, more + 4),
-            Facts = ThesisChanges.ReadFacts(reader, more + 8),
-            StudentId = reader.GetGuid(more + 19),
+            Scores = new Scores(Sql.ReadValue<decimal>(reader, more + 4), Sql.ReadValue<decimal>(reader, more + 5),
+                Sql.ReadValue<decimal>(reader, more + 6), Sql.ReadValue<decimal>(reader, 17)),
+            Facts = ThesisChanges.ReadFacts(reader, more + 7),
+            StudentId = reader.GetGuid(more + 18),
         }, ct);
         if (found.SingleOrDefault() is not { } thesis) return null;
 
@@ -188,7 +189,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
         return new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetGuid(5),
             reader.GetString(6), reader.GetGuid(7), reader.GetString(8), reader.GetGuid(9), reader.GetString(10),
             new(reader.GetGuid(11), reader.GetString(12)), reader.GetInt32(13), Sql.ReadValue<DateOnly>(reader, 14), reader.GetBoolean(15),
-            rate, rate > ThesisRules.HighestPlagiarismRate);
+            rate, rate > ThesisRules.HighestPlagiarismRate, Sql.ReadValue<decimal>(reader, 17));
     }
 
     private static async Task<List<Milestone>> ReadMilestonesAsync(NpgsqlConnection connection, ThesisFacts thesis, CancellationToken ct)

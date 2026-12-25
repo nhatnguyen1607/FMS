@@ -17,6 +17,8 @@ internal sealed record RuleScope(Guid? FacultyId, bool CanEdit, bool CanApprove)
 /// <summary>Quotas are only for the person and the Dean (NFR-SEC-01). A department head sees missing hours and nothing else.</summary>
 internal sealed record WorkloadScope(Guid FacultyId, Guid? DepartmentId, bool SeesNumbers)
 {
+    internal bool CanExport => SeesNumbers;
+
     /// <summary>Returns null when the active role may not look at other people.</summary>
     internal static WorkloadScope? For(Assignment active) => active switch
     {

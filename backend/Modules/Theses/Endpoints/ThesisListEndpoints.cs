@@ -21,6 +21,9 @@ internal static class ThesisListEndpoints
                 ? Results.Ok(await theses.FindAsync(filter, scope, ct))
                 : Error(400, "Bộ lọc hoặc số trang không hợp lệ.")));
 
+        api.MapGet("/export", ([AsParameters] ThesisQuery query, HttpContext http, ThesisReader theses, CancellationToken ct) =>
+            ReadAsync(http, scope => scope.CanExport, scope => ThesisExport.ReadAsync(query, http, theses, scope, ct)));
+
         api.MapGet("/{id:guid}", (Guid id, HttpContext http, ThesisReader theses, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await theses.FindOneAsync(id, scope, ct) is { } thesis
                 ? Results.Ok(thesis)

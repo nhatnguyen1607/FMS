@@ -1,0 +1,55 @@
+using System.Text.Json;
+using Fms.Accounts.Models;
+using Fms.Shared.Infrastructure;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace Fms.Accounts.Data;
+
+internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names)
+{
+    private const string Matching = """
+        FROM audit_logs l LEFT JOIN users u ON u.id=l.user_id
+        WHERE (@search IS NULL OR u.full_name ILIKE @search OR u.email ILIKE @search OR u.staff_code ILIKE @search)
+          AND (@type IS NULL OR l.record_type=@type)
+          AND (@source IS NULL OR (@source='person' AND l.user_id IS NOT NULL) OR (@source='system' AND l.user_id IS NULL))
+          AND (@from IS NULL OR l.created_at >= (@from::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+          AND (@to IS NULL OR l.created_at < ((@to + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+        """;
+
+    internal async Task<AuditPage> FindAsync(AuditFilter filter, CancellationToken ct)
+    {
+        await using var command = source.CreateCommand($"""
+            SELECT count(*) {Matching};
+            SELECT l.id,l.created_at,u.id,u.full_name,u.email,l.action,l.record_type,l.record_id,host(l.ip_address),
+                CASE WHEN l.record_type <> 'lecturer_workloads' THEN l.old_value END,
+                CASE WHEN l.record_type <> 'lecturer_workloads' THEN l.new_value END
+            {Matching}
+            ORDER BY l.created_at DESC,l.id DESC LIMIT @size OFFSET @offset
+            """);
+        Sql.AddSearch(command, filter.Search);
+        Sql.AddText(command, "type", filter.RecordType);
+        Sql.AddText(command, "source", filter.Source);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.Date, (object?)filter.From ?? DBNull.Value);
+        command.Parameters.AddWithValue("to", NpgsqlDbType.Date, (object?)filter.To ?? DBNull.Value);
+        command.Parameters.AddWithValue("size", filter.PageSize);
+        command.Parameters.AddWithValue("offset", ((long)filter.Page - 1) * filter.PageSize);
+
+        var rows = new List<AuditItem>();
+        long total;
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            await reader.ReadAsync(ct);
+            total = reader.GetInt64(0);
+            await reader.NextResultAsync(ct);
+            while (await reader.ReadAsync(ct)) rows.Add(ReadItem(reader));
+        }
+
+        return new(await names.ResolveAsync(rows, ct), total, filter.Page, filter.PageSize);
+    }
+
+    private static AuditItem ReadItem(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetDateTime(1),
+        reader.IsDBNull(2) ? null : new(reader.GetGuid(2), reader.GetString(3), Sql.ReadText(reader, 4)),
+        reader.GetString(5), reader.GetString(6), reader.GetGuid(7), Sql.ReadText(reader, 8),
+        Sql.ReadValue<JsonElement>(reader, 9), Sql.ReadValue<JsonElement>(reader, 10));
+}

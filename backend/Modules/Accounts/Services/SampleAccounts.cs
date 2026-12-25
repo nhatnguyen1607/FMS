@@ -1,6 +1,6 @@
 using Fms.Accounts.Data;
-using Fms.Accounts.Models;
 using Fms.Faculties;
+using Fms.Shared.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
@@ -18,8 +18,8 @@ internal static class SampleAccounts
     private sealed record Sample(string Code, string Role, string? Faculty = null, string? Portfolio = null)
     {
         internal string Name => Faculty is null
-            ? $"{RoleNames.DisplayName(Role)} (mẫu)"
-            : $"{RoleNames.DisplayName(Role)} {Code.Split('.')[1].ToUpperInvariant()} (mẫu)";
+            ? $"{RoleLabels.DisplayName(Role)} (mẫu)"
+            : $"{RoleLabels.DisplayName(Role)} {Code.Split('.')[1].ToUpperInvariant()} (mẫu)";
     }
 
     private static readonly Sample[] Samples =

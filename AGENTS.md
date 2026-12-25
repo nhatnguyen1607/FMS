@@ -38,7 +38,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 
 ## Names
 
-- Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`. Admin IT works for the whole school and there is no other administrator role. Take them from `frontend/src/shared/roles.ts` or `backend/Modules/Accounts/Models/RoleNames.cs`, never write them again.
+- Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`. Admin IT works for the whole school and there is no other administrator role. Take them from `frontend/src/shared/roles.ts` or `backend/Fms.Shared/Http/RoleLabels.cs`, never write them again.
 - Sample account codes: `<role>.<faculty>`, for example `truongkhoa.khmt`; `adminit` has no faculty. One role per account. The full list is in `backend/README.md`.
 
 ## Security

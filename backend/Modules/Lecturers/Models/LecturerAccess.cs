@@ -3,7 +3,7 @@ using Fms.Shared.Interfaces;
 namespace Fms.Lecturers.Models;
 
 /// <summary>The part of the school a viewer may see. A null faculty means the whole school.</summary>
-internal sealed record LecturerScope(Guid? FacultyId, Guid? DepartmentId)
+internal sealed record LecturerScope(Guid? FacultyId, Guid? DepartmentId, bool CanExport = false)
 {
     internal static readonly LecturerScope WholeSchool = new(null, null);
 
@@ -11,7 +11,7 @@ internal sealed record LecturerScope(Guid? FacultyId, Guid? DepartmentId)
     internal static LecturerScope? For(Assignment active) => active.Role switch
     {
         "Admin" => WholeSchool,
-        "Dean" or "ViceDean" or "Secretary" when active.FacultyId is not null => new(active.FacultyId, null),
+        "Dean" or "ViceDean" or "Secretary" when active.FacultyId is not null => new(active.FacultyId, null, active.Role is "Dean" or "Secretary"),
         "DepartmentHead" when active is { FacultyId: not null, DepartmentId: not null } => new(active.FacultyId, active.DepartmentId),
         _ => null,
     };
