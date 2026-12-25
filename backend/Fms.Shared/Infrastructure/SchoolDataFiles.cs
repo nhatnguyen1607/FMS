@@ -19,6 +19,7 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
     private const int MostStudents = 1000;
     // A typing check, not a rule of the school.
     private const int LastPossiblePeriod = 20;
+    private const int LastPossibleSemester = 20;
 
     private static readonly Dictionary<string, string[]> Columns = new()
     {
@@ -31,6 +32,10 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         ["sections.csv"] = ["semester_code", "class_code", "course_code", "student_count", "language", "class_type"],
         ["sessions.csv"] = ["semester_code", "class_code", "weekday", "first_period", "last_period", "room"],
         ["quotas.csv"] = ["staff_code", "academic_year", "teaching_quota", "research_quota", "reduction_hours"],
+        ["majors.csv"] = ["code", "faculty_code", "name"],
+        ["programs.csv"] = ["code", "major_code", "name", "first_cohort"],
+        ["program_courses.csv"] = ["program_code", "course_code", "knowledge_block", "planned_semester"],
+        ["program_outcomes.csv"] = ["program_code", "code", "content"],
     };
 
     private static readonly string[] Weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -62,7 +67,11 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
             [.. tables["lecturers.csv"].Select(row => ReadLecturer(row, reader))],
             [.. tables["students.csv"].Select(row => ReadStudent(row, reader))],
             ReadSections(tables["sections.csv"], tables["sessions.csv"], reader),
-            [.. tables["quotas.csv"].Select(row => ReadQuota(row, reader))]);
+            [.. tables["quotas.csv"].Select(row => ReadQuota(row, reader))],
+            [.. tables["majors.csv"].Select(row => ReadMajor(row, reader))],
+            [.. tables["programs.csv"].Select(row => ReadProgram(row, reader))],
+            [.. tables["program_courses.csv"].Select(row => ReadProgramCourse(row, reader))],
+            [.. tables["program_outcomes.csv"].Select(row => ReadProgramOutcome(row, reader))]);
         CheckRepeats(data, problems);
         SchoolDataException.ThrowIfAny(problems);
         return data;
@@ -102,6 +111,20 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         read.Require(quota.ReductionHours <= quota.TeachingQuota, row, "reduction_hours không được lớn hơn teaching_quota");
         return quota;
     }
+
+    private static SchoolMajor ReadMajor(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "code", 1, 20), read.Text(row, "faculty_code", 1, 20), read.Text(row, "name", 2, 150));
+
+    private static SchoolProgram ReadProgram(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "code", 1, 30), read.Text(row, "major_code", 1, 20), read.Text(row, "name", 2, 200),
+            read.Number(row, "first_cohort", 2000, 2100));
+
+    private static SchoolProgramCourse ReadProgramCourse(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "program_code", 1, 30), read.Text(row, "course_code", 1, 20), read.Text(row, "knowledge_block", 1, 200),
+            row["planned_semester"].Length == 0 ? null : read.Number(row, "planned_semester", 1, LastPossibleSemester));
+
+    private static SchoolProgramOutcome ReadProgramOutcome(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "program_code", 1, 30), read.Text(row, "code", 1, 20), read.Text(row, "content", 1, 1000));
 
     private static List<SchoolSection> ReadSections(List<CsvRow> sections, List<CsvRow> sessions, RowReader read)
     {
@@ -148,6 +171,10 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         Check("email", data.Students, row => row.Email ?? "", row => row.Origin);
         Check("class_code", data.Sections, row => $"{row.SemesterCode}/{row.ClassCode}", row => row.Origin);
         Check("staff_code", data.Quotas, row => $"{row.AcademicYear}/{row.StaffCode}", row => row.Origin);
+        Check("code", data.Majors, row => row.Code, row => row.Origin);
+        Check("code", data.Programs, row => row.Code, row => row.Origin);
+        Check("course_code", data.ProgramCourses, row => $"{row.ProgramCode}/{row.CourseCode}", row => row.Origin);
+        Check("code", data.ProgramOutcomes, row => $"{row.ProgramCode}/{row.Code}", row => row.Origin);
 
         void Check<T>(string column, IEnumerable<T> rows, Func<T, string> key, Func<T, string> origin) =>
             problems.AddRange(rows.GroupBy(key).Where(group => group.Key.Length > 0).SelectMany(group => group.Skip(1))

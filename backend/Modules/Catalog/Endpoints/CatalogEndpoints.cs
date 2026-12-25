@@ -36,5 +36,26 @@ internal static class CatalogEndpoints
         });
     }
 
+    /// <summary>Whoever sees the courses sees the programmes of the faculty, also a department head, because they span departments.</summary>
+    internal static void MapPrograms(this IEndpointRouteBuilder routes)
+    {
+        var api = routes.MapGroup("/api/v1/programs").RequireAuthorization();
+
+        api.MapGet("", async (HttpContext http, ProgramStore programs, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return GetScope(http) is { } scope ? Results.Ok(await programs.ListAsync(scope, ct)) : Forbidden();
+        });
+
+        api.MapGet("/{id:guid}", async (Guid id, HttpContext http, ProgramStore programs, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (GetScope(http) is not { } scope) return Forbidden();
+            return await programs.FindOneAsync(id, scope, ct) is { } program
+                ? Results.Ok(program)
+                : Error(404, "Không tìm thấy chương trình trong phạm vi của bạn.");
+        });
+    }
+
     private static CourseScope? GetScope(HttpContext http) => CourseScope.For(http.Features.Get<ICurrentUser>()!.Active);
 }

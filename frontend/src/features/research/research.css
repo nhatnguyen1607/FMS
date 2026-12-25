@@ -14,13 +14,6 @@
 
 .output-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-base); margin-bottom: var(--workspace-gap); }
 .output-panels .workspace-panel-header { border-bottom: 1px solid var(--color-line); }
-.review-steps { display: grid; margin: 0; padding: 16px 20px; list-style: none; }
-.review-steps li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
-.review-steps li:last-child { padding-bottom: 0; }
-.review-steps li:not(:last-child)::before { content: ''; position: absolute; top: 24px; bottom: 0; left: 11px; width: 2px; background: var(--color-border); }
-.review-steps li.is-done:not(:last-child)::before { background: var(--color-success); }
-.review-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--color-border); border-radius: 50%; background: var(--color-surface); }
-.is-done > .review-mark { color: var(--color-surface); border-color: var(--color-success); background: var(--color-success); }
 .hours-facts { margin: 0; padding: 8px 20px 0; }
 .hours-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .hours-facts dt { color: var(--color-text-muted); font-weight: 500; }

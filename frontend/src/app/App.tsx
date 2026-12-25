@@ -4,6 +4,7 @@ import { changeScope, getAuthOptions, getSession, logout, signInSample, ssoUrl }
 import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
+import { CurriculumPage } from '../features/curriculum/CurriculumPage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { ResearchPage } from '../features/research/ResearchPage';
 import { TeachingPage } from '../features/teaching/TeachingPage';
@@ -42,6 +43,8 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'my-teaching') return 'Lịch dạy của tôi';
   if (view.area === 'theses') return view.id === null ? 'Khóa luận tốt nghiệp' : 'Chi tiết khóa luận';
   if (view.area === 'councils') return 'Hội đồng bảo vệ';
+  if (view.area === 'programs') return 'Chương trình đào tạo';
+  if (view.area === 'syllabuses') return 'Đề cương học phần';
   if (view.area === 'my-research') return 'Nghiên cứu của tôi';
   if (view.area === 'outputs') return view.id === null ? 'Kê khai nghiên cứu' : 'Chi tiết công trình';
   if (view.area === 'faculty-rules') return 'Hệ số và định mức';
@@ -199,6 +202,7 @@ export function App() {
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }

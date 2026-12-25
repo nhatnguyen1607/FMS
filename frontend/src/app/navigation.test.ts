@@ -19,7 +19,7 @@ describe('menuFor', () => {
   test('Admin IT sees every group', () => {
     expect(labels('Admin')).toEqual([
       ['Danh mục', 'Khoa', 'Bộ môn'],
-      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần'],
+      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
       ['Nghiên cứu', 'Kê khai nghiên cứu'],
       ['Định mức giờ', 'Hệ số và định mức'],
@@ -32,7 +32,7 @@ describe('menuFor', () => {
   test('a Dean does not see the faculty catalogue', () => {
     expect(labels('Dean')).toEqual([
       ['Danh mục', 'Bộ môn'],
-      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'],
+      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
       ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi'],
       ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
@@ -43,15 +43,15 @@ describe('menuFor', () => {
   });
 
   test.each<Role>(['ViceDean', 'DepartmentHead'])('%s sees the teaching, the theses, the research, the hours, the lecturers and the own profile', role => {
-    expect(labels(role)).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi'], ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'], ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+    expect(labels(role)).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi'], ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'], ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
-  test('a Lecturer sees only the own timetable, theses, research, hours, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, profile and account', () => {
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
     expect(labels('Secretary', 'Lecturer')[4]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
@@ -76,7 +76,8 @@ describe('resolveAdminTab', () => {
 describe('views and addresses', () => {
   test.each(['/profile', '/lecturers', `/lecturers/${ownId}`, '/administration', '/courses', '/my-teaching', '/teaching-plans', `/teaching-plans/${ownId}`,
     '/theses', `/theses/${ownId}`, '/thesis-councils', `/thesis-councils/${ownId}`,
-    '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/faculty-rules', '/workloads', '/my-workload'])('%s opens the same address again', address => {
+    '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/faculty-rules', '/workloads', '/my-workload',
+    '/programs', `/programs/${ownId}`, '/syllabuses', `/syllabuses/${ownId}`])('%s opens the same address again', address => {
     expect(addressOf(readView(address, null))).toBe(address);
   });
 
@@ -130,6 +131,15 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('ViceDean'), list)).toEqual({ area: 'account' });
     expect(resolveView(activeAs('Secretary'), readView('/my-workload', null))).toEqual({ area: 'account' });
     expect(resolveView(activeAs('Secretary'), readView('/faculty-rules', null))).toEqual({ area: 'faculty-rules' });
+  });
+
+  test('programmes stay closed for a Lecturer, syllabuses only for the Vice Dean for research', () => {
+    const program = readView(`/programs/${ownId}`, null);
+    const syllabus = readView(`/syllabuses/${ownId}`, null);
+    expect(resolveView(activeAs('DepartmentHead'), program)).toEqual({ area: 'programs', id: ownId });
+    expect(resolveView(activeAs('Lecturer'), program)).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Lecturer'), syllabus)).toEqual({ area: 'syllabuses', id: ownId });
+    expect(resolveView({ role: 'ViceDean', portfolio: 'research' }, syllabus)).toEqual({ area: 'account' });
   });
 
   test('marks the own profile and the list in the menu', () => {

@@ -4,15 +4,17 @@ using NpgsqlTypes;
 namespace Fms.Catalog.Data;
 
 /// <summary>Saves the semesters, courses and students that the school sent. Rows that are no longer sent stay, because plans and theses point at them.</summary>
-internal sealed class CatalogReceiver(IAuditLog audit)
+internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curriculum)
 {
     internal async Task ReceiveAsync(SchoolDelivery delivery, CancellationToken ct)
     {
         foreach (var semester in delivery.Data.Semesters) await SaveSemesterAsync(delivery, semester, ct);
+        await curriculum.ReceiveMajorsAsync(delivery, ct);
         var problems = new List<string>();
         foreach (var course in delivery.Data.Courses) await SaveCourseAsync(delivery, course, problems, ct);
         foreach (var student in delivery.Data.Students) await SaveStudentAsync(delivery, student, problems, ct);
         SchoolDataException.ThrowIfAny(problems);
+        await curriculum.ReceiveProgramsAsync(delivery, ct);
     }
 
     private async Task SaveSemesterAsync(SchoolDelivery delivery, SchoolSemester semester, CancellationToken ct)

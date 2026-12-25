@@ -1,0 +1,54 @@
+.record-code { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: .875rem; font-weight: 400; overflow-wrap: anywhere; }
+.curriculum .workspace-panel + .workspace-panel { margin-top: var(--workspace-gap); }
+.curriculum .workspace-panel.record-head { margin-bottom: var(--workspace-gap); }
+.curriculum .record-head + .workspace-panel { margin-top: 0; }
+.block-row th { color: var(--color-primary-dark); background: var(--color-page); font-weight: 600; }
+
+.outcome-list { display: grid; margin: 0; padding: 4px 20px 12px; }
+.outcome-list > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.outcome-list > div + div { border-top: 1px solid var(--color-line); }
+.outcome-list dt { font-weight: 600; }
+.outcome-list dd { margin: 0; overflow-wrap: anywhere; }
+.outcome-old { margin-left: 8px; color: var(--color-warning-text); font-size: .875rem; font-weight: 500; }
+.program-outcomes summary { padding: 12px 20px; cursor: pointer; font-weight: 600; }
+.program-code { white-space: nowrap; }
+.program-outcomes + .program-outcomes { border-top: 1px solid var(--color-line); }
+.workspace-form .program-outcomes summary, .workspace-form .outcome-list { padding-inline: 0; }
+
+.version-picker { display: flex; flex-wrap: wrap; gap: var(--space-tight); margin-bottom: var(--space-base); }
+.version-picker .workspace-button[aria-pressed="true"] { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-info-surface); }
+.version-panel { display: grid; gap: var(--space-base); padding: 20px; }
+.record-facts .wide-fact { grid-column: span 2; }
+.review-steps .is-returned > .review-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
+
+.matrix-table td, .matrix-table thead :is(.group-start, tr:last-child th:not([rowspan])) { text-align: center; }
+.matrix-table .group-start { border-left: 1px solid var(--color-border); }
+.matrix-table tbody th { min-width: 260px; font-weight: 400; }
+.matrix-table tbody th p { margin-top: 2px; overflow-wrap: anywhere; }
+/* Keeps the hidden words of a cell inside the part that scrolls. */
+.matrix-table td { position: relative; color: var(--color-primary); }
+.matrix-table td svg { vertical-align: middle; }
+.matrix-table .outcome-old { display: block; margin: 0; color: inherit; }
+.matrix-narrow { display: none; margin: 0; padding: 0; list-style: none; }
+.matrix-narrow li { display: grid; gap: 4px; padding: 14px var(--space-base); overflow-wrap: anywhere; }
+.matrix-narrow li + li { border-top: 1px solid var(--color-line); }
+
+.outcome-fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px 16px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.outcome-fields legend { padding: 0 6px; font-weight: 600; }
+.outcome-text { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.outcome-text textarea { min-height: 62px; resize: vertical; line-height: 1.5; field-sizing: content; }
+.outcome-text .workspace-button { margin-top: 27px; }
+.outcome-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.outcome-links > span { flex-basis: 100%; color: var(--color-text-muted); font-size: .875rem; font-weight: 500; }
+.workspace-form .outcome-links label { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-text); cursor: pointer; }
+.workspace-form .outcome-links label:has(:checked) { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-info-surface); }
+.workspace-form .outcome-links input { width: 16px; min-height: 16px; height: 16px; padding: 0; accent-color: var(--color-primary); }
+
+@media (max-width: 760px) {
+  .matrix-wide { display: none; }
+  .matrix-narrow { display: block; }
+  .outcome-text { grid-template-columns: minmax(0, 1fr) auto; }
+  .outcome-text label:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .workspace-form .outcome-links label { min-height: 44px; }
+  .version-panel { padding: var(--space-base); }
+}

@@ -9,6 +9,7 @@ using Fms.Files;
 using Fms.Lecturers;
 using Fms.Notifications;
 using Fms.Research;
+using Fms.Syllabuses;
 using Fms.Teaching;
 using Fms.Theses;
 using Fms.Testing;
@@ -29,6 +30,7 @@ public sealed class ModuleBoundaries
     private const string Teaching = "Modules/Teaching/Fms.Teaching.csproj";
     private const string Theses = "Modules/Theses/Fms.Theses.csproj";
     private const string Research = "Modules/Research/Fms.Research.csproj";
+    private const string Syllabuses = "Modules/Syllabuses/Fms.Syllabuses.csproj";
     private const string Api = "Fms.Api/Fms.Api.csproj";
 
     private static readonly (Type EntryPoint, string Project, string[] Tables)[] Modules =
@@ -37,13 +39,15 @@ public sealed class ModuleBoundaries
         (typeof(AccountsModule), Accounts, ["users", "assignments", "audit_logs"]),
         (typeof(LecturersModule), Lecturers, ["lecturer_profiles", "lecturer_qualifications", "lecturer_majors",
             "faculty_rules", "lecturer_workloads"]),
-        (typeof(CatalogModule), Catalog, ["semesters", "majors", "courses", "students"]),
+        (typeof(CatalogModule), Catalog, ["semesters", "majors", "courses", "students", "programs", "program_courses",
+            "program_outcomes"]),
         (typeof(FilesModule), Files, ["files"]),
         (typeof(NotificationsModule), Notifications, ["notifications"]),
         (typeof(TeachingModule), Teaching, ["teaching_plans", "course_sections", "section_sessions", "teaching_assignments",
             "received_sections"]),
         (typeof(ThesesModule), Theses, ["theses", "thesis_milestones", "thesis_councils", "thesis_council_members"]),
         (typeof(ResearchModule), Research, ["research_outputs", "research_authors"]),
+        (typeof(SyllabusesModule), Syllabuses, ["syllabuses", "course_outcomes", "outcome_links"]),
     ];
 
     private static string BackendDirectory()
@@ -64,9 +68,10 @@ public sealed class ModuleBoundaries
     [InlineData(Teaching, Shared, Lecturers)]
     [InlineData(Theses, Shared, Files, Lecturers)]
     [InlineData(Research, Shared, Files, Lecturers)]
-    [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research)]
+    [InlineData(Syllabuses, Shared, Files, Teaching)]
+    [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses)]
     [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers,
-        Catalog, Files, Notifications, Teaching, Theses, Research, Api)]
+        Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses, Api)]
     public void Project_references_follow_the_dependency_table(string project, params string[] expected)
     {
         var backend = BackendDirectory();
@@ -150,6 +155,7 @@ public sealed class ModuleBoundaries
             "public.assignments → public.users",
             "public.assignments → public.users",
             "public.audit_logs → public.users",
+            "public.course_outcomes → public.syllabuses",
             "public.course_sections → public.courses",
             "public.course_sections → public.teaching_plans",
             "public.courses → public.departments",
@@ -167,6 +173,12 @@ public sealed class ModuleBoundaries
             "public.lecturer_workloads → public.users",
             "public.majors → public.faculties",
             "public.notifications → public.users",
+            "public.outcome_links → public.course_outcomes",
+            "public.outcome_links → public.program_outcomes",
+            "public.program_courses → public.courses",
+            "public.program_courses → public.programs",
+            "public.program_outcomes → public.programs",
+            "public.programs → public.majors",
             "public.received_sections → public.courses",
             "public.received_sections → public.semesters",
             "public.research_authors → public.research_outputs",
@@ -177,6 +189,10 @@ public sealed class ModuleBoundaries
             "public.research_outputs → public.users",
             "public.section_sessions → public.course_sections",
             "public.students → public.faculties",
+            "public.syllabuses → public.courses",
+            "public.syllabuses → public.files",
+            "public.syllabuses → public.users",
+            "public.syllabuses → public.users",
             "public.teaching_assignments → public.course_sections",
             "public.teaching_assignments → public.users",
             "public.teaching_plans → public.departments",

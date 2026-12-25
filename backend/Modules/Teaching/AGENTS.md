@@ -26,7 +26,7 @@ Missing hours are only sent to the lecturer, the head of their department and th
 
 ## Interfaces
 
-- Offers: none.
+- Offers: `ITaughtCourses`, the courses a lecturer teaches in approved plans of any semester.
 - Implements: `IWorkloadSource` and `IRuleFollower` from Lecturers, in `TeachingWorkload`.
 - Uses: `ITeachingStandards` and `IClosedYears` from Lecturers; `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`.
 
