@@ -67,6 +67,7 @@
   .workspace-toolbar { padding: var(--space-base) var(--space-base) 12px; }
   .workspace-filters { gap: 10px; }
   .workspace-filters select { padding-inline: 8px 4px; }
+  .workspace-filters > .workspace-semester-filter { grid-column: 1 / -1; }
   .workspace-form { padding: var(--space-base); }
 }
 
