@@ -1,3 +1,4 @@
+using Fms.Shared.Http;
 using Fms.Theses.Data;
 using Fms.Theses.Models;
 using Microsoft.AspNetCore.Builder;
@@ -23,7 +24,7 @@ internal static class ThesisListEndpoints
         api.MapGet("/{id:guid}", (Guid id, HttpContext http, ThesisReader theses, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await theses.FindOneAsync(id, scope, ct) is { } thesis
                 ? Results.Ok(thesis)
-                : Answer(Refusal.MissingThesis)));
+                : Answer(Missing.Thesis)));
 
         api.MapGet("/options", (HttpContext http, ThesisReader theses, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => Results.Ok(await theses.ReadOptionsAsync(scope, ct))));

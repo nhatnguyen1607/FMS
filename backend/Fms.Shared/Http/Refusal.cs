@@ -1,0 +1,11 @@
+namespace Fms.Shared.Http;
+
+/// <summary>Why a change was not made, with the HTTP status that fits.</summary>
+public sealed record Refusal(int Status, string Message)
+{
+    public static readonly Refusal NotAllowed = new(403, "Bạn không có quyền thực hiện thao tác này.");
+    public static readonly Refusal Outdated = new(409, "Dữ liệu vừa được người khác thay đổi. Hãy tải lại trang rồi thử lại.");
+}
+
+/// <summary>The version of the record that the person had on screen. Null when the request did not send one.</summary>
+public sealed record VersionCheck(DateTimeOffset? Read);

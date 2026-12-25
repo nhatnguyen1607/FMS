@@ -22,12 +22,6 @@ internal static class ThesisRequests
         return GetScope(http) is { } scope && isAllowed(scope) ? await change(scope) : Forbidden();
     }
 
-    internal static IResult Answer(Refusal? refusal) =>
-        refusal is null ? Results.NoContent() : Error(refusal.Status, refusal.Message);
-
-    internal static IResult AnswerNew((Guid? Id, Refusal? Refusal) result) =>
-        result.Refusal is null ? Results.Ok(new { result.Id }) : Answer(result.Refusal);
-
     private static ThesisScope? GetScope(HttpContext http)
     {
         var user = http.Features.Get<ICurrentUser>()!;

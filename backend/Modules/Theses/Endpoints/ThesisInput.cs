@@ -5,22 +5,6 @@ using Fms.Theses.Models;
 
 namespace Fms.Theses.Endpoints;
 
-internal sealed record ReasonInput(string? Reason, DateTimeOffset? Version)
-{
-    private const int ShortestReason = 2;
-    private const int LongestReason = 500;
-
-    internal static readonly string Problem = $"Lý do cần từ {ShortestReason} đến {LongestReason} ký tự.";
-
-    internal bool TryRead([NotNullWhen(true)] out string? reason)
-    {
-        reason = InputText.Trim(Reason);
-        return InputText.HasLength(reason, ShortestReason, LongestReason);
-    }
-}
-
-internal sealed record VersionInput(DateTimeOffset? Version);
-
 internal static class DeadlineInput
 {
     internal const string Problem = "Hãy nhập đủ hạn của bốn mốc, mốc sau không sớm hơn mốc trước.";

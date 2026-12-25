@@ -1,4 +1,6 @@
 using Fms.Lecturers.Interfaces;
+using Fms.Shared.Http;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Theses.Models;
 using Npgsql;
@@ -94,7 +96,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             """);
         find.Parameters.AddWithValue("semester", semesterId);
         find.Parameters.AddWithValue("faculty", scope.FacultyId!.Value);
-        var theses = await ThesesSql.ReadAllAsync(find, reader => reader.GetGuid(0), ct);
+        var theses = await Sql.ReadAllAsync(find, reader => reader.GetGuid(0), ct);
         if (theses.Count == 0) return (0, new(409, "Học kỳ này chưa có khóa luận nào đang làm trong Khoa."));
 
         foreach (var id in theses) await SaveDeadlinesAsync(change, id, dates);
@@ -120,7 +122,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
     {
         await using var command = change.CreateCommand("SELECT due_on FROM thesis_milestones WHERE thesis_id=@id ORDER BY step");
         command.Parameters.AddWithValue("id", thesisId);
-        return await ThesesSql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly>(0), change.Ct);
+        return await Sql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly>(0), change.Ct);
     }
 
     /// <summary>The dates of the newest open thesis, because the first milestones of older ones may keep earlier dates.</summary>
@@ -130,7 +132,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             $"SELECT dates FROM ({ThesisReader.SemesterDeadlines}) known WHERE semester_id=@semester");
         command.Parameters.AddWithValue("faculty", facultyId);
         command.Parameters.AddWithValue("semester", semesterId);
-        return (await ThesesSql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly[]>(0), change.Ct)).SingleOrDefault();
+        return (await Sql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly[]>(0), change.Ct)).SingleOrDefault();
     }
 
     private sealed record RegistrationPlace(Guid FacultyId, DateOnly StartsOn, short AcademicYear);
@@ -143,9 +145,9 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             """);
         command.Parameters.AddWithValue("department", content.DepartmentId);
         command.Parameters.AddWithValue("semester", content.SemesterId);
-        ThesesSql.AddId(command, "faculty", scope.FacultyId);
-        ThesesSql.AddId(command, "own", scope.DepartmentId);
-        return (await ThesesSql.ReadAllAsync(command, reader => new RegistrationPlace(reader.GetGuid(0), reader.GetFieldValue<DateOnly>(1),
+        Sql.AddId(command, "faculty", scope.FacultyId);
+        Sql.AddId(command, "own", scope.DepartmentId);
+        return (await Sql.ReadAllAsync(command, reader => new RegistrationPlace(reader.GetGuid(0), reader.GetFieldValue<DateOnly>(1),
             reader.GetInt16(2)), change.Ct)).SingleOrDefault();
     }
 
@@ -164,7 +166,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             SELECT t.status,s.starts_on FROM theses t JOIN semesters s ON s.id=t.semester_id WHERE t.student_id=@student
             """);
         command.Parameters.AddWithValue("student", studentId);
-        var attempts = await ThesesSql.ReadAllAsync(command, reader => (Status: reader.GetString(0), StartsOn: reader.GetFieldValue<DateOnly>(1)), change.Ct);
+        var attempts = await Sql.ReadAllAsync(command, reader => (Status: reader.GetString(0), StartsOn: reader.GetFieldValue<DateOnly>(1)), change.Ct);
         if (attempts.Any(attempt => attempt.Status == ThesisStatus.InProgress)) return new(409, "Sinh viên đang có một khóa luận chưa kết thúc.");
         if (attempts.Any(attempt => attempt.Status == ThesisStatus.Passed)) return new(409, "Sinh viên đã đạt khóa luận.");
         return attempts.Any(attempt => attempt.StartsOn >= startsOn)

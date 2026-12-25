@@ -1,6 +1,6 @@
+using Fms.Shared.Infrastructure;
 using Fms.Theses.Models;
 using Npgsql;
-using NpgsqlTypes;
 
 namespace Fms.Theses.Data;
 
@@ -33,31 +33,8 @@ internal static class ThesesSql
 
     internal static void AddScope(NpgsqlCommand command, ThesisScope scope)
     {
-        AddId(command, "scope_faculty", scope.FacultyId);
-        AddId(command, "scope_department", scope.DepartmentId);
-        AddId(command, "scope_person", scope.PersonId);
-    }
-
-    internal static void AddId(NpgsqlCommand command, string name, Guid? id) =>
-        command.Parameters.AddWithValue(name, NpgsqlDbType.Uuid, (object?)id ?? DBNull.Value);
-
-    internal static void AddText(NpgsqlCommand command, string name, string? text) =>
-        command.Parameters.AddWithValue(name, NpgsqlDbType.Text, (object?)text ?? DBNull.Value);
-
-    /// <summary>Finds the text as it was typed, so % and _ have no special meaning.</summary>
-    internal static void AddSearch(NpgsqlCommand command, string? search) => AddText(command, "search",
-        search is null ? null : $"%{search.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%");
-
-    internal static T? ReadValue<T>(NpgsqlDataReader reader, int index) where T : struct =>
-        reader.IsDBNull(index) ? null : reader.GetFieldValue<T>(index);
-
-    internal static string? ReadText(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetString(index);
-
-    internal static async Task<List<T>> ReadAllAsync<T>(NpgsqlCommand command, Func<NpgsqlDataReader, T> read, CancellationToken ct)
-    {
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        var rows = new List<T>();
-        while (await reader.ReadAsync(ct)) rows.Add(read(reader));
-        return rows;
+        Sql.AddId(command, "scope_faculty", scope.FacultyId);
+        Sql.AddId(command, "scope_department", scope.DepartmentId);
+        Sql.AddId(command, "scope_person", scope.PersonId);
     }
 }

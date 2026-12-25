@@ -1,3 +1,4 @@
+using Fms.Shared.Http;
 using Fms.Theses.Data;
 using Fms.Theses.Models;
 using Microsoft.AspNetCore.Builder;
@@ -22,7 +23,7 @@ internal static class CouncilEndpoints
         api.MapGet("/{id:guid}", (Guid id, HttpContext http, CouncilReader councils, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await councils.FindOneAsync(id, scope, ct) is { } council
                 ? Results.Ok(council)
-                : Answer(Refusal.MissingCouncil)));
+                : Answer(Missing.Council)));
 
         api.MapGet("/candidates", (Guid semesterId, Guid? councilId, HttpContext http, CouncilReader councils, CancellationToken ct) =>
             ReadAsync(http, scope => scope.IsHead, async scope =>

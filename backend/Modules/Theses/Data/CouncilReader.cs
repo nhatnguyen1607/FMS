@@ -1,3 +1,4 @@
+using Fms.Shared.Infrastructure;
 using Fms.Theses.Models;
 using Npgsql;
 
@@ -42,10 +43,10 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
             SELECT {SummaryColumns} {MatchingCouncils} ORDER BY sem.code DESC,d.name,c.name,c.id LIMIT @size OFFSET @skip
             """);
         ThesesSql.AddScope(command, scope);
-        ThesesSql.AddId(command, "semester", filter.SemesterId);
-        ThesesSql.AddId(command, "faculty", filter.FacultyId);
-        ThesesSql.AddId(command, "department", filter.DepartmentId);
-        ThesesSql.AddText(command, "status", filter.Status);
+        Sql.AddId(command, "semester", filter.SemesterId);
+        Sql.AddId(command, "faculty", filter.FacultyId);
+        Sql.AddId(command, "department", filter.DepartmentId);
+        Sql.AddText(command, "status", filter.Status);
         command.Parameters.AddWithValue("size", filter.PageSize);
         command.Parameters.AddWithValue("skip", (filter.Page - 1L) * filter.PageSize);
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -65,19 +66,19 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
             $"SELECT {SummaryColumns},c.updated_at,reviewer.full_name,c.reviewed_at,c.review_note {Councils} AND c.id=@id", connection);
         command.Parameters.AddWithValue("id", id);
         ThesesSql.AddScope(command, scope);
-        var found = await ThesesSql.ReadAllAsync(command, reader => new
+        var found = await Sql.ReadAllAsync(command, reader => new
         {
             Summary = ReadSummary(reader),
             Version = reader.GetFieldValue<DateTimeOffset>(12),
-            Reviewer = ThesesSql.ReadText(reader, 13),
-            ReviewedAt = ThesesSql.ReadValue<DateTimeOffset>(reader, 14),
-            Note = ThesesSql.ReadText(reader, 15),
+            Reviewer = Sql.ReadText(reader, 13),
+            ReviewedAt = Sql.ReadValue<DateTimeOffset>(reader, 14),
+            Note = Sql.ReadText(reader, 15),
         }, ct);
         if (found.SingleOrDefault() is not { } council) return null;
 
         await using var inCouncil = new NpgsqlCommand($"{ThesisColumns} WHERE t.council_id=@id ORDER BY st.student_code", connection);
         inCouncil.Parameters.AddWithValue("id", id);
-        var theses = await ThesesSql.ReadAllAsync(inCouncil, ReadThesis, ct);
+        var theses = await Sql.ReadAllAsync(inCouncil, ReadThesis, ct);
         return new(council.Summary, council.Version, council.Reviewer, council.ReviewedAt, council.Note,
             await ReadMembersAsync(connection, id, ct), theses, CouncilActions.For(scope, council.Summary, theses));
     }
@@ -87,9 +88,9 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
     {
         await using var command = database.CreateCommand($"{ThesisColumns} WHERE {CanJoin} ORDER BY st.student_code");
         command.Parameters.AddWithValue("semester", semesterId);
-        ThesesSql.AddId(command, "department", scope.DepartmentId);
-        ThesesSql.AddId(command, "council", councilId);
-        return await ThesesSql.ReadAllAsync(command, ReadThesis, ct);
+        Sql.AddId(command, "department", scope.DepartmentId);
+        Sql.AddId(command, "council", councilId);
+        return await Sql.ReadAllAsync(command, ReadThesis, ct);
     }
 
     internal static async Task<List<CouncilMember>> ReadMembersAsync(NpgsqlConnection connection, Guid councilId, CancellationToken ct)
@@ -99,13 +100,13 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
             ORDER BY array_position(ARRAY['{CouncilRole.Chair}','{CouncilRole.Secretary}','{CouncilRole.Member}'],m.role),u.full_name,u.id
             """, connection);
         command.Parameters.AddWithValue("id", councilId);
-        return await ThesesSql.ReadAllAsync(command, reader => new CouncilMember(reader.GetGuid(0), reader.GetString(1), reader.GetString(2)), ct);
+        return await Sql.ReadAllAsync(command, reader => new CouncilMember(reader.GetGuid(0), reader.GetString(1), reader.GetString(2)), ct);
     }
 
     private static CouncilSummary ReadSummary(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
         reader.GetGuid(3), reader.GetString(4), reader.GetGuid(5), reader.GetString(6), reader.GetString(7),
-        ThesesSql.ReadValue<DateTimeOffset>(reader, 8), ThesesSql.ReadText(reader, 9), reader.GetInt32(10), reader.GetInt32(11));
+        Sql.ReadValue<DateTimeOffset>(reader, 8), Sql.ReadText(reader, 9), reader.GetInt32(10), reader.GetInt32(11));
 
     private static CouncilThesis ReadThesis(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
-        reader.GetString(3), reader.GetString(4), reader.GetString(5), ThesesSql.ReadText(reader, 6), reader.GetBoolean(7));
+        reader.GetString(3), reader.GetString(4), reader.GetString(5), Sql.ReadText(reader, 6), reader.GetBoolean(7));
 }
