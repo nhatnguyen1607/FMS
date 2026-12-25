@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Fms.Shared.Interfaces;
+using Fms.Teaching.Data;
+using Fms.Teaching.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -53,9 +57,14 @@ internal sealed class TeachingScenario
         OtherHead = database.SignIn(await AddPersonAsync("DepartmentHead", department: OtherDepartment));
         Dean = database.SignIn(await AddPersonAsync("Dean"));
         Secretary = database.SignIn(await AddPersonAsync("Secretary"));
+        // A term opens only with received sections. The office then takes this one back, so every test starts with empty plans.
+        var first = Section();
+        await SendAsync(first);
         Assert.Equal((HttpStatusCode.OK, null), await WriteAsync(Secretary, HttpMethod.Post, $"{PlansPath}/open", new { semesterId = Semester }));
         Plan = await FindPlanAsync(Department);
         OtherPlan = await FindPlanAsync(OtherDepartment);
+        await WithdrawAsync(first.ClassCode);
+        await UpdatePlansAsync();
     }
 
     internal Task<Guid> AddPersonAsync(string role, Guid? department = null, string? portfolio = null, Guid? membership = null) =>
@@ -87,22 +96,58 @@ internal sealed class TeachingScenario
         INSERT INTO lecturer_workloads (user_id, academic_year, teaching_quota, reduction_hours) VALUES (@a, 2026, {hours}, 0) RETURNING id
         """, lecturer);
 
-    internal object Section(string? code = null, int weekday = 1, int first = 1, int last = 3, string room = "A101", Guid? course = null) => new
-    {
-        courseId = course ?? Course,
-        classCode = code ?? $"{tag}-{++count}",
-        studentCount = 50,
-        language = "VI",
-        classType = "STANDARD",
-        sessions = new[] { new { weekday, firstPeriod = first, lastPeriod = last, room } },
-    };
+    internal SectionContent Section(string? code = null, short weekday = 1, short first = 1, short last = 3, string room = "A101",
+        Guid? course = null) => new(course ?? Course, code ?? $"{tag}-{++count}", 50, "VI", "STANDARD", [new(weekday, first, last, room)]);
 
-    internal async Task<Guid> AddSectionAsync(object section, Guid? plan = null)
+    /// <summary>The training office sends a section, or sends it again with other values.</summary>
+    internal async Task SendAsync(SectionContent section)
     {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{PlansPath}/{plan ?? Plan}/sections", section);
-        using var response = await Secretary.SendAsync(request, Cancel);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("id").GetGuid();
+        await using var command = database.Source.CreateCommand("""
+            INSERT INTO received_sections (semester_id,course_id,class_code,student_count,language,class_type,sessions)
+            VALUES (@semester,@course,@code,@students,@language,@type,@sessions)
+            ON CONFLICT (semester_id,class_code) DO UPDATE SET course_id=EXCLUDED.course_id, student_count=EXCLUDED.student_count,
+                language=EXCLUDED.language, class_type=EXCLUDED.class_type, sessions=EXCLUDED.sessions
+            """);
+        command.Parameters.AddWithValue("semester", Semester);
+        command.Parameters.AddWithValue("course", section.CourseId);
+        command.Parameters.AddWithValue("code", section.ClassCode);
+        command.Parameters.AddWithValue("students", section.StudentCount);
+        command.Parameters.AddWithValue("language", section.Language);
+        command.Parameters.AddWithValue("type", section.ClassType);
+        command.Parameters.AddWithValue("sessions", NpgsqlDbType.Jsonb, JsonSerializer.Serialize(section.Sessions, JsonSerializerOptions.Web));
+        await command.ExecuteNonQueryAsync(Cancel);
+    }
+
+    /// <summary>The training office sends its data again without this section.</summary>
+    internal async Task WithdrawAsync(string classCode)
+    {
+        await using var command = database.Source.CreateCommand("DELETE FROM received_sections WHERE class_code=@code");
+        command.Parameters.AddWithValue("code", classCode);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(Cancel));
+    }
+
+    /// <summary>Does what FMS does after it received new sections, for the plans of this faculty only.</summary>
+    internal async Task UpdatePlansAsync()
+    {
+        foreach (var id in new[] { Plan, OtherPlan })
+        {
+            await using var connection = await database.Source.OpenConnectionAsync(Cancel);
+            await using var transaction = await connection.BeginTransactionAsync(Cancel);
+            var plan = await PlanLock.ByPlanAsync(connection, transaction, id, PlanScope.WholeSchool, Cancel);
+            if (PlanStatus.CanBeEdited(plan!.Status))
+                await database.Services.GetRequiredService<SectionUpdater>()
+                    .UpdateAsync(connection, transaction, plan, Actor.System, Cancel);
+            await transaction.CommitAsync(Cancel);
+        }
+    }
+
+    internal async Task<Guid> AddSectionAsync(SectionContent section)
+    {
+        await SendAsync(section);
+        await UpdatePlansAsync();
+        return await database.ReadAsync<Guid>(
+            $"SELECT id FROM course_sections WHERE class_code='{section.ClassCode}' AND plan_id=(SELECT p.id FROM teaching_plans p " +
+            "JOIN courses c ON c.department_id=p.department_id WHERE c.id=@id)", section.CourseId);
     }
 
     internal static Task<(HttpStatusCode Status, string? Detail)> AssignAsync(HttpClient head, Guid section, Guid? lecturer,

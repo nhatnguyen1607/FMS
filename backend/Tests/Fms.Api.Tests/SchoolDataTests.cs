@@ -1,0 +1,262 @@
+using Fms.Shared.Infrastructure;
+using Fms.Shared.Interfaces;
+using Fms.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+
+namespace Fms.Api.Tests;
+
+/// <summary>Files of the school offices, from the folder to the database.</summary>
+public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
+{
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("fms-school-");
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    public void Dispose() => folder.Delete(recursive: true);
+
+    [Fact]
+    public async Task Every_file_is_read()
+    {
+        WriteAll();
+        var data = (await ReadAsync())!;
+        Assert.Equal(("K1", "Khoa Một"), (data.Faculties[0].Code, data.Faculties[0].Name));
+        Assert.Equal(new DateOnly(2030, 8, 19), data.Semesters[0].StartsOn);
+        Assert.Equal((null, "TS"), (data.Lecturers[0].AcademicRank, data.Lecturers[0].Degree));
+        Assert.Equal([new SchoolSession(1, 1, 3, "A101"), new SchoolSession(7, 4, 5, "A102")], data.Sections[0].Sessions);
+    }
+
+    [Fact]
+    public async Task Excel_files_with_a_byte_order_mark_semicolons_and_quotes_are_read()
+    {
+        await File.WriteAllTextAsync(Path.Combine(folder.FullName, "faculties.csv"),
+            "\uFEFFname;code\r\n\"Khoa \"\"A\"\"; B\";K1\r\n;\r\n", new System.Text.UTF8Encoding(false), Cancel);
+        var faculty = Assert.Single((await ReadAsync())!.Faculties);
+        Assert.Equal(("K1", "Khoa \"A\"; B"), (faculty.Code, faculty.Name));
+    }
+
+    [Theory]
+    [InlineData("faculties.csv", "code\nK1", "faculties.csv: dòng đầu phải có đúng các cột code, name.")]
+    [InlineData("faculties.csv", "", "faculties.csv: dòng đầu phải có đúng các cột code, name.")]
+    [InlineData("faculties.csv", "code,name\nK1,Khoa,thừa", "faculties.csv dòng 2: số ô không khớp với dòng đầu hoặc thiếu dấu ngoặc kép.")]
+    [InlineData("faculties.csv", "code,name\nK1,Khoa Một\nK1,Khoa Hai", "faculties.csv dòng 3: code đã có ở một dòng trước.")]
+    [InlineData("khoa.csv", "code,name", "khoa.csv: tên tệp không đúng.")]
+    [InlineData("semesters.csv", "code,starts_on,ends_on\n20301,19/08/2030,2031-01-01", "starts_on phải là ngày dạng năm-tháng-ngày")]
+    [InlineData("semesters.csv", "code,starts_on,ends_on\n20301,2031-02-01,2031-01-01", "starts_on phải trước ends_on")]
+    [InlineData("courses.csv", "code,department_code,name,credits\nC1,B1,Môn,0", "courses.csv dòng 2: credits phải là số từ 1 đến 99.")]
+    [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,sai,Tên Người,B1,,TS", "email không hợp lệ")]
+    [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,a@example.com,Tên Người,B1,TS,", "academic_rank phải là GS hoặc PGS")]
+    [InlineData("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type", "phải được gửi cùng nhau")]
+    public async Task A_wrong_file_is_refused_with_its_place(string file, string content, string expected)
+    {
+        Write(file, content);
+        var error = await Assert.ThrowsAsync<SchoolDataException>(ReadAsync);
+        Assert.Contains(expected, error.Message);
+    }
+
+    [Theory]
+    [InlineData("20301,L1,T8,1,3,A1", "weekday phải là T2, T3")]
+    [InlineData("20301,L1,T2,3,1,A1", "first_period không được sau last_period")]
+    [InlineData("20301,L1,T2,1,3,A1\n20301,L1,T2,3,4,A1", "các buổi học của lớp L1 trùng nhau")]
+    [InlineData("20301,L9,T2,1,3,A1", "không có trong sections.csv")]
+    [InlineData("", "lớp L1 chưa có buổi học")]
+    public async Task Wrong_sessions_are_refused(string rows, string expected)
+    {
+        WriteAll();
+        Write("sessions.csv", $"semester_code,class_code,weekday,first_period,last_period,room\n{rows}");
+        Assert.Contains(expected, (await Assert.ThrowsAsync<SchoolDataException>(ReadAsync)).Message);
+    }
+
+    [Fact]
+    public async Task No_folder_setting_or_no_files_means_nothing_was_sent()
+    {
+        Assert.Null(await ReadAsync());
+        Assert.Null(await ReadAsync(""));
+        await Assert.ThrowsAsync<SchoolDataException>(() => ReadAsync(Path.Combine(folder.FullName, "missing")));
+    }
+
+    [Fact]
+    public async Task Files_are_saved_once_and_new_people_get_no_role()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        const string state = """
+            SELECT concat_ws(' ',(SELECT count(*) FROM faculties WHERE code='K1'),(SELECT string_agg(code,',') FROM departments),
+                (SELECT string_agg(code,',') FROM courses),(SELECT string_agg(staff_code,',') FROM users),
+                (SELECT string_agg(degree,',') FROM lecturer_profiles),(SELECT count(*) FROM received_sections),
+                (SELECT count(*) FROM assignments))
+            """;
+        Assert.Equal("1 B1 C1 G1 TS 1 0", await ReadAsync<string>(temporary, state));
+
+        const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL";
+        var recorded = await ReadAsync<string>(temporary, history);
+        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,user.received", recorded);
+        await StartAsync(temporary);
+        Assert.Equal(recorded, await ReadAsync<string>(temporary, history));
+    }
+
+    [Fact]
+    public async Task Loading_again_keeps_roles_blocks_and_texts_and_replaces_titles()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        await RunAsync(temporary, """
+            INSERT INTO assignments (user_id,role,faculty_id) SELECT u.id,'Lecturer',d.faculty_id FROM users u JOIN departments d ON d.id=u.department_id;
+            UPDATE users SET status='BLOCKED';
+            UPDATE lecturer_profiles SET research_interests='Học máy';
+            INSERT INTO lecturer_qualifications (user_id,kind,title,issuer,issued_year) SELECT id,'LANGUAGE','IELTS','British Council',2020 FROM users;
+            """);
+
+        Write("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,new@example.com,Tên Mới,B1,PGS,");
+        await StartAsync(temporary);
+
+        Assert.Equal("new@example.com Tên Mới BLOCKED PGS - Học máy 1 1", await ReadAsync<string>(temporary, """
+            SELECT concat_ws(' ',u.email,u.full_name,u.status,p.academic_rank,coalesce(p.degree,'-'),p.research_interests,
+                (SELECT count(*) FROM lecturer_qualifications),(SELECT count(*) FROM assignments))
+            FROM users u JOIN lecturer_profiles p ON p.user_id=u.id
+            """));
+    }
+
+    [Theory]
+    [InlineData("courses.csv", "code,department_code,name,credits\nC1,B9,Môn học,3")]
+    [InlineData("departments.csv", "code,faculty_code,name\nB1,K9,Bộ môn Một")]
+    [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,a@example.com,Tên Người,B9,,")]
+    [InlineData("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C9,40,VI,CLC")]
+    public async Task One_unknown_code_saves_nothing_and_FMS_still_starts(string file, string content)
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        Write(file, content);
+        await StartAsync(temporary);
+        Assert.Equal(0L, await ReadAsync<long>(temporary, """
+            SELECT (SELECT count(*) FROM departments)+(SELECT count(*) FROM semesters)+(SELECT count(*) FROM courses)
+                +(SELECT count(*) FROM users)+(SELECT count(*) FROM received_sections)+(SELECT count(*) FROM audit_logs)
+            """));
+    }
+
+    [Fact]
+    public async Task An_email_of_another_person_and_a_department_of_another_faculty_are_refused()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+
+        Write("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG2,a@example.com,Người Khác,B1,,");
+        await StartAsync(temporary);
+        Assert.Equal("G1", await ReadAsync<string>(temporary, "SELECT string_agg(staff_code,',') FROM users"));
+
+        WriteAll();
+        Write("faculties.csv", "code,name\nK1,Khoa Một\nK2,Khoa Hai");
+        Write("departments.csv", "code,faculty_code,name\nB1,K2,Bộ môn Một");
+        await StartAsync(temporary);
+        Assert.Equal(0L, await ReadAsync<long>(temporary, "SELECT count(*) FROM faculties WHERE code='K2'"));
+    }
+
+    [Fact]
+    public async Task A_place_without_a_code_is_found_by_its_name()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        await StartAsync(temporary);
+        var count = await ReadAsync<long>(temporary, "SELECT count(*) FROM faculties");
+        Write("faculties.csv", "code,name\nKHMT,khoa học máy tính");
+        await StartAsync(temporary);
+        Assert.Equal(count, await ReadAsync<long>(temporary, "SELECT count(*) FROM faculties"));
+        Assert.Equal("khoa học máy tính", await ReadAsync<string>(temporary, "SELECT name FROM faculties WHERE code='KHMT'"));
+    }
+
+    [Fact]
+    public async Task A_semester_that_was_not_sent_keeps_its_sections()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        Write("semesters.csv", "code,starts_on,ends_on\n20302,2031-01-20,2031-06-20");
+        Write("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20302,L2,C1,40,EN,CLC");
+        Write("sessions.csv", "semester_code,class_code,weekday,first_period,last_period,room\n20302,L2,T3,1,3,A1");
+        await StartAsync(temporary);
+        Assert.Equal("L1,L2", await ReadAsync<string>(temporary, "SELECT string_agg(class_code,',' ORDER BY class_code) FROM received_sections"));
+    }
+
+    [Fact]
+    public async Task Sample_files_of_the_development_machine_are_valid_and_leave_the_sample_accounts_alone()
+    {
+        var api = Path.Combine(FindBackend(), "Fms.Api");
+        foreach (var file in Directory.GetFiles(Path.Combine(api, "SampleData"), "*.csv"))
+            File.Copy(file, Path.Combine(folder.FullName, Path.GetFileName(file)));
+        await using var temporary = await CreateDatabaseAsync();
+        await using var start = new ApiFactory(temporary.ConnectionString, "Development", enableSampleAccounts: true,
+            schoolDataFolder: folder.FullName);
+        using var browser = start.CreateBrowser();
+
+        Assert.Equal("t", await ReadAsync<string>(temporary, """
+            SELECT CASE WHEN (SELECT count(*) FROM received_sections)>0 AND (SELECT count(*) FROM departments WHERE name='Bộ môn mẫu')=1
+                AND (SELECT count(*) FROM assignments)>=7 AND NOT EXISTS (SELECT 1 FROM users WHERE email NOT LIKE '%@example.com') THEN 't' ELSE 'f' END
+            """));
+    }
+
+    private static string FindBackend()
+    {
+        var place = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(place.FullName, "Fms.slnx"))) place = place.Parent!;
+        return place.FullName;
+    }
+
+    private void WriteAll()
+    {
+        Write("faculties.csv", "code,name\nK1,Khoa Một");
+        Write("departments.csv", "code,faculty_code,name\nB1,K1,Bộ môn Một");
+        Write("semesters.csv", "code,starts_on,ends_on\n20301,2030-08-19,2031-01-19");
+        Write("courses.csv", "code,department_code,name,credits\nC1,B1,Môn học,3");
+        Write("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,A@example.com,Tên Người,B1,,TS");
+        Write("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C1,40,VI,STANDARD");
+        Write("sessions.csv", "semester_code,class_code,weekday,first_period,last_period,room\n20301,L1,CN,4,5,A102\n20301,L1,T2,1,3,A101");
+    }
+
+    private void Write(string file, string content) => File.WriteAllText(Path.Combine(folder.FullName, file), content);
+
+    private Task<SchoolData?> ReadAsync() => ReadAsync(folder.FullName);
+
+    private static Task<SchoolData?> ReadAsync(string path)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("SchoolData:Folder", path)]).Build();
+        return new SchoolDataFiles(configuration, new HostPlace()).ReadAsync(Cancel);
+    }
+
+    private Task<TemporaryDatabase> CreateDatabaseAsync()
+    {
+        Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the school data tests.");
+        return database.CreateDatabaseAsync();
+    }
+
+    private async Task StartAsync(TemporaryDatabase temporary)
+    {
+        await using var api = new ApiFactory(temporary.ConnectionString, schoolDataFolder: folder.FullName);
+        Assert.NotNull(api.Services.GetRequiredService<NpgsqlDataSource>());
+    }
+
+    private static async Task RunAsync(TemporaryDatabase temporary, string sql)
+    {
+        await using var source = NpgsqlDataSource.Create(temporary.ConnectionString);
+        await using var command = source.CreateCommand(sql);
+        await command.ExecuteNonQueryAsync(Cancel);
+    }
+
+    private static async Task<T> ReadAsync<T>(TemporaryDatabase temporary, string sql)
+    {
+        await using var source = NpgsqlDataSource.Create(temporary.ConnectionString);
+        await using var command = source.CreateCommand(sql);
+        return (T)(await command.ExecuteScalarAsync(Cancel))!;
+    }
+
+    private sealed class HostPlace : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Production";
+        public string ApplicationName { get; set; } = "Fms.Api";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+}

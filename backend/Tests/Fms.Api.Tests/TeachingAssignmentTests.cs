@@ -12,7 +12,7 @@ public sealed class TeachingAssignmentTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var lecturer = await school.AddLecturerAsync();
         var code = $"K{Guid.NewGuid():N}"[..10];
-        var taught = await school.AddSectionAsync(school.Section(code, weekday: 2, first: 1, last: 3, room: "V.A205", course: school.OtherCourse), school.OtherPlan);
+        var taught = await school.AddSectionAsync(school.Section(code, weekday: 2, first: 1, last: 3, room: "V.A205", course: school.OtherCourse));
         Assert.Equal((HttpStatusCode.NoContent, null), await AssignAsync(school.OtherHead, taught, lecturer));
 
         var clashing = await school.AddSectionAsync(school.Section(weekday: 2, first: 3, last: 5));
@@ -34,55 +34,13 @@ public sealed class TeachingAssignmentTests(DatabaseFixture database)
         for (var round = 1; round <= 5; round++)
         {
             var lecturer = await school.AddLecturerAsync();
-            var own = await school.AddSectionAsync(school.Section(weekday: round));
-            var other = await school.AddSectionAsync(school.Section(weekday: round, course: school.OtherCourse), school.OtherPlan);
+            var own = await school.AddSectionAsync(school.Section(weekday: (short)round));
+            var other = await school.AddSectionAsync(school.Section(weekday: (short)round, course: school.OtherCourse));
 
             var answers = await Task.WhenAll(AssignAsync(school.Head, own, lecturer), AssignAsync(school.OtherHead, other, lecturer));
 
             Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.Conflict], answers.Select(answer => answer.Status).Order());
         }
-    }
-
-    [Fact]
-    public async Task Moving_a_taught_class_into_a_clash_is_refused_and_changes_nothing()
-    {
-        var school = await TeachingScenario.CreateAsync(database);
-        var lecturer = await school.AddLecturerAsync();
-        var first = await school.AddSectionAsync(school.Section(weekday: 1));
-        var second = await school.AddSectionAsync(school.Section(weekday: 2));
-        await AssignAsync(school.Head, first, lecturer);
-        await AssignAsync(school.Head, second, lecturer);
-
-        Assert.Equal(HttpStatusCode.Conflict,
-            (await WriteAsync(school.Secretary, HttpMethod.Put, $"{SectionsPath}/{second}", school.Section(weekday: 1))).Status);
-
-        var session = (await school.ReadSectionAsync(school.Head, second)).GetProperty("sessions")[0];
-        Assert.Equal(2, session.GetProperty("weekday").GetInt32());
-    }
-
-    [Fact]
-    public async Task Class_code_is_unique_across_the_departments_of_a_semester()
-    {
-        var school = await TeachingScenario.CreateAsync(database);
-        var code = $"K{Guid.NewGuid():N}"[..10];
-        await school.AddSectionAsync(school.Section(code));
-
-        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(school.Secretary, HttpMethod.Post,
-            $"{PlansPath}/{school.OtherPlan}/sections", school.Section(code, course: school.OtherCourse))).Status);
-        Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(school.Secretary, HttpMethod.Post,
-            $"{PlansPath}/{school.OtherPlan}/sections", school.Section(course: school.Course))).Status);
-    }
-
-    [Fact]
-    public async Task Sessions_that_overlap_or_are_incomplete_are_refused()
-    {
-        var school = await TeachingScenario.CreateAsync(database);
-        static object Session(int weekday, int first, int last, string? room = "A1") => new { weekday, firstPeriod = first, lastPeriod = last, room };
-        object[][] wrong = [[], [Session(8, 1, 2)], [Session(1, 3, 2)], [Session(1, 1, 2, " ")], [Session(1, 1, 3), Session(1, 3, 4)]];
-
-        foreach (var sessions in wrong)
-            Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(school.Secretary, HttpMethod.Post, $"{PlansPath}/{school.Plan}/sections",
-                new { courseId = school.Course, classCode = "WRONG", studentCount = 1, language = "VI", classType = "CLC", sessions })).Status);
     }
 
     [Fact]
@@ -155,7 +113,7 @@ public sealed class TeachingAssignmentTests(DatabaseFixture database)
         await AssignAsync(school.Head, section, null);
 
         Assert.Equal(JsonValueKind.Null, (await school.ReadSectionAsync(school.Head, section)).GetProperty("lecturer").ValueKind);
-        Assert.Equal(["course_section.created", "course_section.assigned", "course_section.assigned"],
+        Assert.Equal(["course_section.received", "course_section.assigned", "course_section.assigned"],
             (await database.ReadHistoryAsync(section)).Select(row => row.Action));
     }
 }

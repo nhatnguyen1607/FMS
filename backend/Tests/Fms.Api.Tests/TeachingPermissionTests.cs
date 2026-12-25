@@ -27,26 +27,14 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Only_the_secretary_opens_a_term_and_enters_sections()
+    public async Task Only_the_secretary_opens_a_term()
     {
         var school = await TeachingScenario.CreateAsync(database);
-        var section = await school.AddSectionAsync(school.Section());
         var trainingDean = database.SignIn(await school.AddPersonAsync("ViceDean", portfolio: "training"));
 
         foreach (var browser in new[] { school.Dean, trainingDean, school.Head, database.Admin, database.BrowserFor("Lecturer") })
-        {
             Assert.Equal(HttpStatusCode.Forbidden,
                 (await WriteAsync(browser, HttpMethod.Post, $"{PlansPath}/open", new { semesterId = school.Semester })).Status);
-            Assert.Equal(HttpStatusCode.Forbidden,
-                (await WriteAsync(browser, HttpMethod.Post, $"{PlansPath}/{school.Plan}/sections", school.Section())).Status);
-            Assert.Equal(HttpStatusCode.Forbidden,
-                (await WriteAsync(browser, HttpMethod.Put, $"{SectionsPath}/{section}", school.Section())).Status);
-            Assert.Equal(HttpStatusCode.Forbidden, (await WriteAsync(browser, HttpMethod.Delete, $"{SectionsPath}/{section}")).Status);
-        }
-        var stranger = database.BrowserFor("Secretary");
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await WriteAsync(stranger, HttpMethod.Post, $"{PlansPath}/{school.Plan}/sections", school.Section())).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await WriteAsync(stranger, HttpMethod.Delete, $"{SectionsPath}/{section}")).Status);
     }
 
     [Fact]
@@ -88,7 +76,7 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
     public async Task Changes_need_the_app_header_and_a_signed_in_person()
     {
         var school = await TeachingScenario.CreateAsync(database);
-        var paths = new[] { $"{PlansPath}/open", $"{PlansPath}/{school.Plan}/sections", $"{PlansPath}/{school.Plan}/submit" };
+        var paths = new[] { $"{PlansPath}/open", $"{PlansPath}/{school.Plan}/submit" };
         using var stranger = database.CreateBrowser();
 
         foreach (var path in paths)

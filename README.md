@@ -1,6 +1,6 @@
 # FMS VKU
 
-Cổng quản lý nghiệp vụ cấp Khoa của Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn. Người dùng đăng nhập bằng Google. Vai trò và phạm vi làm việc do Admin IT hoặc Trưởng khoa cấp.
+Cổng quản lý nghiệp vụ cấp Khoa của Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn. Người dùng đăng nhập bằng Google. Vai trò và phạm vi làm việc do Admin IT cấp.
 
 ## 1. Chuẩn bị môi trường
 
@@ -110,7 +110,7 @@ Backend sử dụng **OpenID Connect Authorization Code + PKCE** với cookie ph
 | `Auth__EnableSampleAccounts` | `Auth:EnableSampleAccounts` | Bật tài khoản mẫu. Chỉ có tác dụng trong `Development` với PostgreSQL trên máy. |
 | `ConnectionStrings__Fms` | `ConnectionStrings:Fms` | Chuỗi kết nối PostgreSQL khi cần. |
 
-Tạo OAuth Client ID loại **Web application** trong Google Auth Platform. Đăng ký callback local `http://localhost:5173/api/v1/auth/sso/callback` và callback HTTPS của bản triển khai. Backend kiểm tra email đã xác minh và miền `hd`, rồi nối người dùng theo mã Google hoặc email. Người đăng nhập lần đầu được ghi nhận với trạng thái chưa có quyền. Admin IT hoặc Trưởng khoa cấp vai trò sau đó. FMS không lưu mật khẩu. Đăng xuất kết thúc phiên tại FMS.
+Tạo OAuth Client ID loại **Web application** trong Google Auth Platform. Đăng ký callback local `http://localhost:5173/api/v1/auth/sso/callback` và callback HTTPS của bản triển khai. Backend kiểm tra email đã xác minh và miền `hd`, rồi nối người dùng theo mã Google hoặc email. Người đăng nhập lần đầu được ghi nhận với trạng thái chưa có quyền. Admin IT cấp vai trò sau đó. FMS không lưu mật khẩu. Đăng xuất kết thúc phiên tại FMS.
 
 ## 4. Build và xem thử bản Release
 
@@ -171,7 +171,7 @@ Dùng các biến trong [tokens.css](frontend/src/styles/tokens.css) khi viết 
 | Vị trí | Nội dung |
 | --- | --- |
 | `frontend/src/app/` | Khung React và điều hướng theo phiên. |
-| `frontend/src/features/auth/` | Đăng nhập, hồ sơ cá nhân, quản lý Khoa, người dùng và quyền. |
+| `frontend/src/features/auth/` | Đăng nhập, hồ sơ cá nhân, danh sách Khoa và Bộ môn, người dùng và quyền. |
 | `frontend/src/shared/`, `frontend/src/styles/` | Thành phần dùng chung, màu, phông chữ và bố cục. |
 | `frontend/public/` | Ảnh cổng trường, logo và banner FMS. |
 | `backend/Fms.Api/` | Khởi động, cấu hình và nối các module. |

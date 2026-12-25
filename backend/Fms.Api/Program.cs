@@ -1,3 +1,4 @@
+using System.Text;
 using System.Threading.RateLimiting;
 using Fms.Accounts;
 using Fms.Catalog;
@@ -9,12 +10,15 @@ using Fms.Research;
 using Fms.Teaching;
 using Fms.Theses;
 using Fms.Shared.Infrastructure;
+using Fms.Shared.Interfaces;
+using Fms.Api;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
+// The messages about the data of the offices are Vietnamese. Windows would write them with an old code page.
+Console.OutputEncoding = Encoding.UTF8;
 var builder = WebApplication.CreateBuilder(args);
-builder.Configuration.AddJsonFile("semesters.json", optional: false);
 if (builder.Environment.IsDevelopment())
 {
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true)
@@ -41,6 +45,7 @@ var hasDatabase = !string.IsNullOrWhiteSpace(postgres);
 if (hasDatabase)
 {
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(postgres!));
+    builder.Services.AddSingleton<ISchoolDataSource, SchoolDataFiles>();
     builder.Services.AddFaculties();
     builder.Services.AddLecturers();
     builder.Services.AddCatalog();
@@ -56,7 +61,7 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
         typeof(LecturersModule).Assembly, typeof(CatalogModule).Assembly, typeof(FilesModule).Assembly,
         typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
         typeof(ResearchModule).Assembly);
-    await CatalogModule.ReceiveSemestersAsync(app.Services);
+    await SchoolDataReceiver.ReceiveAsync(app.Services, app.Logger, app.Lifetime.ApplicationStopping);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }

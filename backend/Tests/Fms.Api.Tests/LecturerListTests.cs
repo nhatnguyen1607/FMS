@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using NpgsqlTypes;
 using static Fms.Api.Tests.LecturerScenario;
 
 namespace Fms.Api.Tests;
@@ -105,9 +106,9 @@ public sealed class LecturerListTests
     [Fact]
     public async Task Filters_match_titles_places_and_missing_values_and_combine()
     {
-        await AddAsync("a", new { academicRank = "GS", degree = "TSKH" }, database.OwnDepartment);
-        await AddAsync("b", new { academicRank = (string?)null, degree = "TS" }, database.OwnDepartment);
-        await AddAsync("c", null, null);
+        await AddAsync("a", "GS", "TSKH", database.OwnDepartment);
+        await AddAsync("b", null, "TS", database.OwnDepartment);
+        await AddAsync("c", null, null, null);
         await database.CreateAccountAsync($"{marker}-d", "DepartmentHead", database.OtherFaculty, database.OtherDepartment);
 
         foreach (var (filters, expected) in new (string, string)[]
@@ -132,12 +133,18 @@ public sealed class LecturerListTests
         Assert.Equal(("GS", "TSKH"), (first.GetProperty("academicRank").GetString(), first.GetProperty("degree").GetString()));
     }
 
-    private async Task AddAsync(string suffix, object? titles, Guid? department)
+    private async Task AddAsync(string suffix, string? rank, string? degree, Guid? department)
     {
         var id = await database.CreateAccountAsync($"{marker}-{suffix}", "Lecturer", membership: department);
-        if (titles is not null)
-            Assert.Equal(HttpStatusCode.NoContent,
-                (await WriteAsync(database.Admin, HttpMethod.Put, $"{LecturersPath}/{id}/titles", titles)).Status);
+        if (degree is not null)
+        {
+            await using var save = database.Source.CreateCommand(
+                "INSERT INTO lecturer_profiles (user_id,academic_rank,degree) VALUES (@id,@rank,@degree)");
+            save.Parameters.AddWithValue("id", id);
+            save.Parameters.AddWithValue("rank", NpgsqlDbType.Text, (object?)rank ?? DBNull.Value);
+            save.Parameters.AddWithValue("degree", NpgsqlDbType.Text, (object?)degree ?? DBNull.Value);
+            await save.ExecuteNonQueryAsync(Cancel);
+        }
     }
 
     private async Task RenameAsync(Guid id, string name)

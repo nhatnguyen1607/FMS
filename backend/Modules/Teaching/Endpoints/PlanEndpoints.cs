@@ -26,7 +26,7 @@ internal static class PlanEndpoints
                 : Answer(Refusal.MissingPlan)));
 
         api.MapPost("/open", (OpenInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanEnterSections, async scope =>
+            ChangeAsync(http, scope => scope.CanOpen, async scope =>
             {
                 var (opened, refusal) = await plans.OpenAsync(input.SemesterId ?? Guid.Empty, scope, GetActor(http), ct);
                 return refusal is null ? Results.Ok(new { opened }) : Answer(refusal);

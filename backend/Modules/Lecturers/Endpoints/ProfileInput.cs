@@ -4,23 +4,6 @@ using Fms.Shared.Http;
 
 namespace Fms.Lecturers.Endpoints;
 
-internal sealed record TitlesInput(string? AcademicRank, string? Degree)
-{
-    internal bool TryRead([NotNullWhen(true)] out Titles? titles, [NotNullWhen(false)] out string? error)
-    {
-        titles = null;
-        error = this switch
-        {
-            { AcademicRank: { } rank } when !Titles.IsAcademicRank(rank) => "Học hàm không hợp lệ.",
-            { Degree: { } degree } when !Titles.IsDegree(degree) => "Học vị không hợp lệ.",
-            _ => null,
-        };
-        if (error is not null) return false;
-        titles = new(AcademicRank, Degree);
-        return true;
-    }
-}
-
 internal sealed record ResearchInput(string? ResearchInterests)
 {
     /// <summary>The text is null when nothing was filled in.</summary>

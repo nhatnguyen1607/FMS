@@ -12,7 +12,7 @@ React và TypeScript trên frontend. ASP.NET Core và PostgreSQL cho backend và
 
 ## Users
 
-Trưởng khoa điều hành toàn Khoa. Phó Trưởng khoa theo dõi mảng được giao. Trưởng Bộ môn theo dõi đơn vị của mình. Giảng viên xem công việc cá nhân. Giáo vụ Khoa theo dõi vận hành nghiệp vụ. Admin IT quản lý danh mục, quyền và vận hành kỹ thuật toàn trường.
+Trưởng khoa điều hành toàn Khoa. Phó Trưởng khoa theo dõi mảng được giao. Trưởng Bộ môn theo dõi đơn vị của mình. Giảng viên xem công việc cá nhân. Giáo vụ Khoa theo dõi vận hành nghiệp vụ. Admin IT cấp quyền, đặt tệp dữ liệu của các phòng lên máy chủ và vận hành kỹ thuật toàn trường.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ Theo dõi công việc cấp Khoa và xử lý ngoại lệ đúng phạm vi, t�
 
 ## Capabilities and Constraints
 
-Đăng nhập bằng Google, không có mật khẩu và không tạo tài khoản thủ công. Vai trò và phạm vi được kiểm tra tại backend. Kết nối với nguồn dữ liệu của trường làm sau cùng.
+Đăng nhập bằng Google, không có mật khẩu và không tạo tài khoản thủ công. Vai trò và phạm vi được kiểm tra tại backend. Khoa, Bộ môn, học kỳ, học phần, lớp, lịch học, học hàm và học vị do các phòng của trường quyết định; FMS chỉ hiển thị và dùng để phân công, duyệt. Trước khi có API, dữ liệu này nhận bằng tệp. Kết nối với nguồn dữ liệu của trường làm sau cùng.
 
 ## Brand Commitments
 

@@ -30,7 +30,7 @@ public sealed class FirstAdminTests(DatabaseFixture database)
         await using var second = new ApiFactory(temporary.ConnectionString, firstAdminEmail: "someone.else@example.test");
         var database = second.Services.GetRequiredService<NpgsqlDataSource>();
         Assert.Equal([(Email, Email)], await ReadAdminsAsync(database));
-        await using var counts = database.CreateCommand("SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM audit_logs WHERE record_type<>'semesters')");
+        await using var counts = database.CreateCommand("SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM audit_logs)");
         Assert.Equal(2L, await counts.ExecuteScalarAsync(Cancel));
 
         var accounts = second.Services.GetRequiredService<AccountStore>();

@@ -44,11 +44,7 @@ internal static class TeachingSql
         command.Parameters.AddWithValue("section", sectionId);
         command.Parameters.AddWithValue("semester", semesterId);
         command.Parameters.AddWithValue("lecturers", lecturerIds);
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        var clashes = new Dictionary<Guid, Clash>();
-        while (await reader.ReadAsync(ct))
-            clashes.Add(reader.GetGuid(0), new(reader.GetString(1), reader.GetString(2), reader.GetInt16(3), reader.GetInt16(4), reader.GetInt16(5)));
-        return clashes;
+        return await ReadClashesAsync(command, ct);
     }
 
     /// <summary>
@@ -66,7 +62,37 @@ internal static class TeachingSql
             : null;
     }
 
-    internal static async Task LockTextAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string text, CancellationToken ct)
+    /// <summary>The first clash of each section of the plans with another section of its own lecturer.</summary>
+    internal static async Task<Dictionary<Guid, Clash>> FindClashesAsync(NpgsqlConnection connection, Guid[] planIds, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT DISTINCT ON (s.id) s.id,other.class_code,busy.room,busy.weekday,busy.first_period,busy.last_period
+            FROM course_sections s
+            JOIN teaching_plans p ON p.id=s.plan_id
+            JOIN teaching_assignments own ON own.section_id=s.id
+            JOIN teaching_assignments a ON a.lecturer_id=own.lecturer_id AND a.section_id<>s.id
+            JOIN course_sections other ON other.id=a.section_id
+            JOIN teaching_plans other_plan ON other_plan.id=other.plan_id AND other_plan.semester_id=p.semester_id
+            JOIN section_sessions wanted ON wanted.section_id=s.id
+            JOIN section_sessions busy ON busy.section_id=other.id AND busy.weekday=wanted.weekday
+                AND wanted.first_period<=busy.last_period AND busy.first_period<=wanted.last_period
+            WHERE s.plan_id=ANY(@plans)
+            ORDER BY s.id,busy.weekday,busy.first_period
+            """, connection);
+        command.Parameters.AddWithValue("plans", planIds);
+        return await ReadClashesAsync(command, ct);
+    }
+
+    private static async Task<Dictionary<Guid, Clash>> ReadClashesAsync(NpgsqlCommand command, CancellationToken ct)
+    {
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var clashes = new Dictionary<Guid, Clash>();
+        while (await reader.ReadAsync(ct))
+            clashes.Add(reader.GetGuid(0), new(reader.GetString(1), reader.GetString(2), reader.GetInt16(3), reader.GetInt16(4), reader.GetInt16(5)));
+        return clashes;
+    }
+
+    private static async Task LockTextAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string text, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@text, 0))", connection, transaction);
         command.Parameters.AddWithValue("text", text);

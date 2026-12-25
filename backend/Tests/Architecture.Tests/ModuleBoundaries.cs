@@ -40,7 +40,8 @@ public sealed class ModuleBoundaries
         (typeof(CatalogModule), Catalog, ["semesters", "majors", "courses", "students"]),
         (typeof(FilesModule), Files, ["files"]),
         (typeof(NotificationsModule), Notifications, ["notifications"]),
-        (typeof(TeachingModule), Teaching, ["teaching_plans", "course_sections", "section_sessions", "teaching_assignments"]),
+        (typeof(TeachingModule), Teaching, ["teaching_plans", "course_sections", "section_sessions", "teaching_assignments",
+            "received_sections"]),
         (typeof(ThesesModule), Theses, ["theses", "thesis_milestones", "thesis_councils", "thesis_council_members"]),
         (typeof(ResearchModule), Research, ["research_outputs", "research_authors"]),
     ];
@@ -165,6 +166,8 @@ public sealed class ModuleBoundaries
             "public.lecturer_workloads → public.users",
             "public.majors → public.faculties",
             "public.notifications → public.users",
+            "public.received_sections → public.courses",
+            "public.received_sections → public.semesters",
             "public.research_authors → public.research_outputs",
             "public.research_authors → public.users",
             "public.research_outputs → public.files",

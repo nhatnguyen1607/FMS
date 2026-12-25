@@ -58,7 +58,7 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, (await school.MoveAsync(school.Dean, "reopen")).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "reopen", "Đổi giảng viên.")).Status);
         Assert.Equal("DRAFT", (await school.ReadPlanAsync(school.Head)).GetProperty("plan").GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(school.Secretary, HttpMethod.Delete, $"{SectionsPath}/{section}")).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, null)).Status);
 
         Assert.Equal(["teaching_plan.opened", "teaching_plan.submitted", "teaching_plan.rejected", "teaching_plan.submitted",
             "teaching_plan.approved", "teaching_plan.reopened"], (await database.ReadHistoryAsync(school.Plan)).Select(row => row.Action));
@@ -91,11 +91,6 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, await LecturerScenario.GetStatusAsync(school.Dean, $"{PlansPath}?status=OPEN"));
     }
 
-    private static async Task AssertLockedAsync(TeachingScenario school, Guid section)
-    {
+    private static async Task AssertLockedAsync(TeachingScenario school, Guid section) =>
         Assert.Equal(HttpStatusCode.Conflict, (await AssignAsync(school.Head, section, null)).Status);
-        Assert.Equal(HttpStatusCode.Conflict,
-            (await WriteAsync(school.Secretary, HttpMethod.Put, $"{SectionsPath}/{section}", school.Section())).Status);
-        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(school.Secretary, HttpMethod.Delete, $"{SectionsPath}/{section}")).Status);
-    }
 }

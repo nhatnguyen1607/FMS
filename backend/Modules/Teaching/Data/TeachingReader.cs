@@ -36,7 +36,8 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
         await using var connection = await database.OpenConnectionAsync(ct);
         var (headers, total) = await ReadPageAsync(connection, filter, scope, ct);
         var sections = await ReadSectionsAsync(connection, headers, scope, ct);
-        return new([.. headers.Select(plan => new PlanSummary(plan, AddUp(sections[plan.Id])))], total, filter.Page, filter.PageSize);
+        var changes = await SchoolChanges.FindAsync(connection, [.. headers.Select(plan => plan.Id)], ct);
+        return new([.. headers.Select(plan => new PlanSummary(plan, AddUp(sections[plan.Id], changes[plan.Id].Count())))], total, filter.Page, filter.PageSize);
     }
 
     /// <summary>Returns null when there is no such plan in the scope.</summary>
@@ -45,7 +46,8 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
         await using var connection = await database.OpenConnectionAsync(ct);
         if (await ReadPlanAsync(connection, planId, scope, ct) is not { } plan) return null;
         var sections = (await ReadSectionsAsync(connection, [plan], scope, ct))[plan.Id].ToList();
-        return new(plan, AddUp(sections), PlanActions.For(scope, plan.Status), sections);
+        var changes = await SchoolChanges.FindAsync(connection, plan.Id, ct);
+        return new(plan, AddUp(sections, changes.Count), PlanActions.For(scope, plan.Status), sections, changes);
     }
 
     /// <summary>The lecturers of the faculty, best choice first. Null when there is no such section in the scope.</summary>
@@ -79,14 +81,14 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
         return new(await ReadOwnSectionsAsync(connection, lecturerId, semesterId, ct), load.Quota, load.Hours, load.MissingHours);
     }
 
-    private static PlanTotals AddUp(IEnumerable<Section> all)
+    private static PlanTotals AddUp(IEnumerable<Section> all, int schoolChanges)
     {
         var sections = all.ToList();
         var assigned = sections.Where(section => section.Lecturer is not null).ToList();
         return new(sections.Count, sections.Count - assigned.Count, assigned.Select(section => section.Lecturer!.Id).Distinct().Count(),
             sections.Sum(section => section.StudentCount),
             assigned.Any(section => section.ConvertedHours is null) ? null : assigned.Sum(section => section.ConvertedHours!.Value),
-            sections.Sum(section => section.WarningCount));
+            sections.Sum(section => section.WarningCount), schoolChanges);
     }
 
     private static async Task<(List<PlanHeader> Plans, int Total)> ReadPageAsync(NpgsqlConnection connection, PlanFilter filter,
@@ -124,7 +126,9 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
     private async Task<ILookup<Guid, Section>> ReadSectionsAsync(NpgsqlConnection connection, IReadOnlyCollection<PlanHeader> plans,
         PlanScope scope, CancellationToken ct)
     {
-        var rows = await ReadSectionRowsAsync(connection, [.. plans.Select(plan => plan.Id)], ct);
+        Guid[] planIds = [.. plans.Select(plan => plan.Id)];
+        var rows = await ReadSectionRowsAsync(connection, planIds, ct);
+        var clashes = await TeachingSql.FindClashesAsync(connection, planIds, ct);
         var yearOf = plans.ToDictionary(plan => plan.Id, plan => plan.AcademicYear);
         var loads = new Dictionary<(short Year, Guid Lecturer), LecturerLoad>();
         foreach (var year in rows.Where(row => row.LecturerId is not null).GroupBy(row => yearOf[row.PlanId]))
@@ -135,14 +139,14 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
         }
         return rows.ToLookup(row => row.PlanId, row => row.LecturerId is not { } lecturer
             ? row.Section
-            : row.Section with { Lecturer = Describe(row, loads[(yearOf[row.PlanId], lecturer)], scope) });
+            : row.Section with { Lecturer = Describe(row, loads[(yearOf[row.PlanId], lecturer)], clashes.GetValueOrDefault(row.Section.Id), scope) });
     }
 
-    private static SectionLecturer Describe(SectionRow row, LecturerLoad load, PlanScope scope)
+    private static SectionLecturer Describe(SectionRow row, LecturerLoad load, Clash? clash, PlanScope scope)
     {
         var visible = scope.SeesMissingHours(row.InDepartment);
         return new(row.LecturerId!.Value, row.LecturerName!, row.InDepartment, MajorFit.Compare(row.Section.Course.MajorId, load.MajorIds),
-            load.Overloaded, row.OverloadReason, visible, visible ? load.MissingHours : null);
+            load.Overloaded, row.OverloadReason, visible, visible ? load.MissingHours : null, clash);
     }
 
     private sealed record SectionRow(Guid PlanId, Section Section, Guid? LecturerId, string? LecturerName, bool InDepartment,

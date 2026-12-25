@@ -31,6 +31,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 - There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Shared lists: `semesters`, `majors`, `courses`, `students`, `files`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
 - Add a table only when a requirement document asks for it and its module is being built. Never copy data that a foundation table already holds.
 - Shared code holds no business rules.
+- Faculties, departments, semesters, courses, classes with their timetables, and the name, department, rank and degree of lecturers belong to the offices of the school. FMS receives them through `ISchoolDataSource` and only shows them. Never add an endpoint, form or button that adds, changes or deletes them, not even for Admin IT. FMS adds its own work to them: assigning lecturers, approving, and the CV part of a profile.
 - Coefficients, quotas and thresholds come from the people who decide them. If a value is missing, show that it is missing. Never invent one.
 - Connections to outside systems come last. Do not add them unless the task says so.
 - Database, backend and frontend start separately. Do not add a command that starts everything.
@@ -47,6 +48,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 - Every request that changes data checks the `X-FMS-Request` header.
 - SQL uses parameters for every value.
 - Never commit, print or log passwords, tokens, keys, `.env*` or `appsettings.Local.json`.
+- Only Admin IT grants and revokes roles, including who heads a department.
 - New or changed permissions need a test for a role that is allowed and one that is refused.
 
 ## Code

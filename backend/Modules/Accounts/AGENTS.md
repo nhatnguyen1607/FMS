@@ -2,9 +2,10 @@
 
 Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment.
 
-- Admin manages assignments across the school, blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
-- Dean manages ViceDean, DepartmentHead, Lecturer and Secretary assignments in their faculty for users within scope, excluding administrators. A Dean cannot grant themselves an assignment.
-- For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. Only an Admin moves a person who works in another faculty.
+- Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
+- A Dean only reads the people of their faculty, excluding administrators.
+- `PeopleReceiver` saves the staff code, email, name and department that the school sent. New people get no role. Roles, status and people who are no longer sent stay. An email that belongs to another staff code is refused.
+- For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. The next data of the school replaces it.
 - Admin changes that block a person or revoke an assignment take the lock in `AccessStore.IsStillAdminAsync`, which then checks the caller again. Any new change that can take rights from an Admin must do the same, so the school always keeps an active Admin.
 - `Auth:FirstAdminEmail` gives Admin to one person at startup while nobody has it, and unblocks them. Never print or log the value.
 - Local Development can opt in to seven sample accounts through `Auth:EnableSampleAccounts`.

@@ -28,38 +28,28 @@ public sealed class LecturerProfileTests
         Assert.Empty(profile.GetProperty("qualifications").EnumerateArray());
         Assert.Empty(profile.GetProperty("departments").EnumerateArray());
 
-        await ChangeAsync(HttpMethod.Put, $"{id}/titles", new { academicRank = (string?)null, degree = (string?)null });
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = "  " });
         Assert.Equal(0L, await database.ReadAsync<long>("SELECT count(*) FROM lecturer_profiles WHERE user_id=@id", id));
         Assert.Empty(await database.ReadHistoryAsync(id));
     }
 
     [Fact]
-    public async Task Titles_and_research_are_saved_separately_and_recorded_once()
+    public async Task Research_interests_are_saved_and_recorded_once()
     {
         var id = await CreateLecturerAsync();
         var longest = string.Concat(Enumerable.Repeat("😀", 2000));
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = " Học máy \n" });
-        await ChangeAsync(HttpMethod.Put, $"{id}/titles", new { academicRank = "PGS", degree = "TS" });
-        await ChangeAsync(HttpMethod.Put, $"{id}/titles", new { academicRank = "PGS", degree = "TS" });
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = "Học máy" });
-        await ChangeAsync(HttpMethod.Put, $"{id}/titles", new { academicRank = (string?)null, degree = "TSKH" });
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = longest });
 
         var profile = await ReadAsync(database.Admin, id);
-        Assert.Equal((null, "TSKH", longest), (profile.GetProperty("academicRank").GetString(),
-            profile.GetProperty("degree").GetString(), profile.GetProperty("researchInterests").GetString()));
+        Assert.Equal(longest, profile.GetProperty("researchInterests").GetString());
 
         var history = await database.ReadHistoryAsync(id);
-        Assert.Equal(["lecturer.research_changed", "lecturer.titles_changed", "lecturer.titles_changed", "lecturer.research_changed"],
-            history.Select(row => row.Action));
+        Assert.Equal(["lecturer.research_changed", "lecturer.research_changed"], history.Select(row => row.Action));
         AssertRecordedByAdmin(history, "lecturer_profiles");
         AssertJson(new { researchInterests = (string?)null }, history[0].Old);
         AssertJson(new { researchInterests = "Học máy" }, history[0].New);
-        AssertJson(new { academicRank = (string?)null, degree = (string?)null }, history[1].Old);
-        AssertJson(new { academicRank = "PGS", degree = "TS" }, history[1].New);
-        AssertJson(new { academicRank = "PGS", degree = "TS" }, history[2].Old);
-        AssertJson(new { academicRank = (string?)null, degree = "TSKH" }, history[2].New);
     }
 
     [Fact]
@@ -138,8 +128,6 @@ public sealed class LecturerProfileTests
             await AssertRefusedAsync(HttpMethod.Post, $"{id}/qualifications", body, expected);
             await AssertRefusedAsync(HttpMethod.Put, $"{id}/qualifications/{qualification}", body, expected);
         }
-        await AssertRefusedAsync(HttpMethod.Put, $"{id}/titles", new { academicRank = "TS" }, "Học hàm không hợp lệ.");
-        await AssertRefusedAsync(HttpMethod.Put, $"{id}/titles", new { degree = "" }, "Học vị không hợp lệ.");
         await AssertRefusedAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = new string('x', 2001) },
             "Hướng nghiên cứu tối đa 2000 ký tự.");
 
@@ -236,7 +224,6 @@ public sealed class LecturerProfileTests
 
         foreach (var (method, path, body) in new (HttpMethod, string, object?)[]
         {
-            (HttpMethod.Put, "titles", new { degree = "TS" }),
             (HttpMethod.Put, "research", new { researchInterests = "Dữ liệu" }),
             (HttpMethod.Post, "qualifications", Qualification("Thạc sĩ")),
             (HttpMethod.Put, $"qualifications/{qualification}", Qualification("Thạc sĩ")),

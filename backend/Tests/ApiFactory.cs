@@ -15,7 +15,7 @@ using Npgsql;
 namespace Fms.Testing;
 
 internal sealed class ApiFactory(string connectionString = "", string environment = "Production", bool enableSampleAccounts = false,
-    string? testDatabase = null, string firstAdminEmail = "") : WebApplicationFactory<Program>
+    string? testDatabase = null, string firstAdminEmail = "", string schoolDataFolder = "") : WebApplicationFactory<Program>
 {
     internal static readonly IPAddress CallerAddress = IPAddress.Parse("203.0.113.7");
     private static readonly Uri BaseAddress = new("https://localhost");
@@ -26,6 +26,7 @@ internal sealed class ApiFactory(string connectionString = "", string environmen
         builder.UseSetting("ConnectionStrings:Fms", connectionString);
         builder.UseSetting("Auth:EnableSampleAccounts", enableSampleAccounts.ToString());
         builder.UseSetting("Auth:FirstAdminEmail", firstAdminEmail);
+        builder.UseSetting("SchoolData:Folder", schoolDataFolder);
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter, CallerAddressFilter>();

@@ -15,19 +15,10 @@ internal static class ProfileChangeEndpoints
     {
         var api = routes.MapGroup("/api/v1/lecturers/{userId:guid}").RequireAuthorization();
 
-        api.MapPut("/titles", async (Guid userId, TitlesInput input, HttpContext http, LecturerDirectory lecturers,
-            ProfileStore store, CancellationToken ct) =>
-        {
-            if (await FindRefusalAsync(http, lecturers, userId, access => access.CanEditTitles, ct) is { } refusal) return refusal;
-            if (!input.TryRead(out var titles, out var error)) return Error(400, error);
-            await store.ChangeTitlesAsync(userId, titles, GetActor(http), ct);
-            return Results.NoContent();
-        });
-
         api.MapPut("/research", async (Guid userId, ResearchInput input, HttpContext http, LecturerDirectory lecturers,
             ProfileStore store, CancellationToken ct) =>
         {
-            if (await FindRefusalAsync(http, lecturers, userId, access => access.CanEdit, ct) is { } refusal) return refusal;
+            if (await FindRefusalAsync(http, lecturers, userId, ct) is { } refusal) return refusal;
             if (!input.TryRead(out var text, out var error)) return Error(400, error);
             await store.ChangeResearchAsync(userId, text, GetActor(http), ct);
             return Results.NoContent();
@@ -36,7 +27,7 @@ internal static class ProfileChangeEndpoints
         api.MapPost("/qualifications", async (Guid userId, QualificationInput input, HttpContext http, LecturerDirectory lecturers,
             ProfileStore store, CancellationToken ct) =>
         {
-            if (await FindRefusalAsync(http, lecturers, userId, access => access.CanEdit, ct) is { } refusal) return refusal;
+            if (await FindRefusalAsync(http, lecturers, userId, ct) is { } refusal) return refusal;
             return await SaveQualificationAsync(input,
                 async content => await store.AddQualificationAsync(userId, content, GetActor(http), ct));
         });
@@ -44,7 +35,7 @@ internal static class ProfileChangeEndpoints
         api.MapPut("/qualifications/{id:guid}", async (Guid userId, Guid id, QualificationInput input, HttpContext http,
             LecturerDirectory lecturers, ProfileStore store, CancellationToken ct) =>
         {
-            if (await FindRefusalAsync(http, lecturers, userId, access => access.CanEdit, ct) is { } refusal) return refusal;
+            if (await FindRefusalAsync(http, lecturers, userId, ct) is { } refusal) return refusal;
             return await SaveQualificationAsync(input,
                 content => store.ChangeQualificationAsync(userId, id, content, GetActor(http), ct));
         });
@@ -52,19 +43,19 @@ internal static class ProfileChangeEndpoints
         api.MapDelete("/qualifications/{id:guid}", async (Guid userId, Guid id, HttpContext http, LecturerDirectory lecturers,
             ProfileStore store, CancellationToken ct) =>
         {
-            if (await FindRefusalAsync(http, lecturers, userId, access => access.CanEdit, ct) is { } refusal) return refusal;
+            if (await FindRefusalAsync(http, lecturers, userId, ct) is { } refusal) return refusal;
             return await store.DeleteQualificationAsync(userId, id, GetActor(http), ct) ? Results.NoContent() : MissingQualification();
         });
     }
 
     /// <summary>Returns null when the caller may make the change.</summary>
     private static async Task<IResult?> FindRefusalAsync(HttpContext http, LecturerDirectory lecturers, Guid userId,
-        Func<LecturerAccess, bool> allows, CancellationToken ct)
+        CancellationToken ct)
     {
         if (!IsAppRequest(http)) return MissingHeader();
         if (await lecturers.FindAccessAsync(userId, http.Features.Get<ICurrentUser>()!, ct) is not { } access)
             return LecturerDirectoryEndpoints.MissingLecturer();
-        return allows(access) ? null : Forbidden();
+        return access.CanEdit ? null : Forbidden();
     }
 
     private static async Task<IResult> SaveQualificationAsync(QualificationInput input,

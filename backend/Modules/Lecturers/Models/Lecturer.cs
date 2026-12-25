@@ -13,13 +13,11 @@ internal sealed record LecturerProfile : Lecturer
         ResearchInterests = researchInterests;
         Qualifications = qualifications;
         CanEdit = access.CanEdit;
-        CanEditTitles = access.CanEditTitles;
     }
 
     public string? ResearchInterests { get; }
     public List<Qualification> Qualifications { get; }
     public bool CanEdit { get; }
-    public bool CanEditTitles { get; }
 }
 
 internal sealed record Titles(string? AcademicRank, string? Degree)

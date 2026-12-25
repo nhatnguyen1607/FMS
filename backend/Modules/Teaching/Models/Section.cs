@@ -22,12 +22,13 @@ internal static class MajorFit
 
 /// <summary>Missing hours are only set when the viewer may see them; HoursVisible tells that apart from not configured.</summary>
 internal sealed record SectionLecturer(Guid Id, string Name, bool InDepartment, string MajorFit, bool Overloaded,
-    string? OverloadReason, bool HoursVisible, decimal? MissingHours);
+    string? OverloadReason, bool HoursVisible, decimal? MissingHours, Clash? Clash);
 
 internal sealed record Section(Guid Id, string ClassCode, int StudentCount, string Language, string ClassType, SectionCourse Course,
     IReadOnlyList<Session> Sessions, decimal? ConvertedHours, SectionLecturer? Lecturer)
 {
-    internal int WarningCount => (Lecturer?.MajorFit == MajorFit.Mismatch ? 1 : 0) + (Lecturer?.Overloaded == true ? 1 : 0);
+    internal int WarningCount => (Lecturer?.MajorFit == MajorFit.Mismatch ? 1 : 0) + (Lecturer?.Overloaded == true ? 1 : 0) +
+        (Lecturer?.Clash is null ? 0 : 1);
 }
 
 internal sealed record Clash(string ClassCode, string Room, short Weekday, short FirstPeriod, short LastPeriod);

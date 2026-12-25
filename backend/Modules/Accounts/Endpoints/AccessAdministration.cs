@@ -9,8 +9,6 @@ namespace Fms.Accounts.Endpoints;
 
 internal static class AccessAdministration
 {
-    private static readonly HashSet<string> DelegatedRoles = ["ViceDean", "DepartmentHead", "Lecturer", "Secretary"];
-
     internal static void MapAdministration(this IEndpointRouteBuilder routes)
     {
         var api = routes.MapGroup("/api/v1").RequireAuthorization();
@@ -43,13 +41,8 @@ internal static class AccessAdministration
         api.MapPost("/users/{id:guid}/assignments", async (Guid id, GrantRequest input, HttpContext http, AccessStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            var session = FmsAuthentication.GetSession(http);
-            var active = session.ActiveAssignment;
-            if (active.Role is not ("Admin" or "Dean")) return Forbidden();
+            if (FmsAuthentication.GetSession(http).ActiveAssignment.Role != "Admin") return Forbidden();
             if (input.Role is null || !RoleNames.All.Contains(input.Role)) return Error(400, "Vai trò không hợp lệ.");
-            if (active.Role == "Dean" && (!DelegatedRoles.Contains(input.Role) ||
-                (input.FacultyId is not null && active.FacultyId != input.FacultyId) || id == session.Id))
-                return Forbidden();
 
             var grant = input with
             {
@@ -62,12 +55,11 @@ internal static class AccessAdministration
                 (grant.Role == "ViceDean" && grant.Portfolio is not ("training" or "research")))
                 return Error(400, "Chọn Khoa và phạm vi phù hợp với vai trò.");
 
-            return await store.GrantAsync(id, grant, GetActor(http), active.FacultyId, ct) switch
+            return await store.GrantAsync(id, grant, GetActor(http), ct) switch
             {
                 GrantResult.Granted => Results.NoContent(),
                 GrantResult.DepartmentOutsideFaculty => Error(400, "Bộ môn không thuộc Khoa đã chọn."),
                 GrantResult.Missing => Error(404, "Không tìm thấy tài khoản hoặc Khoa."),
-                GrantResult.WorksInAnotherFaculty => Error(409, "Người này đang thuộc Bộ môn của Khoa khác. Hãy liên hệ Admin IT."),
                 _ => Error(409, "Quyền này đã được cấp."),
             };
         });
@@ -75,14 +67,13 @@ internal static class AccessAdministration
         api.MapDelete("/assignments/{id:guid}", async (Guid id, HttpContext http, AccessStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            var active = FmsAuthentication.GetSession(http).ActiveAssignment;
-            if (active.Role is not ("Admin" or "Dean")) return Forbidden();
+            if (FmsAuthentication.GetSession(http).ActiveAssignment.Role != "Admin") return Forbidden();
 
-            return await store.RevokeAsync(id, GetActor(http), active.FacultyId, ct) switch
+            return await store.RevokeAsync(id, GetActor(http), ct) switch
             {
                 AccessChange.Done => Results.NoContent(),
                 AccessChange.Forbidden => Forbidden(),
-                _ => Error(404, "Quyền này không tồn tại trong phạm vi bạn quản lý."),
+                _ => Error(404, "Không tìm thấy quyền này."),
             };
         });
     }

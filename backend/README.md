@@ -22,44 +22,41 @@ Người được tạo theo cách này tạm lấy email làm tên. Tên Google
 
 ## API quản trị
 
-Địa chỉ gốc là `/api/v1`. Chỉ Admin IT và Trưởng khoa dùng được. Trưởng khoa chỉ làm việc trong Khoa của phân quyền đang chọn. Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.
+Địa chỉ gốc là `/api/v1`. Chỉ Admin IT và Trưởng khoa dùng được. Trưởng khoa chỉ xem dữ liệu trong Khoa của phân quyền đang chọn. Khoa và Bộ môn chỉ xem, xem [Dữ liệu của các phòng](#dữ-liệu-của-các-phòng). Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.
 
 | Đường dẫn | Việc | Ai được dùng |
 | --- | --- | --- |
 | `GET /faculties` | Danh sách Khoa | Admin IT, Trưởng khoa |
-| `POST /faculties`, `PUT`, `DELETE /faculties/{id}` | Thêm, đổi tên, xóa Khoa | Admin IT |
 | `GET /departments` | Danh sách Bộ môn | Admin IT, Trưởng khoa |
-| `POST /departments`, `PUT`, `DELETE /departments/{id}` | Thêm, đổi tên, xóa Bộ môn | Admin IT, Trưởng khoa |
 | `GET /users` | Tìm, lọc và phân trang người dùng | Admin IT, Trưởng khoa |
 | `PATCH /users/{id}/status` | Khóa, mở khóa | Admin IT |
-| `POST /users/{id}/assignments`, `DELETE /assignments/{id}` | Cấp, thu hồi quyền | Admin IT, Trưởng khoa |
+| `POST /users/{id}/assignments`, `DELETE /assignments/{id}` | Cấp, thu hồi quyền | Admin IT |
 
 `GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20).
 
 ## API giảng viên
 
-Module Lecturers quản lý hồ sơ giảng viên: học hàm, học vị, hướng nghiên cứu, văn bằng và chứng chỉ. Giảng viên là người có ít nhất một vai trò Trưởng khoa, Phó Trưởng khoa, Trưởng Bộ môn hoặc Giảng viên. Địa chỉ gốc là `/api/v1/lecturers`. Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.
+Module Lecturers giữ hồ sơ giảng viên: học hàm, học vị (nhận từ nhà trường, chỉ xem), hướng nghiên cứu, văn bằng và chứng chỉ. Giảng viên là người có ít nhất một vai trò Trưởng khoa, Phó Trưởng khoa, Trưởng Bộ môn hoặc Giảng viên. Địa chỉ gốc là `/api/v1/lecturers`. Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.
 
 | Đường dẫn | Việc |
 | --- | --- |
 | `GET /` | Tìm, lọc và phân trang giảng viên |
 | `GET /departments` | Các Bộ môn dùng để lọc |
 | `GET /{userId}` | Xem một hồ sơ |
-| `PUT /{userId}/titles` | Sửa học hàm, học vị |
 | `PUT /{userId}/research` | Sửa hướng nghiên cứu |
 | `POST /{userId}/qualifications`, `PUT`, `DELETE /{userId}/qualifications/{id}` | Thêm, sửa, xóa văn bằng, chứng chỉ |
 
 Quyền theo phân quyền đang chọn:
 
-| Vai trò | Xem | Sửa học hàm, học vị | Sửa phần còn lại |
-| --- | --- | --- | --- |
-| Admin IT | Toàn trường | Toàn trường | Toàn trường |
-| Giáo vụ Khoa | Khoa của mình | Khoa của mình | Khoa của mình |
-| Trưởng khoa, Phó Trưởng khoa | Khoa của mình | Không | Hồ sơ của mình |
-| Trưởng Bộ môn | Bộ môn của mình | Không | Hồ sơ của mình |
-| Giảng viên | Hồ sơ của mình, không có danh sách | Không | Hồ sơ của mình |
+| Vai trò | Xem | Sửa hướng nghiên cứu, văn bằng, chứng chỉ |
+| --- | --- | --- |
+| Admin IT | Toàn trường | Toàn trường |
+| Giáo vụ Khoa | Khoa của mình | Khoa của mình |
+| Trưởng khoa, Phó Trưởng khoa | Khoa của mình | Hồ sơ của mình |
+| Trưởng Bộ môn | Bộ môn của mình | Hồ sơ của mình |
+| Giảng viên | Hồ sơ của mình, không có danh sách | Hồ sơ của mình |
 
-Giảng viên luôn xem và sửa được hồ sơ của mình (trừ học hàm, học vị), dù đang chọn vai trò nào. Người ngoài phạm vi và người không phải giảng viên đều trả về 404.
+Giảng viên luôn xem và sửa được phần này trong hồ sơ của mình, dù đang chọn vai trò nào. Người ngoài phạm vi và người không phải giảng viên đều trả về 404.
 
 `GET /` nhận `search`, `facultyId`, `departmentId`, `academicRank` (`GS`, `PGS`), `degree` (`TSKH`, `TS`, `THS`, `CN`), `page` và `pageSize` (tối đa 100, mặc định 20). `academicRank` và `degree` nhận thêm `none` để tìm người chưa có thông tin.
 
@@ -70,15 +67,54 @@ Giảng viên luôn xem và sửa được hồ sơ của mình (trừ học hà
 | Đường dẫn | Việc |
 | --- | --- |
 | `GET /semesters` | Các học kỳ |
-| `GET /courses`, `GET /courses/options` | Tìm học phần; Bộ môn và chuyên ngành để chọn |
-| `POST /courses`, `PUT`, `DELETE /courses/{id}` | Thêm, sửa, xóa học phần |
+| `GET /courses`, `GET /courses/options` | Tìm học phần; Bộ môn dùng để lọc |
 | `GET /teaching-plans`, `GET /teaching-plans/{id}` | Danh sách và chi tiết bản phân công |
-| `POST /teaching-plans/open` | Mở kỳ phân công cho mọi Bộ môn trong Khoa |
-| `POST /teaching-plans/{id}/sections`, `PUT`, `DELETE /course-sections/{id}` | Thêm, sửa, xóa lớp cùng lịch học |
+| `POST /teaching-plans/open` | Mở kỳ phân công cho mọi Bộ môn trong Khoa, lấy lớp từ dữ liệu của Phòng Đào tạo |
 | `GET /course-sections/{id}/candidates` | Giảng viên có thể chọn, kèm trùng lịch |
 | `PUT /course-sections/{id}/assignments` | Gán, đổi, bỏ giảng viên; lưu giải trình |
 | `POST /teaching-plans/{id}/submit`, `approve`, `reject`, `reopen` | Gửi, duyệt, từ chối, mở lại |
 | `GET /my-teaching` | Lịch dạy của người đang đăng nhập |
+
+## Dữ liệu của các phòng
+
+Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm và học vị do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
+
+1. Các phòng xuất tệp theo mẫu dưới đây.
+2. Admin IT đặt các tệp vào một thư mục trên máy chủ, ngoài thư mục mã nguồn. Chỉ tài khoản chạy backend và Admin IT được đọc thư mục này vì tệp có dữ liệu cá nhân.
+3. Đặt `SchoolData:Folder` (biến môi trường `SchoolData__Folder`) là đường dẫn của thư mục đó. Đường dẫn tương đối tính từ thư mục của `Fms.Api`.
+4. Khởi động lại backend. Backend đọc lại thư mục mỗi lần khởi động và ghi kết quả vào log.
+
+### Mẫu tệp
+
+Tệp CSV lưu dạng UTF-8 (trong Excel chọn **CSV UTF-8**), phân cách bằng dấu phẩy hoặc chấm phẩy. Dòng đầu có đúng các cột dưới đây, thứ tự tùy ý. Ô có dấu phân cách đặt trong dấu ngoặc kép. Ví dụ nằm trong `backend/Fms.Api/SampleData/`.
+
+| Tệp | Cột | Giá trị |
+| --- | --- | --- |
+| `faculties.csv` | `code`, `name` | Mã tối đa 20 ký tự |
+| `departments.csv` | `code`, `faculty_code`, `name` | |
+| `semesters.csv` | `code`, `starts_on`, `ends_on` | Mã như `20261` là học kỳ 1 năm học 2026–2027; ngày dạng `2026-08-17` |
+| `courses.csv` | `code`, `department_code`, `name`, `credits` | Số tín chỉ từ 1 đến 99 |
+| `lecturers.csv` | `staff_code`, `email`, `full_name`, `department_code`, `academic_rank`, `degree` | Email là tài khoản Google của trường; học hàm `GS`, `PGS` hoặc để trống; học vị `TSKH`, `TS`, `THS`, `CN` hoặc để trống |
+| `sections.csv` | `semester_code`, `class_code`, `course_code`, `student_count`, `language`, `class_type` | Ngôn ngữ `VI`, `EN`; loại lớp `STANDARD`, `CLC` |
+| `sessions.csv` | `semester_code`, `class_code`, `weekday`, `first_period`, `last_period`, `room` | Ngày `T2` đến `T7`, `CN`; mỗi buổi học một dòng |
+
+Có thể gửi riêng từng tệp, dữ liệu không có tệp thì giữ nguyên. Riêng `sections.csv` và `sessions.csv` phải đi cùng nhau và chứa đủ mọi lớp của từng học kỳ trong tệp.
+
+### Khi tệp có lỗi
+
+FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là không lưu dòng nào, dữ liệu đang có giữ nguyên và FMS vẫn chạy. Log ghi tên tệp, số dòng và lỗi.
+
+### Khi nạp lại
+
+- Dòng mới được thêm, dòng đã đổi được cập nhật theo mã. Khoa, Bộ môn, học phần, học kỳ và người không còn trong tệp vẫn được giữ.
+- Người mới chưa có vai trò. Admin IT cấp vai trò Giảng viên thì người đó mới xuất hiện trong danh sách giảng viên và khi phân công. Vai trò, trạng thái khóa, hướng nghiên cứu, văn bằng và chứng chỉ không bị đổi.
+- Bộ môn của giảng viên trong tệp thay thế Bộ môn đã chọn khi cấp quyền.
+- Bản phân công còn sửa được (bản nháp, bị từ chối) nhận dữ liệu mới và giữ giảng viên đã gán. Lớp bị bỏ mà còn giảng viên thì ở lại với cảnh báo cho đến khi Trưởng Bộ môn bỏ gán. Lịch mới làm trùng giờ thì báo trùng lịch. Cả hai trường hợp phải xử lý xong mới gửi được.
+- Bản đã gửi hoặc đã duyệt không đổi, chỉ hiện phần khác với dữ liệu mới. Bản đã gửi mà có khác biệt thì Trưởng khoa không duyệt được, cần từ chối để Bộ môn xem lại. Bản đã duyệt nhận dữ liệu mới khi Trưởng khoa mở lại.
+
+Khi có API của trường, viết một lớp khác của `ISchoolDataSource` thay cho `SchoolDataFiles`. Các phần còn lại không đổi.
+
+Profile `Fms.Api` nạp `SampleData`, chỉ dùng trên máy lập trình.
 
 ## Tài khoản mẫu
 
@@ -104,15 +140,13 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Catalog | `semesters`, `majors`, `courses`, `students` |
 | Files | `files` |
 | Notifications | `notifications` |
-| Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments` |
+| Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments`, `received_sections` |
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ (chỉ đọc) và học phần. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Files, Theses, Research và ba bảng cuối của Lecturers mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Files, Theses, Research và ba bảng cuối của Lecturers mới có bảng.
 
-FMS không tự tạo học kỳ. Danh sách học kỳ nằm trong `backend/Fms.Api/semesters.json`, lấy từ kế hoạch năm học của Trường, và được nạp mỗi lần khởi động. Khi có API của Trường, chỉ thay `ConfiguredSemesters` bằng một nguồn khác của `ISemesterSource`.
-
-Mỗi thay đổi về Khoa, Bộ môn, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

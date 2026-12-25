@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lecturer profiles: academic rank, degree, research interests and qualifications. Approved majors, faculty rules and yearly workloads have tables but no API or screen yet.
+Lecturer profiles: academic rank and degree, which the school sends, and the CV part that is written in FMS: research interests and qualifications. Approved majors, faculty rules and yearly workloads have tables but no API or screen yet.
 
 ## Data
 
@@ -13,15 +13,15 @@ Lecturer profiles: academic rank, degree, research interests and qualifications.
 
 A lecturer is a person with at least one of the roles Dean, ViceDean, DepartmentHead and Lecturer. Rights follow the active assignment.
 
-| Role | May read | May change |
+| Role | May read | May change the CV part |
 | --- | --- | --- |
 | Admin | Whole school | Whole school |
 | Secretary | Own faculty | Own faculty |
-| Dean, ViceDean | Own faculty | Own profile, without titles |
-| DepartmentHead | Own department | Own profile, without titles |
-| Lecturer | Own profile, no list | Own profile, without titles |
+| Dean, ViceDean | Own faculty | Own profile |
+| DepartmentHead | Own department | Own profile |
+| Lecturer | Own profile, no list | Own profile |
 
-Lecturers can always read and change their own profile, whatever the active role. Titles need Admin or Secretary with the person in scope.
+Lecturers can always read and change their own profile, whatever the active role. Nobody changes rank and degree in FMS.
 
 ## Interfaces
 
@@ -33,6 +33,7 @@ Lecturers can always read and change their own profile, whatever the active role
 - `LecturerScope.For` decides who may look at other people. `LecturerDirectory.FindAccessAsync` decides everything about one profile; call it before every read or change.
 - Every query uses `VisibleRoles`, so roles and departments of other faculties are never shown, not even through a filter. Only the owner of a profile sees all of their own roles.
 - Outside the scope and not a lecturer give the same 404.
+- `TitleReceiver` replaces rank and degree with what the school sent, also with an empty value. It never touches the CV part.
 - Every change starts with `BeginChangeAsync`, which locks the profile, and writes its history row in the same transaction. A change that changes nothing writes no row.
 - A rule that is missing or not approved is shown as not configured, never as 0.
 - The hours in `lecturer_workloads` are written together when the Dean closes the year. Before that they are calculated from the other modules.

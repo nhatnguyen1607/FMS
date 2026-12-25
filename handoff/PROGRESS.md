@@ -7,13 +7,13 @@ Update this file in the same commit as the work it describes.
 - Working base: handoff files, lint, tests, Git hooks, CI, numbered migrations with a checksum.
 - Foundation database: `users`, `faculties`, `departments`, `assignments`, `audit_logs`, joined by foreign keys.
 - Google sign-in only. The first sign-in records a person without rights. Passwords, the account form and Super Admin are gone.
-- Administration screens: faculties, departments, and people with filters and paging on the server. Granting and revoking roles, blocking and unblocking. A profile page for every role.
+- Administration screens: faculties and departments to read, and people with filters and paging on the server. Admin IT grants and revokes roles, blocks and unblocks. A profile page for every role.
 - Every change to faculties, departments, roles and people writes one row to `audit_logs` in the same transaction.
 - `Auth:FirstAdminEmail` gives a new database its first Admin IT.
 - Lecturers module: a list with filters by faculty, department, academic rank and degree, and a profile with research interests, education and certificates. Every change is recorded in the history.
 - Tables of the teaching, thesis, research and workload modules, with constraint tests. Theses, research and workloads have no API or screen yet.
-- Teaching assignment: the Secretary manages courses, opens a term and enters classes; the department head assigns lecturers and submits; the Dean approves, rejects or reopens. Clashes are refused across departments, a load above 150% needs a reason. Lecturers see their own timetable.
-- Semesters are received at start from `backend/Fms.Api/semesters.json`, which holds the yearly plans of the school.
+- Teaching assignment: the Secretary opens a term with the classes of the training office; the department head assigns lecturers and submits; the Dean approves, rejects or reopens. Clashes are refused across departments, a load above 150% needs a reason. Lecturers see their own timetable.
+- Faculties, departments, semesters, courses, classes with timetables and lecturers with rank and degree are received at start from CSV files. The format and the reload rules are in `backend/README.md`.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
@@ -30,15 +30,18 @@ Stop after each step so the result can be reviewed.
 - A student who takes a thesis again in a later semester failed the earlier one. Every attempt is kept.
 - A department head sees the missing hours of lecturers in their own department. A Dean may reopen an approved teaching plan with a reason.
 - Database, backend and frontend start separately.
-- FMS never creates semesters. The file is replaced by the API of the school when that is available.
+- The offices of the school own faculties, departments, semesters, courses, classes, timetables, ranks and degrees. FMS only shows them; the faculty still assigns lecturers and approves. The files are replaced by the APIs of the school when those are available.
+- Only Admin IT grants and revokes roles.
+- New data of the offices never drops a lecturer from a class and never changes a submitted or approved plan.
 - A lecturer outside the major of a course is a warning. A plan with a class without a lecturer cannot be submitted.
-- Until the personnel system is connected, the faculty secretary or Admin IT enters academic rank and degree.
 
 ## Known gaps
 
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the school approves its coefficients and quotas. There is no screen to enter them. The formula for converted hours also needs to be confirmed.
 - Notifications are stored but there is no screen to read them.
-- There is no Excel import or export and no transfer to the SIS yet.
+- The offices have not confirmed the file format. The files have no majors, so the expertise check shows that it is missing.
+- New files are only read when the backend starts.
+- There is no Excel export and no transfer to the SIS yet.
 - Leaving a profile while a form is open drops the text without a warning.
 - The history has no screen yet; it can only be read in the database.
 - Behind a proxy the history stores the proxy's address until deployment configures forwarded headers.

@@ -48,6 +48,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
             await reader.ReadAsync();
             OtherFaculty = reader.GetGuid(0);
         }
+        await using (var semesters = Source.CreateCommand("""
+            INSERT INTO semesters (code, academic_year, starts_on, ends_on)
+            VALUES ('20261', 2026, '2026-08-17', '2027-01-17'), ('20262', 2026, '2027-01-04', '2027-06-20')
+            """))
+            await semesters.ExecuteNonQueryAsync();
         OwnDepartment = await CreateDepartmentAsync(OwnFaculty);
         OtherDepartment = await CreateDepartmentAsync(OtherFaculty);
 

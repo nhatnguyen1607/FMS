@@ -6,7 +6,7 @@ using NpgsqlTypes;
 namespace Fms.Teaching.Data;
 
 /// <summary>Gives a section its main lecturer. Callers check the role first.</summary>
-internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hours, IAuditLog audit)
+internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IAuditLog audit)
 {
     /// <summary>An active person u with an academic role in the faculty of the department d.</summary>
     internal const string CanTeach = """
@@ -24,6 +24,7 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         var old = await FindAsync(connection, sectionId, ct);
         if (old == content) return null;
 
+        if (content is not null && await WasRemovedAsync(connection, plan.Id, sectionId, ct)) return Refusal.RemovedSection;
         if (old is not null && old.LecturerId != content?.LecturerId) await RemoveAsync(connection, transaction, sectionId, ct);
         if (content is not null)
         {
@@ -36,8 +37,17 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         }
 
         await audit.RecordAsync(connection, transaction, new(actor, "course_section.assigned", "course_sections", sectionId, old, content), ct);
+        if (content is null) await sections.UpdateAsync(connection, transaction, plan, actor, ct);
         await transaction.CommitAsync(ct);
         return null;
+    }
+
+    private static async Task<bool> WasRemovedAsync(NpgsqlConnection connection, Guid planId, Guid sectionId, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("SELECT class_code FROM course_sections WHERE id=@section", connection);
+        command.Parameters.AddWithValue("section", sectionId);
+        var code = await command.ExecuteScalarAsync(ct) as string;
+        return (await SchoolChanges.FindAsync(connection, planId, ct)).Any(change => change.Kind == SchoolChange.Removed && change.ClassCode == code);
     }
 
     private static async Task<AssignmentContent?> FindAsync(NpgsqlConnection connection, Guid sectionId, CancellationToken ct)

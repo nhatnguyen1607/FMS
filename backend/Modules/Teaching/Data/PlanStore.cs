@@ -6,14 +6,18 @@ using NpgsqlTypes;
 namespace Fms.Teaching.Data;
 
 /// <summary>Opens plans and moves them from one status to the next. Callers check the role first.</summary>
-internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IAuditLog audit, INotificationSender notifications)
+internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IAuditLog audit,
+    INotificationSender notifications)
 {
-    /// <summary>Creates a draft for every department of the faculty that has none, and tells their heads.</summary>
+    /// <summary>Creates a draft with the received sections for every department of the faculty that has none, and tells their heads.</summary>
     internal async Task<(int Opened, Refusal? Refusal)> OpenAsync(Guid semesterId, PlanScope scope, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         if (!await SemesterExistsAsync(connection, semesterId, ct)) return (0, new(400, "Hãy chọn một học kỳ có trong danh sách."));
+
+        if (!await HasReceivedSectionsAsync(connection, semesterId, scope, ct))
+            return (0, new(409, "Chưa nhận được dữ liệu lớp học phần của học kỳ này từ Phòng Đào tạo."));
 
         var opened = await AddDraftsAsync(connection, transaction, semesterId, scope, ct);
         if (opened.Count == 0) return (0, new(409, "Mọi Bộ môn trong Khoa đã có bản phân công của học kỳ này."));
@@ -21,6 +25,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
         {
             await audit.RecordAsync(connection, transaction, new(actor, "teaching_plan.opened", "teaching_plans", planId, null,
                 new { semesterId, departmentId, status = PlanStatus.Draft }), ct);
+            var plan = await PlanLock.ByPlanAsync(connection, transaction, planId, scope, ct);
+            await sections.UpdateAsync(connection, transaction, plan!, actor, ct);
             await NotifyAsync(connection, transaction, "teaching_plan.opened", planId, HeadsOfDepartment, departmentId, ct);
         }
         await transaction.CommitAsync(ct);
@@ -32,7 +38,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
             CheckReadyAsync);
 
     internal Task<Refusal?> ApproveAsync(Guid planId, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Approved, "teaching_plan.approved", null), actor, ct);
+        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Approved, "teaching_plan.approved", null), actor, ct,
+            CheckUnchangedAsync);
 
     internal Task<Refusal?> RejectAsync(Guid planId, string reason, PlanScope scope, Actor actor, CancellationToken ct) =>
         MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Rejected, "teaching_plan.rejected", reason), actor, ct);
@@ -56,6 +63,7 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
         if (check is not null && await check(connection, transaction, plan, ct) is { } refusal) return refusal;
 
         await SaveStatusAsync(connection, transaction, planId, move, actor, ct);
+        if (PlanStatus.CanBeEdited(move.To)) await sections.UpdateAsync(connection, transaction, plan, actor, ct);
         await audit.RecordAsync(connection, transaction, new(actor, move.Action, "teaching_plans", planId,
             new { status = plan.Status }, new { status = move.To, note = move.Note }), ct);
         await (move.Reviewed
@@ -69,14 +77,22 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
         CancellationToken ct)
     {
         await hours.RefreshAsync(connection, transaction, plan, ct);
-        var sections = await ReadAssignedAsync(connection, plan.Id, ct);
-        if (sections.Count == 0) return new(409, "Bản phân công chưa có lớp nào nên chưa thể gửi.");
+        var assigned = await ReadAssignedAsync(connection, plan.Id, ct);
+        if (assigned.Count == 0) return new(409, "Bản phân công chưa có lớp nào nên chưa thể gửi.");
 
-        var unassigned = sections.Where(section => section.LecturerId is null).Select(section => section.ClassCode).ToList();
+        var removed = (await SchoolChanges.FindAsync(connection, plan.Id, ct)).Select(change => change.ClassCode).ToList();
+        if (removed.Count > 0)
+            return new(409, $"Phòng Đào tạo đã bỏ {removed.Count} lớp còn giảng viên: {ListSome(removed)}. Hãy bỏ giảng viên khỏi các lớp này.");
+
+        var clashes = await TeachingSql.FindClashesAsync(connection, [plan.Id], ct);
+        var clashing = assigned.Where(section => clashes.ContainsKey(section.Id)).Select(section => section.ClassCode).ToList();
+        if (clashing.Count > 0) return new(409, $"Giảng viên đang trùng lịch ở {clashing.Count} lớp: {ListSome(clashing)}.");
+
+        var unassigned = assigned.Where(section => section.LecturerId is null).Select(section => section.ClassCode).ToList();
         if (unassigned.Count > 0)
             return new(409, $"Còn {unassigned.Count} lớp chưa có giảng viên: {ListSome(unassigned)}.");
 
-        var lecturers = sections.ToLookup(section => section.LecturerId!.Value);
+        var lecturers = assigned.ToLookup(section => section.LecturerId!.Value);
         var loads = await hours.ReadLoadsAsync(connection, [.. lecturers.Select(lecturer => lecturer.Key)], plan.AcademicYear, ct);
         var unexplained = lecturers.Where(lecturer => loads[lecturer.Key].Overloaded && lecturer.All(section => section.Reason is null))
             .Select(lecturer => lecturer.First().LecturerName!).ToList();
@@ -85,22 +101,33 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
             : null;
     }
 
+    private static async Task<Refusal?> CheckUnchangedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, PlanLock plan,
+        CancellationToken ct)
+    {
+        var changed = (await SchoolChanges.FindAsync(connection, plan.Id, ct)).Select(change => change.ClassCode).ToList();
+        return changed.Count > 0
+            ? new(409, $"Phòng Đào tạo đã đổi dữ liệu của {changed.Count} lớp sau khi gửi: {ListSome(changed)}. " +
+                "Hãy từ chối để Bộ môn xem lại theo dữ liệu mới.")
+            : null;
+    }
+
     private static string ListSome(List<string> names) =>
         string.Join(", ", names.Take(5)) + (names.Count > 5 ? ", …" : "");
 
-    private static async Task<List<(string ClassCode, Guid? LecturerId, string? LecturerName, string? Reason)>> ReadAssignedAsync(
+    private static async Task<List<(Guid Id, string ClassCode, Guid? LecturerId, string? LecturerName, string? Reason)>> ReadAssignedAsync(
         NpgsqlConnection connection, Guid planId, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT s.class_code,u.id,u.full_name,a.overload_reason FROM course_sections s
+            SELECT s.id,s.class_code,u.id,u.full_name,a.overload_reason FROM course_sections s
             LEFT JOIN teaching_assignments a ON a.section_id=s.id AND a.teaching_role='MAIN' LEFT JOIN users u ON u.id=a.lecturer_id
             WHERE s.plan_id=@plan ORDER BY s.class_code
             """, connection);
         command.Parameters.AddWithValue("plan", planId);
         await using var reader = await command.ExecuteReaderAsync(ct);
-        var sections = new List<(string, Guid?, string?, string?)>();
+        var sections = new List<(Guid, string, Guid?, string?, string?)>();
         while (await reader.ReadAsync(ct))
-            sections.Add((reader.GetString(0), TeachingSql.ReadId(reader, 1), TeachingSql.ReadText(reader, 2), TeachingSql.ReadText(reader, 3)));
+            sections.Add((reader.GetGuid(0), reader.GetString(1), TeachingSql.ReadId(reader, 2), TeachingSql.ReadText(reader, 3),
+                TeachingSql.ReadText(reader, 4)));
         return sections;
     }
 
@@ -123,6 +150,18 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, IA
     {
         await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM semesters WHERE id=@id)", connection);
         command.Parameters.AddWithValue("id", semesterId);
+        return (bool)(await command.ExecuteScalarAsync(ct))!;
+    }
+
+    private static async Task<bool> HasReceivedSectionsAsync(NpgsqlConnection connection, Guid semesterId, PlanScope scope,
+        CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand($"""
+            SELECT EXISTS (SELECT 1 FROM received_sections r JOIN courses c ON c.id=r.course_id JOIN departments d ON d.id=c.department_id
+                WHERE r.semester_id=@semester AND {TeachingSql.PlanInScope})
+            """, connection);
+        command.Parameters.AddWithValue("semester", semesterId);
+        TeachingSql.AddScope(command, scope);
         return (bool)(await command.ExecuteScalarAsync(ct))!;
     }
 
