@@ -25,6 +25,7 @@ const paths = {
   alert: <><path d="M10.3 4.6 3 17.3A1.8 1.8 0 0 0 4.6 20h14.8a1.8 1.8 0 0 0 1.6-2.7L13.7 4.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   cross: <path d="M6 6l12 12M18 6 6 18"/>,
+  menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
   exit: <><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m3-12 4 4-4 4m-5-4h12"/></>,
 } satisfies Record<string, ReactNode>;
 
