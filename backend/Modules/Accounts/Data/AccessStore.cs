@@ -6,20 +6,20 @@ using static Fms.Accounts.Data.AccountSql;
 
 namespace Fms.Accounts.Data;
 
-internal enum GrantResult { Granted, Missing, DepartmentOutsideFaculty, WorksInAnotherFaculty, AlreadyGranted }
+internal enum GrantResult { Granted, Missing, DepartmentOutsideFaculty, AlreadyGranted }
 internal enum AccessChange { Done, Missing, Forbidden }
 
 internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
 {
     internal const long AdminLockId = 48011960;
 
-    internal async Task<GrantResult> GrantAsync(Guid userId, GrantRequest grant, Actor actor, Guid? scope, CancellationToken ct)
+    internal async Task<GrantResult> GrantAsync(Guid userId, GrantRequest grant, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         try
         {
-            if (await FindGrantTargetAsync(connection, transaction, userId, grant, scope, ct) is not { } target)
+            if (await FindGrantTargetAsync(connection, transaction, userId, grant, ct) is not { } target)
                 return GrantResult.Missing;
             if (!target.DepartmentFits) return GrantResult.DepartmentOutsideFaculty;
 
@@ -29,8 +29,6 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
                 "DepartmentHead" when target.DepartmentId is null => grant.DepartmentId,
                 _ => null,
             };
-            if (workplace is not null && scope is not null && target.FacultyId is not null && target.FacultyId != scope)
-                return GrantResult.WorksInAnotherFaculty;
 
             var changesDepartment = workplace is not null && workplace != target.DepartmentId;
             var added = await AddAssignmentAsync(connection, transaction, userId, grant, actor, ct);
@@ -50,24 +48,19 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
         }
     }
 
-    internal async Task<AccessChange> RevokeAsync(Guid id, Actor actor, Guid? scope, CancellationToken ct)
+    internal async Task<AccessChange> RevokeAsync(Guid id, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        if (scope is null && !await IsStillAdminAsync(connection, transaction, actor, ct)) return AccessChange.Forbidden;
+        if (!await IsStillAdminAsync(connection, transaction, actor, ct)) return AccessChange.Forbidden;
 
         Guid userId;
         GrantRequest revoked;
         await using (var find = new NpgsqlCommand("""
-            SELECT a.user_id,a.role,a.faculty_id,a.department_id,a.portfolio FROM assignments a
-            WHERE a.id=@id AND (@scope IS NULL OR (
-                a.faculty_id=@scope AND a.role IN ('ViceDean','DepartmentHead','Lecturer','Secretary')
-                AND NOT EXISTS (SELECT 1 FROM assignments admin WHERE admin.user_id=a.user_id AND admin.role='Admin')))
-            FOR UPDATE OF a
+            SELECT user_id,role,faculty_id,department_id,portfolio FROM assignments WHERE id=@id FOR UPDATE
             """, connection, transaction))
         {
             find.Parameters.AddWithValue("id", id);
-            find.Parameters.AddWithValue("scope", NpgsqlDbType.Uuid, (object?)scope ?? DBNull.Value);
             await using var reader = await find.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct)) return AccessChange.Missing;
             userId = reader.GetGuid(0);
@@ -114,9 +107,8 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
         find.Parameters.AddWithValue("email", email);
         var userId = (Guid)(await find.ExecuteScalarAsync(ct))!;
 
-        var system = new Actor(null, null);
-        await ChangeStatusAsync(connection, transaction, userId, "ACTIVE", system, ct);
-        await AddAssignmentAsync(connection, transaction, userId, new("Admin", null, null, null), system, ct);
+        await ChangeStatusAsync(connection, transaction, userId, "ACTIVE", Actor.System, ct);
+        await AddAssignmentAsync(connection, transaction, userId, new("Admin", null, null, null), Actor.System, ct);
         await transaction.CommitAsync(ct);
     }
 
@@ -128,10 +120,10 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
         command.Parameters.AddWithValue("portfolio", NpgsqlDbType.Text, (object?)portfolio ?? DBNull.Value);
     }
 
-    private sealed record GrantTarget(Guid? DepartmentId, Guid? FacultyId, bool DepartmentFits);
+    private sealed record GrantTarget(Guid? DepartmentId, bool DepartmentFits);
 
     private static async Task<GrantTarget?> FindGrantTargetAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, GrantRequest grant, Guid? scope, CancellationToken ct)
+        Guid userId, GrantRequest grant, CancellationToken ct)
     {
         // NO KEY: a history row that names this person must not wait, or two people changing each other would deadlock.
         // Lock first: the next statement then reads the department that a parallel grant may have just changed.
@@ -139,20 +131,17 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
         lockUser.Parameters.AddWithValue("user", userId);
         await lockUser.ExecuteNonQueryAsync(ct);
 
-        await using var find = new NpgsqlCommand($"""
-            SELECT u.department_id,workplace.faculty_id,
+        await using var find = new NpgsqlCommand("""
+            SELECT u.department_id,
                 @department IS NULL OR EXISTS (SELECT 1 FROM departments WHERE id=@department AND faculty_id=@faculty)
-            FROM users u LEFT JOIN departments workplace ON workplace.id=u.department_id
-            WHERE u.id=@user AND (@scope IS NULL OR ({VisibleToDean}))
-                AND (@faculty IS NULL OR EXISTS (SELECT 1 FROM faculties WHERE id=@faculty))
+            FROM users u WHERE u.id=@user AND (@faculty IS NULL OR EXISTS (SELECT 1 FROM faculties WHERE id=@faculty))
             """, connection, transaction);
         find.Parameters.AddWithValue("user", userId);
         find.Parameters.AddWithValue("faculty", NpgsqlDbType.Uuid, (object?)grant.FacultyId ?? DBNull.Value);
         find.Parameters.AddWithValue("department", NpgsqlDbType.Uuid, (object?)grant.DepartmentId ?? DBNull.Value);
-        find.Parameters.AddWithValue("scope", NpgsqlDbType.Uuid, (object?)scope ?? DBNull.Value);
         await using var reader = await find.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct)
-            ? new(ReadNullable<Guid?>(reader, 0), ReadNullable<Guid?>(reader, 1), reader.GetBoolean(2))
+            ? new(ReadNullable<Guid?>(reader, 0), reader.GetBoolean(1))
             : null;
     }
 

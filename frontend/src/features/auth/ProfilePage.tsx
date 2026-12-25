@@ -144,7 +144,7 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
                 </tr>;
               })}</tbody>
             </table>
-          </div> : <p className="profile-empty">Tài khoản chưa được cấp vai trò nào. Hãy liên hệ Trưởng khoa hoặc Admin IT để được cấp quyền.</p>}
+          </div> : <p className="profile-empty">Tài khoản chưa được cấp vai trò nào. Hãy liên hệ Admin IT để được cấp quyền.</p>}
         </section>
       </div>}
     </main>

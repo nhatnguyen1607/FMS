@@ -52,7 +52,6 @@ export type LecturerProfile = Lecturer & {
   researchInterests: string | null;
   qualifications: Qualification[];
   canEdit: boolean;
-  canEditTitles: boolean;
 };
 
 export type LecturerPage = Page<Lecturer>;

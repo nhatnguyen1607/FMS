@@ -1,8 +1,10 @@
 # Faculties
 
-Faculties owns the public tables `faculties` and `departments`. Admin can create, rename and delete faculties and departments. A Dean can list their own faculty and manage its departments. A department never moves to another faculty. Foreign keys prevent deleting a faculty or department that is in use. Names are case-insensitively unique within their scope.
+Faculties owns the public tables `faculties` and `departments`. Both belong to the school: the API only lists them, for Admin (whole school) and Dean (own faculty). Never add an endpoint that changes them.
 
-Every change writes its history through `IAuditLog` from `Fms.Shared` in the same transaction. This module does not reference Accounts.
+`FacultyReceiver` saves what the school sent. It finds a row by its code, or by its name while it has no code yet. Rows that are no longer sent stay, because people and plans point at them. A department that comes with another faculty is refused, because a move changes who may see its data. Names are case-insensitively unique within their scope.
+
+Every received change writes its history through `IAuditLog` from `Fms.Shared` in the same transaction. This module does not reference Accounts.
 
 Modules can read both tables through SQL joins. The Accounts sample setup calls `FacultiesModule.EnsureSampleDepartmentAsync` to create the sample department.
 

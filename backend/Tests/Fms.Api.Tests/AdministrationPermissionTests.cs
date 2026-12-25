@@ -9,18 +9,7 @@ namespace Fms.Api.Tests;
 public class AdministrationPermissionTests
 {
     private const string Api = "/api/v1";
-    private static readonly (string Operation, HttpStatusCode Status, bool AdminOnly)[] Writes =
-    [
-        ("create faculty", HttpStatusCode.OK, true),
-        ("update faculty", HttpStatusCode.OK, true),
-        ("delete faculty", HttpStatusCode.NoContent, true),
-        ("create department", HttpStatusCode.OK, false),
-        ("update department", HttpStatusCode.OK, false),
-        ("delete department", HttpStatusCode.NoContent, false),
-        ("block user", HttpStatusCode.NoContent, true),
-        ("grant assignment", HttpStatusCode.NoContent, false),
-        ("revoke assignment", HttpStatusCode.NoContent, false),
-    ];
+    private static readonly string[] Writes = ["block user", "grant assignment", "revoke assignment"];
     private readonly DatabaseFixture database;
     private AccountStore Accounts => database.Services.GetRequiredService<AccountStore>();
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -41,29 +30,13 @@ public class AdministrationPermissionTests
         { "Admin", true },
     };
 
-    public static TheoryData<string, string, HttpStatusCode> WriteAccess
-    {
-        get
-        {
-            var cases = new TheoryData<string, string, HttpStatusCode>();
-            foreach (var row in ReadAccess)
-                foreach (var (operation, status, adminOnly) in Writes)
-                {
-                    var (role, canManageAccounts) = row.Data;
-                    var allowed = adminOnly ? role == "Admin" : canManageAccounts;
-                    cases.Add(role, operation, allowed ? status : HttpStatusCode.Forbidden);
-                }
-            return cases;
-        }
-    }
-
-    public static TheoryData<string, string> WritesWithoutHeader
+    public static TheoryData<string, string> WriteAccess
     {
         get
         {
             var cases = new TheoryData<string, string>();
-            foreach (var (operation, _, adminOnly) in Writes)
-                cases.Add(adminOnly ? "Admin" : "Dean", operation);
+            foreach (var row in ReadAccess)
+                foreach (var operation in Writes) cases.Add(row.Data.Item1, operation);
             return cases;
         }
     }
@@ -83,20 +56,22 @@ public class AdministrationPermissionTests
 
     [Theory]
     [MemberData(nameof(WriteAccess))]
-    public async Task Writes_enforce_role_permissions(string role, string operation, HttpStatusCode expected)
+    public async Task Only_an_admin_blocks_people_and_grants_or_revokes_roles(string role, string operation)
     {
         using var request = await PrepareWriteAsync(operation, includeHeader: true);
         using var response = await database.BrowserFor(role).SendAsync(request, Cancel);
 
-        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(role == "Admin" ? HttpStatusCode.NoContent : HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Theory]
-    [MemberData(nameof(WritesWithoutHeader))]
-    public async Task Writes_require_the_app_header(string role, string operation)
+    [InlineData("block user")]
+    [InlineData("grant assignment")]
+    [InlineData("revoke assignment")]
+    public async Task Writes_require_the_app_header(string operation)
     {
         using var request = await PrepareWriteAsync(operation, includeHeader: false);
-        using var response = await database.BrowserFor(role).SendAsync(request, Cancel);
+        using var response = await database.Admin.SendAsync(request, Cancel);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -120,40 +95,10 @@ public class AdministrationPermissionTests
         Assert.Equal(seesOtherFaculty, accounts.Contains(otherAccount));
     }
 
-    [Fact]
-    public async Task Dean_cannot_revoke_an_assignment_in_another_faculty()
-    {
-        var assignment = await CreateLecturerAssignmentAsync(database.OtherFaculty);
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/assignments/{assignment}", null);
-        using var response = await database.Dean.SendAsync(request, Cancel);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
     private async Task<HttpRequestMessage> PrepareWriteAsync(string operation, bool includeHeader)
     {
         switch (operation)
         {
-            case "create faculty":
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/faculties",
-                    new { name = UniqueName() }, includeHeader);
-            case "update faculty":
-                var update = await database.CreateFacultyAsync();
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Put, $"{Api}/faculties/{update}",
-                    new { name = UniqueName() }, includeHeader);
-            case "delete faculty":
-                var delete = await database.CreateFacultyAsync();
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/faculties/{delete}", null, includeHeader);
-            case "create department":
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/departments",
-                    new { facultyId = database.OwnFaculty, name = UniqueName() }, includeHeader);
-            case "update department":
-                var renamed = await database.CreateDepartmentAsync(database.OwnFaculty);
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Put, $"{Api}/departments/{renamed}",
-                    new { name = UniqueName() }, includeHeader);
-            case "delete department":
-                var removed = await database.CreateDepartmentAsync(database.OwnFaculty);
-                return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/departments/{removed}", null, includeHeader);
             case "block user":
                 var blocked = await database.CreateAccountAsync(UniqueName(), "Lecturer");
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Patch, $"{Api}/users/{blocked}/status",
@@ -163,16 +108,16 @@ public class AdministrationPermissionTests
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/users/{userId}/assignments",
                     new { facultyId = database.OwnFaculty, role = "Secretary" }, includeHeader);
             case "revoke assignment":
-                var assignment = await CreateLecturerAssignmentAsync(database.OwnFaculty);
+                var assignment = await CreateLecturerAssignmentAsync();
                 return DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/assignments/{assignment}", null, includeHeader);
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation, null);
         }
     }
 
-    private async Task<Guid> CreateLecturerAssignmentAsync(Guid facultyId)
+    private async Task<Guid> CreateLecturerAssignmentAsync()
     {
-        var account = await database.CreateAccountAsync(UniqueName(), "Lecturer", facultyId);
+        var account = await database.CreateAccountAsync(UniqueName(), "Lecturer");
         var session = await Accounts.FindSessionAsync(account, null, Cancel);
         return session!.ActiveAssignment.Id;
     }

@@ -1,0 +1,5 @@
+staff_code,email,full_name,department_code,academic_rank,degree
+MAU-01,gv01@example.com,Giảng viên mẫu 01,BM-MAU,PGS,TS
+MAU-02,gv02@example.com,Giảng viên mẫu 02,BM-MAU,,TS
+MAU-03,gv03@example.com,Giảng viên mẫu 03,BM-MAU-2,,THS
+MAU-04,gv04@example.com,Giảng viên mẫu 04,BM-MAU-3,GS,TSKH

@@ -24,13 +24,7 @@ public class PermissionTests
     [InlineData("POST", Auth + "/scope")]
     [InlineData("POST", Auth + "/logout")]
     [InlineData("GET", Api + "/faculties")]
-    [InlineData("POST", Api + "/faculties")]
-    [InlineData("PUT", Api + "/faculties/00000000-0000-0000-0000-000000000001")]
-    [InlineData("DELETE", Api + "/faculties/00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", Api + "/departments")]
-    [InlineData("POST", Api + "/departments")]
-    [InlineData("PUT", Api + "/departments/00000000-0000-0000-0000-000000000001")]
-    [InlineData("DELETE", Api + "/departments/00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", Api + "/users")]
     [InlineData("PATCH", Api + "/users/00000000-0000-0000-0000-000000000001/status")]
     [InlineData("POST", Api + "/users/00000000-0000-0000-0000-000000000001/assignments")]
@@ -38,7 +32,6 @@ public class PermissionTests
     [InlineData("GET", Api + "/lecturers")]
     [InlineData("GET", Api + "/lecturers/departments")]
     [InlineData("GET", Api + "/lecturers/00000000-0000-0000-0000-000000000001")]
-    [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/titles")]
     [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/research")]
     [InlineData("POST", Api + "/lecturers/00000000-0000-0000-0000-000000000001/qualifications")]
     [InlineData("PUT", Api + "/lecturers/00000000-0000-0000-0000-000000000001/qualifications/00000000-0000-0000-0000-000000000002")]
@@ -62,21 +55,17 @@ public class PermissionTests
         Assert.All(departments, department => Assert.Equal(database.OwnFaculty, department.GetProperty("facultyId").GetGuid()));
     }
 
-    [Theory]
-    [InlineData("Secretary", true)]
-    [InlineData("Dean", false)]
-    [InlineData("Admin", false)]
-    public async Task Dean_cannot_grant_roles_outside_their_role_or_faculty(string role, bool otherFaculty)
-    {
-        var userId = await database.CreateAccountAsync(UniqueCode(), "Lecturer");
-        var status = await GrantAsDeanAsync(userId, otherFaculty ? database.OtherFaculty : database.OwnFaculty, role);
-        Assert.Equal(HttpStatusCode.Forbidden, status);
-    }
-
     [Fact]
-    public async Task Dean_cannot_grant_themselves_a_role()
+    public async Task Dean_grants_and_revokes_nothing_not_even_a_department_head()
     {
-        Assert.Equal(HttpStatusCode.Forbidden, await GrantAsDeanAsync(database.UserFor("Dean"), database.OwnFaculty, "Secretary"));
+        var userId = await database.CreateAccountAsync(UniqueCode(), "Lecturer", membership: database.OwnDepartment);
+        foreach (var role in new[] { "DepartmentHead", "Lecturer", "Secretary", "Dean", "Admin" })
+            Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(database.Dean, HttpMethod.Post,
+                $"{Api}/users/{userId}/assignments", new { facultyId = database.OwnFaculty, departmentId = database.OwnDepartment, role }));
+
+        var assignment = await database.ReadAsync<Guid>("SELECT id FROM assignments WHERE user_id=@id", userId);
+        Assert.Equal(HttpStatusCode.Forbidden, await RevokeAsync(database.Dean, assignment));
+        Assert.Equal(1L, await database.ReadAsync<long>("SELECT count(*) FROM assignments WHERE user_id=@id", userId));
     }
 
     [Fact]
@@ -103,23 +92,6 @@ public class PermissionTests
         Assert.Empty(accounts[ownMemberElsewhere].GetProperty("assignments").EnumerateArray());
         Assert.True(accounts[ownMemberElsewhere].GetProperty("assignedElsewhere").GetBoolean());
         Assert.Equal(ownAssignment, Assert.Single(accounts[dual].GetProperty("assignments").EnumerateArray()).GetProperty("id").GetGuid());
-
-        Assert.Equal(HttpStatusCode.NotFound, await GrantAsDeanAsync(other, database.OwnFaculty, "Secretary"));
-        Assert.Equal(HttpStatusCode.NotFound, await GrantAsDeanAsync(otherMember, database.OwnFaculty, "Secretary"));
-        Assert.Equal(HttpStatusCode.NotFound, await GrantAsDeanAsync(admin, database.OwnFaculty, "Secretary"));
-        Assert.Equal(HttpStatusCode.NoContent, await GrantAsDeanAsync(ownMember, database.OwnFaculty, "Secretary"));
-        Assert.Equal(HttpStatusCode.NoContent, await GrantAsDeanAsync(unassigned, database.OwnFaculty, "Secretary"));
-    }
-
-    [Fact]
-    public async Task Dean_cannot_revoke_delegated_roles_held_by_an_admin_or_revoke_a_dean()
-    {
-        var admin = await database.CreateAccountAsync(UniqueCode(), "Admin");
-        var lecturer = await database.AddAssignmentAsync(admin, "Lecturer");
-        var dean = await database.CreateAccountAsync(UniqueCode());
-        var deanAssignment = await database.AddAssignmentAsync(dean, "Dean");
-        Assert.Equal(HttpStatusCode.NotFound, await RevokeAsync(database.Dean, lecturer));
-        Assert.Equal(HttpStatusCode.NotFound, await RevokeAsync(database.Dean, deanAssignment));
     }
 
     [Fact]
@@ -176,13 +148,6 @@ public class PermissionTests
         Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
         using var me = await browser.GetAsync(Auth + "/me", Cancel);
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
-    }
-
-    private async Task<HttpStatusCode> GrantAsDeanAsync(Guid userId, Guid facultyId, string role)
-    {
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/users/{userId}/assignments", new { facultyId, role });
-        using var response = await database.Dean.SendAsync(request, Cancel);
-        return response.StatusCode;
     }
 
     private static async Task<HttpStatusCode> RevokeAsync(HttpClient browser, Guid id)

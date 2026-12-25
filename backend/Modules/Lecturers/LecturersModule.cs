@@ -1,5 +1,7 @@
 using Fms.Lecturers.Data;
 using Fms.Lecturers.Endpoints;
+using Fms.Lecturers.Interfaces;
+using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +13,12 @@ public static class LecturersModule
     {
         services.AddSingleton<LecturerDirectory>();
         services.AddSingleton<ProfileStore>();
+        services.AddSingleton<TitleReceiver>();
+        services.AddSingleton<ITeachingStandards, TeachingStandards>();
     }
+
+    public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>
+        services.GetRequiredService<TitleReceiver>().ReceiveAsync(delivery, ct);
 
     public static void MapLecturers(this IEndpointRouteBuilder routes)
     {

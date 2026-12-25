@@ -10,33 +10,11 @@ internal sealed class ProfileStore(NpgsqlDataSource database, IAuditLog audit)
 {
     internal const string DuplicateQualification = "qualifications_once";
 
-    internal async Task ChangeTitlesAsync(Guid userId, Titles titles, Actor actor, CancellationToken ct)
-    {
-        await using var connection = await database.OpenConnectionAsync(ct);
-        await using var transaction = await BeginChangeAsync(connection, userId, ct);
-        var old = (await FindProfileAsync(connection, transaction, userId, ct)).Titles;
-        if (old == titles) return;
-
-        await using var save = new NpgsqlCommand("""
-            INSERT INTO lecturer_profiles (user_id, academic_rank, degree) VALUES (@user, @rank, @degree)
-            ON CONFLICT (user_id) DO UPDATE
-            SET academic_rank=EXCLUDED.academic_rank, degree=EXCLUDED.degree, updated_at = now()
-            """, connection, transaction);
-        save.Parameters.AddWithValue("user", userId);
-        AddText(save, "rank", titles.AcademicRank);
-        AddText(save, "degree", titles.Degree);
-        await save.ExecuteNonQueryAsync(ct);
-
-        await audit.RecordAsync(connection, transaction,
-            new(actor, "lecturer.titles_changed", "lecturer_profiles", userId, old, titles), ct);
-        await transaction.CommitAsync(ct);
-    }
-
     internal async Task ChangeResearchAsync(Guid userId, string? researchInterests, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await BeginChangeAsync(connection, userId, ct);
-        var old = (await FindProfileAsync(connection, transaction, userId, ct)).ResearchInterests;
+        var old = await FindResearchAsync(connection, transaction, userId, ct);
         if (old == researchInterests) return;
 
         await using var save = new NpgsqlCommand("""
@@ -124,16 +102,13 @@ internal sealed class ProfileStore(NpgsqlDataSource database, IAuditLog audit)
         return transaction;
     }
 
-    private static async Task<(Titles Titles, string? ResearchInterests)> FindProfileAsync(NpgsqlConnection connection,
-        NpgsqlTransaction transaction, Guid userId, CancellationToken ct)
+    private static async Task<string?> FindResearchAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
+        CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT academic_rank,degree,research_interests FROM lecturer_profiles WHERE user_id=@user", connection, transaction);
+            "SELECT research_interests FROM lecturer_profiles WHERE user_id=@user", connection, transaction);
         command.Parameters.AddWithValue("user", userId);
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        return await reader.ReadAsync(ct)
-            ? (new(ReadText(reader, 0), ReadText(reader, 1)), ReadText(reader, 2))
-            : (new(null, null), null);
+        return await command.ExecuteScalarAsync(ct) as string;
     }
 
     private static async Task<QualificationContent?> FindQualificationAsync(NpgsqlConnection connection,

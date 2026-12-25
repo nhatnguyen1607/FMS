@@ -89,12 +89,11 @@ internal sealed class LecturerDirectory(NpgsqlDataSource database)
     internal async Task<LecturerAccess?> FindAccessAsync(Guid userId, ICurrentUser caller, CancellationToken ct)
     {
         var managed = LecturerScope.For(caller.Active) is { } scope && await IsLecturerAsync(userId, scope, ct) ? scope : null;
-        var canEditTitles = managed is not null && caller.Active.Role is "Admin" or "Secretary";
         if (userId == caller.Id)
             return await IsLecturerAsync(userId, LecturerScope.WholeSchool, ct)
-                ? new(LecturerScope.WholeSchool, CanEdit: true, canEditTitles)
+                ? new(LecturerScope.WholeSchool, CanEdit: true)
                 : null;
-        return managed is null ? null : new(managed, CanEdit: canEditTitles, canEditTitles);
+        return managed is null ? null : new(managed, CanEdit: caller.Active.Role is "Admin" or "Secretary");
     }
 
     internal async Task<LecturerProfile?> FindProfileAsync(Guid userId, LecturerAccess access, CancellationToken ct)

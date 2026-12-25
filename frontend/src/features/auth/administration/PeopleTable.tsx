@@ -7,7 +7,7 @@ import { WorkspaceUser } from '../../../shared/WorkspaceFrame';
 import { resolveAccountRowLocation } from './account-location';
 import { hasNoRights, statusLabels } from './administration-api';
 import type { Account, Department } from './administration-api';
-import { canChangeStatus, canGrant, canRevoke } from './permissions';
+import { canChangeStatus, canManageAccounts, canRevoke } from './permissions';
 
 type RowHandlers = {
   onGrant: (account: Account) => void;
@@ -31,7 +31,7 @@ export function PeopleTable({ session, accounts, departments, busy, ...handlers 
         <th scope="col">Bộ môn</th>
         <th scope="col">Vai trò</th>
         <th scope="col">Trạng thái</th>
-        <th scope="col" colSpan={2}>Thao tác</th>
+        {canManageAccounts(session) && <th scope="col" colSpan={2}>Thao tác</th>}
       </tr></thead>
       {accounts.map(account => <AccountRows key={account.id} session={session} account={account}
         departmentsById={departmentsById} busy={busy} {...handlers} />)}
@@ -48,6 +48,7 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
   const sortedAssignments = [...account.assignments].sort((a, b) => compareRoles(a.role, b.role));
   const rows: (Assignment | null)[] = sortedAssignments.length > 0 ? sortedAssignments : [null];
   const rowSpan = rows.length > 1 ? rows.length : undefined;
+  const canManage = canManageAccounts(session);
   const isBlocked = account.status === 'BLOCKED';
 
   return <tbody className="account-group">
@@ -63,15 +64,15 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
         {index === 0 && <td rowSpan={rowSpan} className="account-cell-status" data-label="Trạng thái">
           <StatusBadge tone={isBlocked ? 'danger' : 'success'}>{statusLabels[account.status]}</StatusBadge>
         </td>}
-        <td className="account-cell-revoke">
+        {canManage && <td className="account-cell-revoke">
           {assignment && canRevoke(session, account, assignment.role) && <button className="workspace-button workspace-danger" type="button" disabled={busy}
             aria-label={`Thu hồi ${roleLabels[assignment.role]} của ${account.name} tại ${formatAssignmentScope(assignment)}`}
             onClick={() => onRevoke(account, assignment)}>Thu hồi</button>}
-        </td>
-        {index === 0 && <td rowSpan={rowSpan} className="account-cell-account">
+        </td>}
+        {canManage && index === 0 && <td rowSpan={rowSpan} className="account-cell-account">
           <div className="account-actions">
-            {canGrant(session, account) && <button className="workspace-button" type="button" id={`grant-${account.id}`} disabled={busy}
-              aria-label={`Cấp quyền cho ${account.name}`} onClick={() => onGrant(account)}>Cấp quyền</button>}
+            <button className="workspace-button" type="button" id={`grant-${account.id}`} disabled={busy}
+              aria-label={`Cấp quyền cho ${account.name}`} onClick={() => onGrant(account)}>Cấp quyền</button>
             {canChangeStatus(session, account) && <button className="workspace-button workspace-quiet" type="button" disabled={busy}
               aria-label={`${isBlocked ? 'Mở khóa' : 'Khóa'} tài khoản của ${account.name}`} onClick={() => onToggleLock(account)}>{isBlocked ? 'Mở khóa' : 'Khóa'}</button>}
           </div>

@@ -20,6 +20,7 @@ public static class AccountsModule
             services.AddSingleton<AccountStore>();
             services.AddSingleton<AccessStore>();
             services.AddSingleton<UserDirectory>();
+            services.AddSingleton<PeopleReceiver>();
         }
     }
 
@@ -28,6 +29,9 @@ public static class AccountsModule
         routes.MapFmsAuth();
         if (hasDatabase) routes.MapAdministration();
     }
+
+    public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>
+        services.GetRequiredService<PeopleReceiver>().ReceiveAsync(delivery, ct);
 
     /// <summary>Gives Admin to the person named by <c>Auth:FirstAdminEmail</c> while the database has no Admin.</summary>
     public static Task EnsureFirstAdminAsync(IServiceProvider services) => FirstAdmin.EnsureAsync(services);

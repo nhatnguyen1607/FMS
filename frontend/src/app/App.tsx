@@ -5,6 +5,7 @@ import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
+import { TeachingPage } from '../features/teaching/TeachingPage';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
@@ -17,7 +18,7 @@ const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
   sso: 'Không thể xác thực tài khoản Google VKU. Hãy kiểm tra tài khoản hoặc thử lại.',
   unavailable: 'Google SSO chưa được cấu hình cho FMS.',
-  access: 'Tài khoản đã được ghi nhận nhưng chưa có quyền. Hãy liên hệ Trưởng khoa hoặc Admin IT để được cấp quyền.',
+  access: 'Tài khoản đã được ghi nhận nhưng chưa có quyền. Hãy liên hệ Admin IT để được cấp quyền.',
   blocked: 'Tài khoản đã bị khóa. Hãy liên hệ Admin IT.',
 };
 
@@ -33,6 +34,9 @@ function readRequestedView(): RequestedView {
 function describeView(view: View, session: Session): string {
   if (view.area === 'administration') return 'Quản trị';
   if (view.area === 'account') return 'Thông tin tài khoản';
+  if (view.area === 'plans') return 'Phân công giảng dạy';
+  if (view.area === 'courses') return 'Học phần';
+  if (view.area === 'my-teaching') return 'Lịch dạy của tôi';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -48,7 +52,7 @@ export function App() {
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
 
-  const view = session ? resolveView(session.activeAssignment.role, requestedView) : null;
+  const view = session ? resolveView(session.activeAssignment, requestedView) : null;
   const address = view ? addressOf(view) : '/login';
   const pageTitle = view && session ? describeView(view, session) : 'Đăng nhập';
 
@@ -182,7 +186,8 @@ export function App() {
     };
     if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
-    return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
+    if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
+    return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 
   return (

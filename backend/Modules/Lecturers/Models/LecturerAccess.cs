@@ -18,4 +18,4 @@ internal sealed record LecturerScope(Guid? FacultyId, Guid? DepartmentId)
 }
 
 /// <summary>What the caller may do with a profile they may read.</summary>
-internal sealed record LecturerAccess(LecturerScope Scope, bool CanEdit, bool CanEditTitles);
+internal sealed record LecturerAccess(LecturerScope Scope, bool CanEdit);

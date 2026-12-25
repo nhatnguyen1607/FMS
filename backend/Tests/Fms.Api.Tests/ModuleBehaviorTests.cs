@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -8,23 +9,6 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
 {
     private const string Api = "/api/v1";
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_faculty_with_assignments_or_departments_cannot_be_deleted(bool hasAssignment)
-    {
-        RequireDatabase();
-        var faculty = await database.CreateFacultyAsync();
-        if (hasAssignment)
-            await database.CreateAccountAsync(UniqueName(), "Lecturer", faculty);
-        else
-            await database.CreateDepartmentAsync(faculty);
-
-        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Delete, $"{Api}/faculties/{faculty}", null);
-        using var response = await database.Admin.SendAsync(request, Cancel);
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    }
 
     [Fact]
     public async Task Assignment_grant_validates_targets_scope_and_duplicates()
@@ -97,6 +81,35 @@ public sealed class ModuleBehaviorTests(DatabaseFixture database)
         using var request = DatabaseFixture.CreateWriteRequest(new HttpMethod(method), path, new { });
         using var response = await database.Admin.SendAsync(request, Cancel);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    /// <summary>The offices of the school own this data. FMS only shows it, whatever the role.</summary>
+    [Theory]
+    [InlineData("POST", "faculties")]
+    [InlineData("PUT", "faculties/{0}")]
+    [InlineData("DELETE", "faculties/{0}")]
+    [InlineData("POST", "departments")]
+    [InlineData("PUT", "departments/{0}")]
+    [InlineData("DELETE", "departments/{0}")]
+    [InlineData("POST", "semesters")]
+    [InlineData("POST", "courses")]
+    [InlineData("PUT", "courses/{0}")]
+    [InlineData("DELETE", "courses/{0}")]
+    [InlineData("POST", "teaching-plans/{0}/sections")]
+    [InlineData("PUT", "course-sections/{0}")]
+    [InlineData("DELETE", "course-sections/{0}")]
+    [InlineData("PUT", "lecturers/{0}/titles")]
+    public async Task Data_of_the_offices_cannot_be_written(string method, string path)
+    {
+        RequireDatabase();
+        foreach (var role in new[] { "Admin", "Dean", "Secretary", "DepartmentHead" })
+        {
+            using var request = DatabaseFixture.CreateWriteRequest(new HttpMethod(method),
+                $"{Api}/{string.Format(CultureInfo.InvariantCulture, path, database.OwnFaculty)}", new { name = "Changed" });
+            using var response = await database.BrowserFor(role).SendAsync(request, Cancel);
+            Assert.Contains(response.StatusCode, new[] { HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotFound });
+            Assert.Empty(await response.Content.ReadAsStringAsync(Cancel));
+        }
     }
 
     private async Task<HttpStatusCode> GrantAsync(Guid userId, object grant)
