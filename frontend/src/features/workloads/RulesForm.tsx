@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { nameNumber } from '../../shared/faculty-numbers';
 import { academicYearName } from '../../shared/semesters';
 import type { useAction } from '../../shared/use-action';
-import { readForm, readRules, ruleGroups, sizeCode } from './rule-form';
+import { hasNothingToSave, readForm, readRules, ruleGroups, sizeCode } from './rule-form';
 import type { RuleField, SizeTier } from './rule-form';
 import type { RuleSheet } from './workloads-api';
 
@@ -15,7 +15,8 @@ export function RulesForm({ sheet, action, onDone, onCancel }: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const { rules, problem: found } = readRules(form);
+    const { rules, problem: wrongNumber } = readRules(form);
+    const found = wrongNumber || (hasNothingToSave(sheet.rules, rules) ? 'Hãy nhập ít nhất một hệ số.' : '');
     setProblem(found);
     if (found) return;
     void action.run({

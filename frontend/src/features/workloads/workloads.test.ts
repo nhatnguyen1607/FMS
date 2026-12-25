@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { describeMissing } from '../../shared/faculty-numbers';
-import { countRules, describeSize, parseNumber, readForm, readRules } from './rule-form';
+import { countRules, describeSize, hasNothingToSave, parseNumber, readForm, readRules } from './rule-form';
 import type { RuleForm } from './rule-form';
 import { canSeeWorkloads, hasOwnWorkload } from './workloads-access';
 import { emptyWorkloadsQuery, workloadsPath } from './workloads-api';
@@ -21,6 +21,12 @@ describe('rule form', () => {
   test('leaves out what is not decided', () => {
     expect(readRules(readForm([]))).toEqual({ rules: [], problem: '' });
     expect(readRules(form({ PASS_MARK: ' ' }))).toEqual({ rules: [], problem: '' });
+  });
+
+  test('an untouched empty form has nothing to save, an emptied one does', () => {
+    expect(hasNothingToSave([], [])).toBe(true);
+    expect(hasNothingToSave([rule('PASS_MARK', 5)], [])).toBe(false);
+    expect(hasNothingToSave([], [{ code: 'PASS_MARK', value: 5 }])).toBe(false);
   });
 
   test.each([['1,25', 1.25], ['1.5', 1.5], ['270', 270], ['1,234', null], ['-1', null], ['1e3', null], ['', null]])('reads %j as %s', (text, value) => {
