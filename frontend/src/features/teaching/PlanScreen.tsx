@@ -6,16 +6,12 @@ import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
 import { useAction } from '../../shared/use-action';
 import { LoadComparison } from './LoadComparison';
-import { SectionForm } from './SectionForm';
-import { emptySection, sectionRequest } from './section-form';
-import type { SectionValues } from './section-form';
 import { SectionsPanel } from './SectionsPanel';
-import { needsReason } from './teaching-api';
-import type { Plan, PlanDetail, PlanTotals, Section } from './teaching-api';
+import { describeSubmitObstacle, needsReason } from './teaching-api';
+import type { Plan, PlanDetail, PlanTotals, SchoolChange, Section } from './teaching-api';
 import { ConfirmDialog, PlanStatusBadge, ReasonDialog } from './TeachingParts';
-import { notConfigured, semesterName } from './timetable';
+import { describeSchoolChange, notConfigured, semesterName } from './timetable';
 
-export type SectionChange = { method: 'PUT' | 'DELETE'; path: string; body?: unknown; success: string; onSuccess?: () => void };
 type Step = 'submit' | 'approve' | 'reject' | 'reopen';
 
 const comparisonRoles: Role[] = ['Dean', 'ViceDean'];
@@ -25,7 +21,6 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   const detail = useServerData<PlanDetail>(path);
   const action = useAction();
   const [step, setStep] = useState<Step | null>(null);
-  const [adding, setAdding] = useState(false);
   const [explainedId, setExplainedId] = useState<string | null>(null);
   const [assignedId, setAssignedId] = useState<string | null>(null);
   const busy = action.busy || detail.loading;
@@ -35,20 +30,20 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
     {detail.loading && <LoadingPanel />}
   </>;
 
-  const { plan, totals, can, sections } = detail.data;
+  const { plan, totals, can, sections, schoolChanges } = detail.data;
   const assigned = detail.loading ? undefined : sections.find(({ id }) => id === assignedId);
   const toExplain = sections.find(({ id }) => id === explainedId) ?? (assigned && needsReason(assigned, sections) ? assigned : undefined);
 
-  function changeSection({ onSuccess, ...change }: SectionChange) {
-    void action.run({ ...change, onSuccess: () => { onSuccess?.(); detail.reload(); } });
+  function saveAssignment(section: Section, body: { lecturerId: string | null; overloadReason?: string }, success: string, onSuccess?: () => void) {
+    void action.run({
+      method: 'PUT', path: `/course-sections/${section.id}/assignments`, body, success,
+      onSuccess: () => { onSuccess?.(); detail.reload(); },
+    });
   }
 
   function assign(section: Section, lecturer: { id: string; name: string } | null) {
-    changeSection({
-      method: 'PUT', path: `/course-sections/${section.id}/assignments`, body: { lecturerId: lecturer?.id ?? null },
-      success: lecturer ? `Đã gán ${lecturer.name} cho lớp ${section.classCode}.` : `Đã bỏ gán lớp ${section.classCode}.`,
-      onSuccess: () => setAssignedId(section.id),
-    });
+    saveAssignment(section, { lecturerId: lecturer?.id ?? null },
+      lecturer ? `Đã gán ${lecturer.name} cho lớp ${section.classCode}.` : `Đã bỏ gán lớp ${section.classCode}.`, () => setAssignedId(section.id));
   }
 
   function closeReason() {
@@ -57,18 +52,8 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   }
 
   function explain(section: Section, overloadReason: string) {
-    changeSection({
-      method: 'PUT', path: `/course-sections/${section.id}/assignments`, body: { lecturerId: section.lecturer?.id, overloadReason },
-      success: 'Đã lưu giải trình.',
-    });
+    saveAssignment(section, { lecturerId: section.lecturer?.id ?? null, overloadReason }, 'Đã lưu giải trình.');
     closeReason();
-  }
-
-  function add(values: SectionValues) {
-    void action.run({
-      path: `${path}/sections`, method: 'POST', body: sectionRequest(values), success: `Đã thêm lớp ${values.classCode.trim()}.`,
-      onSuccess: () => { setAdding(false); detail.reload(); },
-    });
   }
 
   function move(next: Step, success: string, reason?: string) {
@@ -76,30 +61,27 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
     setStep(null);
   }
 
+  const submitObstacle = describeSubmitObstacle(detail.data);
+
   return <>
     <ScreenMessages action={action} sources={[detail]} />
     <PlanHead plan={plan} />
+    {schoolChanges.length > 0 && <SchoolChangeNotice plan={plan} changes={schoolChanges} />}
     <PlanNumbers totals={totals} />
     {(can.submit || can.review || can.reopen) && <div className={`plan-steps${can.review ? ' is-review' : ''}`} role="group" aria-label="Xử lý bản phân công">
       {can.submit && <>
-        <button className="workspace-button workspace-primary" type="button" disabled={busy || totals.sections === 0 || totals.unassigned > 0}
+        <button className="workspace-button workspace-primary" type="button" disabled={busy || submitObstacle !== null}
           onClick={() => setStep('submit')}>Gửi Trưởng khoa</button>
-        {totals.sections === 0 && <p className="workspace-hint">Chưa có lớp nào. Giáo vụ Khoa nhập lớp và lịch học trước.</p>}
-        {totals.unassigned > 0 && <p className="workspace-hint">Còn {formatNumber(totals.unassigned)} lớp chưa có giảng viên nên chưa thể gửi.</p>}
+        {submitObstacle && <p className="workspace-hint">{submitObstacle}</p>}
       </>}
       {can.review && <>
         <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('reject')}>Từ chối</button>
-        <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setStep('approve')}>Duyệt</button>
+        <button className="workspace-button workspace-primary" type="button" disabled={busy || schoolChanges.length > 0} onClick={() => setStep('approve')}>Duyệt</button>
       </>}
       {can.reopen && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('reopen')}>Mở lại bản phân công</button>}
     </div>}
     {comparisonRoles.includes(role) && <LoadComparison plan={plan} />}
-    {can.editSections && adding && <section className="workspace-panel teaching-new-section">
-      <div className="workspace-panel-header"><h2>Thêm lớp học phần</h2></div>
-      <SectionForm departmentId={plan.departmentId} initialValues={emptySection} submitLabel="Thêm lớp" busy={busy} onSubmit={add} onCancel={() => setAdding(false)} />
-    </section>}
-    <SectionsPanel detail={detail.data} busy={busy} onAdd={adding ? undefined : () => setAdding(true)} onChange={changeSection} onAssign={assign}
-      onExplain={section => setExplainedId(section.id)} />
+    <SectionsPanel detail={detail.data} busy={busy} onAssign={assign} onExplain={section => setExplainedId(section.id)} />
 
     {toExplain && <ReasonDialog key={toExplain.id} heading="Giải trình vượt 150% định mức" label="Lý do" confirmLabel="Lưu giải trình" busy={busy}
       initialReason={toExplain.lecturer?.overloadReason ?? ''} onConfirm={reason => explain(toExplain, reason)} onClose={closeReason}>
@@ -147,6 +129,21 @@ function PlanHead({ plan }: { plan: Plan }) {
   </section>;
 }
 
+const schoolChangeAdvice: Record<Plan['status'], string> = {
+  DRAFT: 'Bỏ gán giảng viên khỏi các lớp này, lớp sẽ tự rời bản phân công.',
+  REJECTED: 'Bỏ gán giảng viên khỏi các lớp này, lớp sẽ tự rời bản phân công.',
+  DEPT_PROPOSED: 'Bản đã gửi được giữ nguyên. Trưởng khoa từ chối để Bộ môn xem lại theo dữ liệu mới.',
+  DEAN_APPROVED: 'Bản đã duyệt được giữ nguyên. Trưởng khoa mở lại nếu cần cập nhật theo dữ liệu mới.',
+  SYNCED_SIS: 'Bản đã chuyển được giữ nguyên.',
+};
+
+function SchoolChangeNotice({ plan, changes }: { plan: Plan; changes: SchoolChange[] }) {
+  return <section className="teaching-notice tone-warning plan-school-changes" aria-label="Thay đổi từ Phòng Đào tạo">
+    <p><strong>Phòng Đào tạo đã đổi dữ liệu của {formatNumber(changes.length)} lớp.</strong> {schoolChangeAdvice[plan.status]}</p>
+    <ul>{changes.map(change => <li key={change.classCode}><strong>{change.classCode}</strong>, {describeSchoolChange(change)}</li>)}</ul>
+  </section>;
+}
+
 function describeTotalHours({ lecturers, hours }: PlanTotals): { value: string; unit?: string; detail: string } {
   if (lecturers === 0) return { value: '—', detail: 'Chưa có lớp nào được gán' };
   if (hours === null) return { value: '—', detail: `${notConfigured} hệ số quy đổi` };
@@ -160,7 +157,7 @@ function PlanNumbers({ totals }: { totals: PlanTotals }) {
       detail: totals.unassigned > 0 ? `Còn ${formatNumber(totals.unassigned)} lớp chưa gán` : `${formatNumber(totals.lecturers)} giảng viên tham gia`,
       icon: 'people', tone: totals.unassigned > 0 || totals.sections === 0 ? 'info' : 'success' },
     { label: 'Tổng giờ quy đổi', icon: 'calendar', ...describeTotalHours(totals) },
-    { label: 'Cảnh báo', value: formatNumber(totals.warnings), detail: totals.warnings > 0 ? 'Sai chuyên môn hoặc vượt 150%' : 'Không có cảnh báo',
+    { label: 'Cảnh báo', value: formatNumber(totals.warnings), detail: totals.warnings > 0 ? 'Sai chuyên môn, vượt 150% hoặc trùng lịch' : 'Không có cảnh báo',
       icon: 'alert', tone: totals.warnings > 0 ? 'warning' : 'success' },
   ]} />;
 }

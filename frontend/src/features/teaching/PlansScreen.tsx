@@ -17,7 +17,7 @@ import { emptyPlansQuery, plansPath } from './plans-query';
 import type { PlansQuery } from './plans-query';
 import { teachingAddress } from './teaching-address';
 import { planStatuses } from './teaching-api';
-import type { CourseOptions, PlanPage, PlanStatus, PlanSummary, Semester } from './teaching-api';
+import type { CourseOptions, PlanPage, PlanStatus, PlanSummary, PlanTotals, Semester } from './teaching-api';
 import { PlanHours, PlanStatusBadge, SemesterFilter } from './TeachingParts';
 import { currentSemester, formatDay, semesterName, todayText } from './timetable';
 
@@ -66,7 +66,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
           </select>
         </label>
       </FilterBar>
-      {active.role === 'Secretary' && (opening
+      {active.role === 'Secretary' && semesters.data.length > 0 && (opening
         ? <OpenTermForm semesters={semesters.data} initialId={query.semesterId || current?.id || ''} busy={action.busy} onSubmit={openTerm} onCancel={() => setOpening(false)} />
         : <div className="teaching-actions">
           <button className="workspace-button workspace-primary" type="button" onClick={() => setOpening(true)}><Icon name="calendar" size={18} />Mở kỳ phân công</button>
@@ -78,8 +78,10 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
           <PlansTable plans={plans.data.items} showFaculty={isAdmin} onOpen={onOpen} />
           <Pager data={plans.data} page={query.page} noun={plansNoun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{active.role === 'Secretary'
-          ? 'Chưa có bản phân công nào khớp bộ lọc. Chọn Mở kỳ phân công để tạo bản nháp cho mỗi Bộ môn.'
+        : <p className="workspace-empty">{semesters.data?.length === 0
+          ? 'Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.'
+          : active.role === 'Secretary'
+          ? 'Chưa có bản phân công nào khớp bộ lọc. Chọn Mở kỳ phân công để tạo bản nháp cho mỗi Bộ môn từ dữ liệu lớp của Phòng Đào tạo.'
           : 'Chưa có bản phân công nào khớp bộ lọc. Giáo vụ Khoa mở kỳ phân công trước khi các Bộ môn gán giảng viên.'}</p>}
     </section>}
     {!plans.data && plans.error === '' && <LoadingPanel />}
@@ -134,11 +136,17 @@ function PlansTable({ plans, showFaculty, onOpen }: { plans: PlanSummary[]; show
         <td data-label="Lớp đã gán"><AssignedShare total={totals.sections} unassigned={totals.unassigned} /></td>
         <td data-label={roleLabels.Lecturer} className="workspace-num">{formatNumber(totals.lecturers)}</td>
         <td data-label="Tổng giờ quy đổi" className="workspace-num"><PlanHours totals={totals} /></td>
-        <td data-label="Cảnh báo">{totals.warnings > 0
-          ? <StatusBadge tone="warning">{formatNumber(totals.warnings)} cảnh báo</StatusBadge>
-          : <span className="workspace-muted">Không có</span>}</td>
+        <td data-label="Cảnh báo"><PlanWarnings totals={totals} /></td>
       </tr>)}</tbody>
     </table>
+  </div>;
+}
+
+function PlanWarnings({ totals: { warnings, schoolChanges } }: { totals: PlanTotals }) {
+  if (warnings === 0 && schoolChanges === 0) return <span className="workspace-muted">Không có</span>;
+  return <div className="section-warnings">
+    {warnings > 0 && <StatusBadge tone="warning">{formatNumber(warnings)} cảnh báo</StatusBadge>}
+    {schoolChanges > 0 && <StatusBadge tone="warning">{formatNumber(schoolChanges)} lớp đổi dữ liệu</StatusBadge>}
   </div>;
 }
 

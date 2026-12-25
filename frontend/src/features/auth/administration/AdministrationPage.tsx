@@ -14,19 +14,19 @@ export type AdminTab = 'faculties' | 'departments' | 'people';
 function describeTab(tab: AdminTab, session: Session): { name: string; heading: string; subtitle: string } {
   const facultyName = session.activeAssignment.role === 'Admin' ? null : (session.activeAssignment.facultyName ?? 'Khoa');
   if (tab === 'faculties') {
-    return { name: 'Khoa', heading: 'Quản lý Khoa', subtitle: 'Danh mục các Khoa trực thuộc VKU' };
+    return { name: 'Khoa', heading: 'Khoa', subtitle: 'Các Khoa trực thuộc VKU, theo dữ liệu của nhà trường' };
   }
   if (tab === 'departments') {
     return {
       name: 'Bộ môn',
-      heading: 'Quản lý Bộ môn',
-      subtitle: facultyName ? `Danh mục các Bộ môn thuộc ${facultyName}` : 'Danh mục các Bộ môn trong từng Khoa',
+      heading: 'Bộ môn',
+      subtitle: `Các Bộ môn ${facultyName ? `thuộc ${facultyName}` : 'trong từng Khoa'}, theo dữ liệu của nhà trường`,
     };
   }
   return {
     name: 'Người dùng và quyền',
     heading: 'Người dùng và quyền',
-    subtitle: `Danh sách tài khoản và phân quyền ${facultyName ? `tại ${facultyName}` : 'trên toàn trường'}`,
+    subtitle: facultyName ? `Danh sách tài khoản và vai trò tại ${facultyName}` : 'Danh sách tài khoản và phân quyền trên toàn trường',
   };
 }
 

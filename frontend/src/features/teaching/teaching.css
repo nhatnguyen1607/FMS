@@ -1,9 +1,9 @@
 .teaching-back { white-space: nowrap; }
 .teaching-actions { display: flex; justify-content: flex-end; margin-bottom: var(--space-base); }
-.teaching-open-term, .teaching-new-section, .plan-head, .load-comparison, .teaching .stat-cards { margin-bottom: var(--workspace-gap); }
+.teaching-open-term, .plan-head, .plan-school-changes, .load-comparison, .teaching .stat-cards { margin-bottom: var(--workspace-gap); }
 .teaching-open-term .workspace-hint { align-self: center; }
 .teaching .workspace-table .workspace-button { min-height: 36px; padding: 6px 12px; white-space: nowrap; }
-.teaching form .workspace-messages:empty, .lecturer-picker .workspace-messages:empty { display: none; }
+.lecturer-picker .workspace-messages:empty { display: none; }
 .teaching .workspace-table td { overflow-wrap: anywhere; }
 .teaching .workspace-table .workspace-num { overflow-wrap: normal; }
 
@@ -12,6 +12,7 @@
 .teaching-notice.tone-danger { color: var(--color-danger); background: var(--color-danger-surface); border-color: var(--color-danger-border); }
 .teaching-notice.tone-success { color: var(--color-success-text); background: var(--color-success-surface); border-color: var(--color-success-border); }
 .teaching-notice .workspace-muted { color: inherit; }
+.plan-school-changes ul { margin: 6px 0 0; padding-left: 20px; }
 
 .plan-name { display: flex; align-items: center; gap: 10px; min-width: 200px; }
 .plan-name a { font-weight: 600; text-decoration: none; }
@@ -57,15 +58,8 @@
 .section-unassigned { color: var(--color-warning-text); font-weight: 600; white-space: nowrap; }
 .section-warnings { display: grid; justify-items: start; gap: 6px; }
 .section-reason { color: var(--color-text-muted); }
-.section-actions { flex-wrap: nowrap; }
 .workspace-table .section-open-row > td { padding: 0; border-top: 1px solid var(--color-line); background: var(--color-page); }
 .workspace-table .section-open-row:hover { background: transparent; }
-
-.section-form { max-width: 1100px; }
-.session-fields { display: grid; justify-items: start; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.session-fields legend { margin-bottom: 10px; padding: 0; font-weight: 600; }
-.session-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.4fr) auto; align-items: end; gap: 12px; width: 100%; }
-.session-row .workspace-button, .session-fields > .workspace-button { min-height: var(--control-height); }
 
 .lecturer-picker > label { max-width: 360px; }
 .candidate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-tight); max-height: 420px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
@@ -110,14 +104,12 @@
   .teaching td[data-label] > .status-badge { justify-self: start; }
   .teaching .workspace-stack-table .workspace-num { text-align: left; }
   .sections-table tbody .section-open-row { display: block; padding: 0; }
-  .courses-table tbody .section-open-row { display: block; padding: 0; }
   .section-lecturer { flex-wrap: wrap; justify-content: flex-start; }
 }
 
 @media (max-width: 640px) {
   .teaching-actions .workspace-button { width: 100%; }
   .plan-head { padding: var(--space-base); }
-  .session-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 12px; border-bottom: 1px solid var(--color-line); }
   .teaching .stat-cards-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .teaching .stat-card { padding: 12px 12px 12px 18px; }
   /* The two decisions stay under the thumb while the Dean reads the plan. */

@@ -4,37 +4,26 @@ import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { roleLabels } from '../../shared/roles';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { LecturerPicker } from './LecturerPicker';
-import type { SectionChange } from './PlanScreen';
-import { SectionForm } from './SectionForm';
-import { sectionRequest, valuesOf } from './section-form';
 import { emptySectionFilter, filterSections } from './section-filter';
 import type { SectionState } from './section-filter';
-import { classTypeLabels, languageLabels, needsReason } from './teaching-api';
+import { classTypeLabels, hasWarning, languageLabels, needsReason } from './teaching-api';
 import type { PlanDetail, Section, SectionLecturer } from './teaching-api';
 import { Hours, SessionList } from './TeachingParts';
-import { describeHours, weekdayName, weekdays } from './timetable';
+import { describeClash, describeHours, weekdayName, weekdays } from './timetable';
 
-type OpenRow = { id: string; form: 'edit' | 'assign' };
-
-export function SectionsPanel({ detail, busy, onAdd, onChange, onAssign, onExplain }: {
+export function SectionsPanel({ detail, busy, onAssign, onExplain }: {
   detail: PlanDetail;
   busy: boolean;
-  onAdd: (() => void) | undefined;
-  onChange: (change: SectionChange) => void;
   onAssign: (section: Section, lecturer: { id: string; name: string } | null) => void;
   onExplain: (section: Section) => void;
 }) {
-  const { can, plan, sections } = detail;
+  const { can, sections, schoolChanges } = detail;
   const [filter, setFilter] = useState(emptySectionFilter);
-  const [open, setOpen] = useState<OpenRow | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const removedCodes = new Set(schoolChanges.filter(({ kind }) => kind === 'REMOVED').map(({ classCode }) => classCode));
   const shown = filterSections(sections, filter);
-  const close = () => setOpen(null);
+  const close = () => setOpenId(null);
   const filterActive = filter.search.trim() !== '' || filter.weekday !== '' || filter.state !== '';
-
-  function remove(section: Section) {
-    if (!window.confirm(`Xóa lớp ${section.classCode} cùng lịch học${section.lecturer ? ` và phân công của ${section.lecturer.name}` : ''}?`)) return;
-    onChange({ method: 'DELETE', path: `/course-sections/${section.id}`, success: `Đã xóa lớp ${section.classCode}.` });
-  }
 
   return <>
     {sections.length > 0 && <FilterBar label="Bộ lọc lớp học phần" total={shown.length} noun="lớp" active={filterActive} onClear={() => setFilter(emptySectionFilter)}>
@@ -56,11 +45,10 @@ export function SectionsPanel({ detail, busy, onAdd, onChange, onAssign, onExpla
     <section className="workspace-panel" aria-label="Lớp học phần" aria-busy={busy}>
       <div className="workspace-panel-header">
         <h2>Lớp học phần <span className="workspace-count">{formatNumber(sections.length)}</span></h2>
-        {can.editSections && onAdd && <button className="workspace-button workspace-edit" type="button" disabled={busy} onClick={onAdd}>Thêm lớp</button>}
       </div>
       {shown.length === 0
         ? <p className="workspace-empty">{sections.length > 0 ? 'Không có lớp nào khớp bộ lọc.'
-          : can.editSections ? 'Chưa có lớp nào. Chọn Thêm lớp để nhập lớp đầu tiên cùng lịch học.' : 'Chưa có lớp nào. Giáo vụ Khoa nhập lớp và lịch học.'}</p>
+          : 'Phòng Đào tạo chưa gửi lớp nào của Bộ môn trong học kỳ này.'}</p>
         : <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng lớp học phần">
           <table className="workspace-table workspace-stack-table sections-table">
             <thead><tr>
@@ -71,7 +59,6 @@ export function SectionsPanel({ detail, busy, onAdd, onChange, onAssign, onExpla
               <th scope="col">{roleLabels.Lecturer}</th>
               <th scope="col" className="workspace-num">Giờ quy đổi</th>
               <th scope="col">Cảnh báo</th>
-              {can.editSections && <th scope="col">Thao tác</th>}
             </tr></thead>
             {shown.map(section => <tbody key={section.id}>
               <tr>
@@ -81,26 +68,18 @@ export function SectionsPanel({ detail, busy, onAdd, onChange, onAssign, onExpla
                 <td data-label="Sĩ số" className="workspace-num">{formatNumber(section.studentCount)}</td>
                 <td data-label={roleLabels.Lecturer}><div className="section-lecturer">
                   <LecturerCell lecturer={section.lecturer} />
-                  {can.assign && <button className="workspace-button workspace-edit" type="button" disabled={busy}
-                    aria-expanded={open?.id === section.id} aria-label={`${section.lecturer ? 'Đổi' : 'Chọn'} giảng viên cho lớp ${section.classCode}`}
-                    onClick={() => setOpen(open?.id === section.id ? null : { id: section.id, form: 'assign' })}>{section.lecturer ? 'Đổi' : 'Chọn giảng viên'}</button>}
+                  {can.assign && (removedCodes.has(section.classCode)
+                    ? <button className="workspace-button workspace-danger" type="button" disabled={busy}
+                      aria-label={`Bỏ gán giảng viên khỏi lớp ${section.classCode}`} onClick={() => onAssign(section, null)}>Bỏ gán</button>
+                    : <button className="workspace-button workspace-edit" type="button" disabled={busy}
+                      aria-expanded={openId === section.id} aria-label={`${section.lecturer ? 'Đổi' : 'Chọn'} giảng viên cho lớp ${section.classCode}`}
+                      onClick={() => setOpenId(openId === section.id ? null : section.id)}>{section.lecturer ? 'Đổi' : 'Chọn giảng viên'}</button>)}
                 </div></td>
                 <td data-label="Giờ quy đổi" className="workspace-num">{section.lecturer ? <Hours value={section.convertedHours} /> : <span className="workspace-muted">—</span>}</td>
-                <td data-label="Cảnh báo"><Warnings section={section} missingReason={needsReason(section, sections)} onExplain={can.assign ? () => onExplain(section) : undefined} busy={busy} /></td>
-                {can.editSections && <td><div className="workspace-inline section-actions">
-                  <button className="workspace-button workspace-edit" type="button" disabled={busy} aria-label={`Sửa lớp ${section.classCode}`}
-                    onClick={() => setOpen({ id: section.id, form: 'edit' })}>Sửa</button>
-                  <button className="workspace-button workspace-danger" type="button" disabled={busy} aria-label={`Xóa lớp ${section.classCode}`}
-                    onClick={() => remove(section)}>Xóa</button>
-                </div></td>}
+                <td data-label="Cảnh báo"><Warnings section={section} removed={removedCodes.has(section.classCode)} missingReason={needsReason(section, sections)} onExplain={can.assign ? () => onExplain(section) : undefined} busy={busy} /></td>
               </tr>
-              {open?.id === section.id && <tr className="section-open-row"><td colSpan={can.editSections ? 8 : 7}>
-                {open.form === 'edit' && can.editSections && <SectionForm departmentId={plan.departmentId} initialValues={valuesOf(section)} initialCourse={section.course}
-                  submitLabel="Lưu thay đổi" busy={busy} onCancel={close} onSubmit={values => onChange({
-                    method: 'PUT', path: `/course-sections/${section.id}`, body: sectionRequest(values), success: `Đã cập nhật lớp ${values.classCode.trim()}.`, onSuccess: close,
-                  })} />}
-                {open.form === 'assign' && can.assign && <LecturerPicker section={section} busy={busy} onCancel={close}
-                  onPick={lecturer => { onAssign(section, lecturer); close(); }} />}
+              {openId === section.id && can.assign && <tr className="section-open-row"><td colSpan={7}>
+                <LecturerPicker section={section} busy={busy} onCancel={close} onPick={lecturer => { onAssign(section, lecturer); close(); }} />
               </td></tr>}
             </tbody>)}
           </table>
@@ -122,13 +101,19 @@ function LecturerCell({ lecturer }: { lecturer: SectionLecturer | null }) {
   </div>;
 }
 
-function Warnings({ section: { lecturer }, missingReason, busy, onExplain }: {
-  section: Section; missingReason: boolean; busy: boolean; onExplain: (() => void) | undefined;
+function Warnings({ section, removed, missingReason, busy, onExplain }: {
+  section: Section; removed: boolean; missingReason: boolean; busy: boolean; onExplain: (() => void) | undefined;
 }) {
-  if (!lecturer || (!lecturer.overloaded && lecturer.majorFit !== 'MISMATCH')) return <span className="workspace-muted">—</span>;
+  if (!removed && !hasWarning(section)) return <span className="workspace-muted">—</span>;
+  const { lecturer } = section;
   return <div className="section-warnings">
-    {lecturer.majorFit === 'MISMATCH' && <StatusBadge tone="warning">Sai chuyên môn</StatusBadge>}
-    {lecturer.overloaded && <>
+    {removed && <StatusBadge tone="danger">Phòng Đào tạo đã bỏ lớp</StatusBadge>}
+    {lecturer?.clash && <>
+      <StatusBadge tone="danger">Trùng lịch</StatusBadge>
+      <span className="section-reason">{describeClash(lecturer.clash)}</span>
+    </>}
+    {lecturer?.majorFit === 'MISMATCH' && <StatusBadge tone="warning">Sai chuyên môn</StatusBadge>}
+    {lecturer?.overloaded && <>
       <StatusBadge tone="warning">Vượt 150%</StatusBadge>
       {lecturer.overloadReason && <span className="section-reason">{lecturer.overloadReason}</span>}
       {onExplain && (missingReason || lecturer.overloadReason) && <button className="workspace-button workspace-edit" type="button" disabled={busy} onClick={onExplain}>

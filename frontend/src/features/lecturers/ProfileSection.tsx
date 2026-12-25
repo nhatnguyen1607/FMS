@@ -4,7 +4,7 @@ import { Icon } from '../../shared/Icons';
 import type { IconName } from '../../shared/Icons';
 
 type SectionProps = {
-  ref: RefObject<HTMLElement | null>;
+  ref?: RefObject<HTMLElement | null>;
   heading: string;
   icon: IconName;
   count?: number;

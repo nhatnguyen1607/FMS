@@ -1,17 +1,15 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { roleLabels } from '../../../shared/roles';
+import { roleLabels, roleOrder } from '../../../shared/roles';
 import type { Role } from '../../../shared/roles';
 import { portfolioLabels } from '../../../shared/session';
-import type { Portfolio, Session } from '../../../shared/session';
+import type { Portfolio } from '../../../shared/session';
 import type { Account, Department, Faculty } from './administration-api';
 import { buildGrantRequest, isGrantComplete, ownDepartmentIn } from './grant-request';
 import type { GrantChoice } from './grant-request';
-import { grantableRoles } from './permissions';
 
-export function GrantForm({ account, session, faculties, departments, busy, onSubmit, onClose }: {
+export function GrantForm({ account, faculties, departments, busy, onSubmit, onClose }: {
   account: Account;
-  session: Session;
   faculties: Faculty[];
   departments: Department[];
   busy: boolean;
@@ -19,8 +17,7 @@ export function GrantForm({ account, session, faculties, departments, busy, onSu
   onClose: () => void;
 }) {
   const [choice, setChoice] = useState<GrantChoice>(() => {
-    const ownFacultyId = departments.find(department => department.id === account.departmentId)?.facultyId ?? '';
-    const facultyId = session.activeAssignment.facultyId ?? ownFacultyId;
+    const facultyId = departments.find(department => department.id === account.departmentId)?.facultyId ?? '';
     return { role: 'Lecturer', facultyId, departmentId: ownDepartmentIn(facultyId, account, departments), portfolio: 'training' };
   });
   const { role, facultyId } = choice;
@@ -39,7 +36,7 @@ export function GrantForm({ account, session, faculties, departments, busy, onSu
     <div className="workspace-form-grid">
       <label>Vai trò
         <select autoFocus value={role} onChange={event => change({ role: event.target.value as Role })}>
-          {grantableRoles(session).map(id => <option value={id} key={id}>{roleLabels[id]}</option>)}
+          {roleOrder.map(id => <option value={id} key={id}>{roleLabels[id]}</option>)}
         </select>
       </label>
       {role !== 'Admin' && <label>Khoa

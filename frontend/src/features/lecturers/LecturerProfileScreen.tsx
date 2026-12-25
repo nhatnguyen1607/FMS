@@ -10,7 +10,7 @@ import { ResearchSection } from './ResearchSection';
 import { RoleBadges } from './RoleBadges';
 
 export type ProfileChange = {
-  /** The part of the address after the person, for example `/titles`. */
+  /** The part of the address after the person, for example `/research`. */
   path: string;
   method: 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -41,7 +41,7 @@ export function LecturerProfileScreen({ lecturerId }: { lecturerId: string }) {
         <RoleBadges roles={profile.data.roles} />
       </ProfileHead>
       <div className="profile-sections">
-        <GeneralSection lecturer={profile.data} busy={busy} onSave={save} />
+        <GeneralSection lecturer={profile.data} />
         <ResearchSection lecturer={profile.data} busy={busy} onSave={save} />
       </div>
       <QualificationsSection group="education" lecturer={profile.data} busy={busy} onSave={save} />

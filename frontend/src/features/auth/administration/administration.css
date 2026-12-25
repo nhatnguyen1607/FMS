@@ -1,13 +1,8 @@
 .administration .stat-cards { margin-bottom: var(--workspace-gap); }
-.admin-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); align-items: start; gap: var(--workspace-gap); }
 .admin-panel-header { flex-wrap: wrap; }
 .admin-panel-filter { display: flex; align-items: center; gap: var(--space-tight); min-width: 0; color: var(--color-text-muted); font-weight: 500; }
-.admin-fixed-value { color: var(--color-text); font-weight: 600; }
 .admin-account-form { margin-bottom: var(--workspace-gap); }
 .catalogue-name { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
-.admin-actions-cell { width: 1%; white-space: nowrap; }
-.admin-catalogue-table .workspace-inline { flex-wrap: nowrap; }
-.admin-catalogue-table .workspace-button { min-height: 36px; padding: 6px 12px; }
 .admin-account-table tbody:nth-of-type(even) { background: var(--color-page); }
 .admin-account-table tbody tr:nth-child(even) { background: transparent; }
 .admin-account-table tbody tr:hover { background: transparent; }
@@ -74,13 +69,8 @@
     color: var(--color-text-muted);
     font-weight: 500;
   }
-  .admin-account-table tbody.account-group .account-cell-revoke:empty,
-  .admin-account-table tbody.account-group .account-cell-account:not(:has(button)) { display: none; }
+  .admin-account-table tbody.account-group .account-cell-revoke:empty { display: none; }
   .admin-account-table tbody.account-group td.account-cell-revoke { padding-top: 2px; padding-left: calc(7.5rem + 12px); }
-}
-
-@media (max-width: 850px) {
-  .admin-columns { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {

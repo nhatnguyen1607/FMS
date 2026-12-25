@@ -18,7 +18,7 @@ const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
   sso: 'Không thể xác thực tài khoản Google VKU. Hãy kiểm tra tài khoản hoặc thử lại.',
   unavailable: 'Google SSO chưa được cấu hình cho FMS.',
-  access: 'Tài khoản đã được ghi nhận nhưng chưa có quyền. Hãy liên hệ Trưởng khoa hoặc Admin IT để được cấp quyền.',
+  access: 'Tài khoản đã được ghi nhận nhưng chưa có quyền. Hãy liên hệ Admin IT để được cấp quyền.',
   blocked: 'Tài khoản đã bị khóa. Hãy liên hệ Admin IT.',
 };
 

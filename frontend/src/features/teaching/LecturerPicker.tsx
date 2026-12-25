@@ -4,7 +4,7 @@ import { useServerData } from '../../shared/server-data';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { majorFits } from './teaching-api';
 import type { Candidate, Section } from './teaching-api';
-import { describeHours, describePeriods, weekdayName } from './timetable';
+import { describeClash, describeHours } from './timetable';
 
 export function LecturerPicker({ section, busy, onPick, onCancel }: {
   section: Section;
@@ -34,7 +34,7 @@ export function LecturerPicker({ section, busy, onPick, onCancel }: {
             <StatusBadge tone={majorFits[candidate.majorFit].tone}>{majorFits[candidate.majorFit].label}</StatusBadge>
             {candidate.clash
               ? <span className="candidate-clash"><StatusBadge tone="danger">Trùng lịch</StatusBadge>
-                <span>Lớp {candidate.clash.classCode}, phòng {candidate.clash.room}, {weekdayName(candidate.clash.weekday)}, {describePeriods(candidate.clash)}</span></span>
+                <span>{describeClash(candidate.clash)}</span></span>
               : candidate.hoursVisible && <span className="candidate-hours">Còn thiếu: <strong>{describeHours(candidate.missingHours)}</strong></span>}
           </button>
         </li>)}

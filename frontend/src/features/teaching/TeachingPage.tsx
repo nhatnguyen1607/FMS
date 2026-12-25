@@ -15,7 +15,7 @@ import './teaching.css';
 
 function describeScreen(view: TeachingView, { role, facultyName, departmentName }: Session['activeAssignment']): { heading: string; subtitle: string } {
   const place = role === 'DepartmentHead' ? departmentName : facultyName;
-  if (view.area === 'courses') return { heading: 'Học phần', subtitle: `Học phần để mở lớp ${place ? `của ${place}` : 'trong toàn trường'}` };
+  if (view.area === 'courses') return { heading: 'Học phần', subtitle: `Học phần ${place ? `của ${place}` : 'trong toàn trường'}, theo dữ liệu của Phòng Đào tạo` };
   if (view.area === 'my-teaching') return { heading: 'Lịch dạy của tôi', subtitle: 'Các lớp bạn được phân công theo từng học kỳ' };
   if (view.planId !== null) return { heading: 'Bản phân công', subtitle: 'Lớp học phần, giảng viên và cảnh báo của một Bộ môn' };
   return { heading: 'Phân công giảng dạy', subtitle: `Bản phân công theo học kỳ ${place ? `của ${place}` : 'trong toàn trường'}` };

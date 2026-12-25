@@ -19,6 +19,7 @@ export function MyTeachingScreen() {
     {semesters.data && <FilterBar label="Chọn học kỳ" total={own.data?.sections.length} noun="lớp" active={chosenId !== ''} onClear={() => setChosenId('')}>
       <SemesterFilter semesters={semesters.data} value={semesterId ?? ''} onChange={setChosenId} />
     </FilterBar>}
+    {semesters.data?.length === 0 && <section className="workspace-panel"><p className="workspace-empty">Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.</p></section>}
     {own.data ? <div className="my-teaching" aria-busy={own.loading}>
       <YearHours own={own.data} />
       {own.data.sections.length === 0

@@ -8,7 +8,7 @@ function section(classCode: string, weekday: number, lecturer: string | null, ov
     course: { id: 'c', code: 'CSDL', name: 'Cơ sở dữ liệu', credits: 3, majorId: null, majorName: null },
     sessions: [{ weekday, firstPeriod: 1, lastPeriod: 3, room: 'A1' }],
     lecturer: lecturer === null ? null : {
-      id: lecturer, name: lecturer, inDepartment: true, majorFit: 'MATCH', overloaded, overloadReason: null, hoursVisible: false, missingHours: null,
+      id: lecturer, name: lecturer, inDepartment: true, majorFit: 'MATCH', overloaded, overloadReason: null, hoursVisible: false, missingHours: null, clash: null,
     },
   };
 }

@@ -71,5 +71,5 @@ export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
 function describeEmptyList(total: number, filterActive: boolean): string {
   if (total > 0) return 'Đang mở trang cuối của danh sách…';
   if (filterActive) return 'Không có giảng viên phù hợp với bộ lọc hiện tại. Hãy thử đổi từ khóa hoặc xóa bộ lọc.';
-  return 'Chưa có giảng viên nào trong phạm vi này. Giảng viên xuất hiện ở đây sau khi được Trưởng khoa hoặc Admin IT cấp quyền.';
+  return 'Chưa có giảng viên nào trong phạm vi này. Giảng viên xuất hiện ở đây sau khi FMS nhận dữ liệu của nhà trường và Admin IT cấp quyền.';
 }

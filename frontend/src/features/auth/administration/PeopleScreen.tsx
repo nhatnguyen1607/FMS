@@ -115,7 +115,7 @@ export function PeopleScreen({ session, query, onQueryChange, onOwnRightsChange 
       <PeopleFilters session={session} faculties={faculties.data} departments={departments.data}
         query={query} searchText={searchText} total={people.data?.total}
         onSearchTextChange={setSearchText} onChange={updateFilters} onClear={clearFilters} />
-      {grantTarget && <GrantForm key={grantTarget.id} account={grantTarget} session={session}
+      {grantTarget && <GrantForm key={grantTarget.id} account={grantTarget}
         faculties={faculties.data} departments={departments.data} busy={busy}
         onSubmit={body => grant(grantTarget, body)} onClose={() => closeGrant(grantTarget)} />}
       {people.data && <section ref={list} tabIndex={-1} className="workspace-panel" aria-label="Danh sách người dùng" aria-busy={people.loading}>
