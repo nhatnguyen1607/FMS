@@ -8,6 +8,8 @@ const otherId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e02';
 
 const activeAs = (role: Role) => ({ role, portfolio: role === 'ViceDean' ? 'training' as const : null });
 
+const person = (role: Role) => ({ id: ownId, activeAssignment: activeAs(role) });
+
 function labels(role: Role, ...otherRoles: Role[]) {
   const assignments = [role, ...otherRoles].map(held => ({ role: held }));
   return menuFor({ id: ownId, activeAssignment: activeAs(role), assignments }).map(group => [group.label, ...group.items.map(item => item.label)]);
@@ -19,6 +21,7 @@ describe('menuFor', () => {
       ['Danh mục', 'Khoa', 'Bộ môn'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
+      ['Nghiên cứu', 'Kê khai nghiên cứu'],
       ['Nhân sự', roleLabels.Lecturer],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông tin tài khoản'],
@@ -30,23 +33,24 @@ describe('menuFor', () => {
       ['Danh mục', 'Bộ môn'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
+      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông tin tài khoản'],
     ]);
   });
 
-  test.each<Role>(['ViceDean', 'DepartmentHead'])('%s sees the teaching, the theses, the lecturers and the own profile', role => {
-    expect(labels(role)).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  test.each<Role>(['ViceDean', 'DepartmentHead'])('%s sees the teaching, the theses, the research, the lecturers and the own profile', role => {
+    expect(labels(role)).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi'], ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
-  test('a Lecturer sees only the own timetable, theses, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  test('a Lecturer sees only the own timetable, theses, research, profile and account', () => {
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
-    expect(labels('Secretary', 'Lecturer')[2]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
+    expect(labels('Secretary', 'Lecturer')[3]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
 
@@ -69,7 +73,8 @@ describe('resolveAdminTab', () => {
 
 describe('views and addresses', () => {
   test.each(['/profile', '/lecturers', `/lecturers/${ownId}`, '/administration', '/courses', '/my-teaching', '/teaching-plans', `/teaching-plans/${ownId}`,
-    '/theses', `/theses/${ownId}`, '/thesis-councils', `/thesis-councils/${ownId}`])('%s opens the same address again', address => {
+    '/theses', `/theses/${ownId}`, '/thesis-councils', `/thesis-councils/${ownId}`,
+    '/research-outputs', `/research-outputs/${ownId}`, '/my-research'])('%s opens the same address again', address => {
     expect(addressOf(readView(address, null))).toBe(address);
   });
 
@@ -103,12 +108,23 @@ describe('views and addresses', () => {
     const thesis = readView(`/theses/${ownId}`, null);
     expect(resolveView(activeAs('Lecturer'), thesis)).toEqual({ area: 'theses', id: ownId });
     expect(resolveView({ role: 'ViceDean', portfolio: 'research' }, thesis)).toEqual({ area: 'account' });
-    expect(screenOf({ area: 'councils', id: ownId }, { id: ownId })).toBe('councils');
+    expect(screenOf({ area: 'councils', id: ownId }, person('Lecturer'))).toBe('councils');
+  });
+
+  test('the list of outputs opens for reviewers, one output and the own outputs for whoever declares', () => {
+    const list = readView('/research-outputs', null);
+    const output = readView(`/research-outputs/${otherId}`, null);
+    expect(resolveView({ role: 'ViceDean', portfolio: 'research' }, list)).toEqual({ area: 'outputs', id: null });
+    expect(resolveView(activeAs('ViceDean'), list)).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Lecturer'), output)).toEqual({ area: 'outputs', id: otherId });
+    expect(resolveView(activeAs('Secretary'), readView('/my-research', null))).toEqual({ area: 'account' });
+    expect(screenOf({ area: 'outputs', id: otherId }, person('Lecturer'))).toBe('my-research');
+    expect(screenOf({ area: 'outputs', id: otherId }, person('Dean'))).toBe('outputs');
   });
 
   test('marks the own profile and the list in the menu', () => {
-    expect(screenOf(viewOf('my-profile', { id: ownId }), { id: ownId })).toBe('my-profile');
-    expect(screenOf({ area: 'lecturers', lecturerId: otherId }, { id: ownId })).toBe('lecturers');
-    expect(screenOf(viewOf('departments', { id: ownId }), { id: ownId })).toBe('departments');
+    expect(screenOf(viewOf('my-profile', { id: ownId }), person('Dean'))).toBe('my-profile');
+    expect(screenOf({ area: 'lecturers', lecturerId: otherId }, person('Dean'))).toBe('lecturers');
+    expect(screenOf(viewOf('departments', { id: ownId }), person('Dean'))).toBe('departments');
   });
 });

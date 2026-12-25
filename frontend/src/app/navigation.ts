@@ -1,6 +1,9 @@
 import type { AdminTab } from '../features/auth/administration/AdministrationPage';
 import { canListLecturers, hasLecturerProfile } from '../features/lecturers/lecturer-access';
 import { lecturerAddress, readLecturerAddress } from '../features/lecturers/lecturer-address';
+import { canDeclare, canSeeOutputs } from '../features/research/research-access';
+import { readResearchAddress, researchAddress } from '../features/research/research-address';
+import type { ResearchView } from '../features/research/research-address';
 import { canSeePlans, hasOwnTeaching } from '../features/teaching/teaching-access';
 import { readTeachingAddress, teachingAddress } from '../features/teaching/teaching-address';
 import type { TeachingView } from '../features/teaching/teaching-address';
@@ -12,7 +15,7 @@ import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | 'lecturers' | 'my-profile' | 'account';
+export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | 'lecturers' | 'my-profile' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -24,6 +27,7 @@ export type RequestedView =
   | { area: 'lecturers'; lecturerId: string | null }
   | TeachingView
   | ThesisView
+  | ResearchView
   | { area: 'account' };
 
 /** What is shown. */
@@ -41,6 +45,8 @@ const courses: MenuItem = { screen: 'courses', label: 'Học phần', icon: 'boo
 const myTeaching: MenuItem = { screen: 'my-teaching', label: 'Lịch dạy của tôi', icon: 'calendar' };
 const theses: MenuItem = { screen: 'theses', label: 'Khóa luận tốt nghiệp', icon: 'certificate' };
 const councils: MenuItem = { screen: 'councils', label: 'Hội đồng bảo vệ', icon: 'council' };
+const outputs: MenuItem = { screen: 'outputs', label: 'Kê khai nghiên cứu', icon: 'research' };
+const myResearch: MenuItem = { screen: 'my-research', label: 'Nghiên cứu của tôi', icon: 'document' };
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
 const adminTabs: Partial<Record<Role, AdminTab[]>> = {
@@ -55,6 +61,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
     { label: 'Danh mục', items: [faculties, departments].filter(isAllowed) },
     { label: 'Giảng dạy', items: [...(canSeePlans(activeAssignment) ? [plans, courses] : []), ...(hasOwnTeaching(activeAssignment) ? [myTeaching] : [])] },
     { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
+    { label: 'Nghiên cứu', items: [...(canSeeOutputs(activeAssignment) ? [outputs] : []), ...(canDeclare(activeAssignment) ? [myResearch] : [])] },
     { label: 'Nhân sự', items: [...(canListLecturers(role) ? [lecturers] : []), ...(hasLecturerProfile(assignments) ? [myProfile] : [])] },
     { label: 'Người dùng', items: [people].filter(isAllowed) },
     { label: 'Tài khoản', items: [account] },
@@ -76,6 +83,8 @@ export function readView(pathname: string, historyState: unknown): RequestedView
   if (teaching) return teaching;
   const thesis = readThesisAddress(pathname);
   if (thesis) return thesis;
+  const research = readResearchAddress(pathname);
+  if (research) return research;
   return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
 }
 
@@ -87,6 +96,8 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if ((requested.area === 'plans' || requested.area === 'courses') && canSeePlans(active)) return requested;
   if (requested.area === 'my-teaching' && hasOwnTeaching(active)) return requested;
   if ((requested.area === 'theses' || requested.area === 'councils') && canSeeTheses(active)) return requested;
+  if (requested.area === 'outputs' && (requested.id !== null || canSeeOutputs(active))) return requested;
+  if (requested.area === 'my-research' && canDeclare(active)) return requested;
   const tab = resolveAdminTab(role, requested.area === 'administration' ? requested.tab : null);
   return tab ? { area: 'administration', tab } : { area: 'account' };
 }
@@ -95,6 +106,7 @@ export function addressOf(view: RequestedView): string {
   if (view.area === 'account') return '/profile';
   if (view.area === 'administration') return '/administration';
   if (view.area === 'lecturers') return lecturerAddress(view.lecturerId);
+  if (view.area === 'outputs' || view.area === 'my-research') return researchAddress(view);
   return view.area === 'theses' || view.area === 'councils' ? thesisAddress(view) : teachingAddress(view);
 }
 
@@ -104,14 +116,16 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
   if (screen === 'my-profile') return { area: 'lecturers', lecturerId: person.id };
   if (screen === 'plans') return { area: 'plans', planId: null };
   if (screen === 'theses' || screen === 'councils') return { area: screen, id: null };
-  if (screen === 'courses' || screen === 'my-teaching') return { area: screen };
+  if (screen === 'outputs') return { area: 'outputs', id: null };
+  if (screen === 'courses' || screen === 'my-teaching' || screen === 'my-research') return { area: screen };
   return { area: 'administration', tab: screen };
 }
 
-/** The menu item that belongs to a view. The profile of another person belongs to the list. */
-export function screenOf(view: View, person: Pick<Person, 'id'>): Screen {
+/** The menu item that belongs to a view. The profile of another person belongs to the list, and an output belongs to the own outputs of a person without the list. */
+export function screenOf(view: View, person: Omit<Person, 'assignments'>): Screen {
   if (view.area === 'account') return 'account';
   if (view.area === 'administration') return view.tab;
+  if (view.area === 'outputs' && !canSeeOutputs(person.activeAssignment)) return 'my-research';
   if (view.area !== 'lecturers') return view.area;
   return view.lecturerId === person.id ? 'my-profile' : 'lecturers';
 }
