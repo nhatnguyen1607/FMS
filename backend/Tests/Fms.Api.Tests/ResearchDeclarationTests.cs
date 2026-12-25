@@ -98,6 +98,18 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task An_author_who_leaves_sends_a_verified_output_back_to_the_secretary()
+    {
+        var scenario = await CreateAsync(database);
+        var output = await scenario.DeclareAsync();
+        Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
+        Assert.Equal(Done, await LeaveAsync(scenario.Colleague, output));
+        Assert.Equal("PENDING", await scenario.ReadStatusAsync(output));
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.ReviewAsync(scenario.Dean, output, "approve")).Status);
+    }
+
+    [Fact]
     public async Task An_old_page_does_not_overwrite_or_approve_newer_data()
     {
         var scenario = await CreateAsync(database);

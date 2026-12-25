@@ -73,7 +73,6 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
         }
     }
 
-    /// <summary>The Secretary has not checked the new author yet, so a verified output waits again.</summary>
     internal Task<Refusal?> JoinAsync(Guid id, string role, ResearchScope scope, Actor actor, CancellationToken ct) =>
         changes.RunJoinAsync(id, scope, actor, async (change, output) =>
         {
@@ -81,14 +80,7 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
             if (OutputRules.CheckAuthors(output.Facts.TotalAuthors, roles) is { } refusal) return refusal;
             if (await changes.CheckYearAsync(change, output.Content.AcademicYear, output.Facts.FacultyId, [change.ActorId]) is { } closed) return closed;
             await AddAuthorAsync(change, id, role);
-            if (output.Facts.Status == OutputStatus.Verified)
-            {
-                await using var command = change.CreateCommand(
-                    $"UPDATE research_outputs SET status='{OutputStatus.Pending}', verified_by=NULL, verified_at=NULL WHERE id=@id");
-                command.Parameters.AddWithValue("id", id);
-                await command.ExecuteNonQueryAsync(ct);
-                await NotifySecretariesAsync(change, id);
-            }
+            await CheckAgainAsync(change, output);
             await change.RecordAsync("research.author_joined", Table, id, null, new { lecturerId = scope.UserId, role });
             await change.NotifyAsync("research.author_joined", Table, id, [output.Facts.DeclaredBy]);
             return null;
@@ -101,10 +93,22 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
             command.Parameters.AddWithValue("id", id);
             command.Parameters.AddWithValue("person", scope.UserId);
             await command.ExecuteNonQueryAsync(ct);
+            await CheckAgainAsync(change, output);
             await change.RecordAsync("research.author_left", Table, id, new { lecturerId = scope.UserId }, null);
             await change.NotifyAsync("research.author_left", Table, id, [output.Facts.DeclaredBy]);
             return null;
         }, ct);
+
+    /// <summary>The Secretary has not checked the new list of authors yet, so a verified output waits again.</summary>
+    private static async Task CheckAgainAsync(Change change, LockedOutput output)
+    {
+        if (output.Facts.Status != OutputStatus.Verified) return;
+        await using var command = change.CreateCommand(
+            $"UPDATE research_outputs SET status='{OutputStatus.Pending}', verified_by=NULL, verified_at=NULL WHERE id=@id");
+        command.Parameters.AddWithValue("id", output.Facts.Id);
+        await command.ExecuteNonQueryAsync(change.Ct);
+        await NotifySecretariesAsync(change, output.Facts.Id);
+    }
 
     private static async Task<Guid?> FindFacultyAsync(Change change)
     {
