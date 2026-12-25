@@ -7,6 +7,12 @@
     <Project Path="Modules/Accounts/Fms.Accounts.csproj" />
     <Project Path="Modules/Faculties/Fms.Faculties.csproj" />
     <Project Path="Modules/Lecturers/Fms.Lecturers.csproj" />
+    <Project Path="Modules/Catalog/Fms.Catalog.csproj" />
+    <Project Path="Modules/Files/Fms.Files.csproj" />
+    <Project Path="Modules/Notifications/Fms.Notifications.csproj" />
+    <Project Path="Modules/Teaching/Fms.Teaching.csproj" />
+    <Project Path="Modules/Theses/Fms.Theses.csproj" />
+    <Project Path="Modules/Research/Fms.Research.csproj" />
   </Folder>
   <Project Path="Fms.Api/Fms.Api.csproj" />
   <Project Path="Fms.Shared/Fms.Shared.csproj" />

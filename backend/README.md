@@ -79,7 +79,19 @@ Bảy tài khoản dùng để thử trên máy lập trình, không có mật k
 
 ## Bảng nền tảng
 
-Trong schema `public`, module Faculties sở hữu `faculties` và `departments`. Module Accounts sở hữu `users`, `assignments` và `audit_logs`. Module Lecturers sở hữu `lecturer_profiles` và `lecturer_qualifications`. Mỗi module ghi vào bảng của mình. Các module có thể đọc và tham chiếu năm bảng nền tảng.
+Trong schema `public`, module Faculties sở hữu `faculties` và `departments`. Module Accounts sở hữu `users`, `assignments` và `audit_logs`. Mỗi module ghi vào bảng của mình. Các module có thể đọc và tham chiếu năm bảng nền tảng, cùng các danh mục dùng chung của Catalog và bảng `files`.
+
+| Module | Bảng |
+| --- | --- |
+| Lecturers | `lecturer_profiles`, `lecturer_qualifications`, `lecturer_majors`, `faculty_rules`, `lecturer_workloads` |
+| Catalog | `semesters`, `majors`, `courses`, `students` |
+| Files | `files` |
+| Notifications | `notifications` |
+| Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments` |
+| Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
+| Research | `research_outputs`, `research_authors` |
+
+Sáu module cuối và ba bảng cuối của Lecturers mới có bảng, chưa có API.
 
 Mỗi thay đổi về Khoa, Bộ môn, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 

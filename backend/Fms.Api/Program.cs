@@ -1,7 +1,13 @@
 using System.Threading.RateLimiting;
 using Fms.Accounts;
+using Fms.Catalog;
 using Fms.Faculties;
+using Fms.Files;
 using Fms.Lecturers;
+using Fms.Notifications;
+using Fms.Research;
+using Fms.Teaching;
+using Fms.Theses;
 using Fms.Shared.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -43,7 +49,9 @@ var app = builder.Build();
 if (app.Services.GetService<NpgsqlDataSource>() is { } database)
 {
     await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly,
-        typeof(LecturersModule).Assembly);
+        typeof(LecturersModule).Assembly, typeof(CatalogModule).Assembly, typeof(FilesModule).Assembly,
+        typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
+        typeof(ResearchModule).Assembly);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }

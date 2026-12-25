@@ -11,6 +11,12 @@
     <ProjectReference Include="../Fms.Shared/Fms.Shared.csproj" />
     <ProjectReference Include="../Modules/Faculties/Fms.Faculties.csproj" />
     <ProjectReference Include="../Modules/Lecturers/Fms.Lecturers.csproj" />
+    <ProjectReference Include="../Modules/Catalog/Fms.Catalog.csproj" />
+    <ProjectReference Include="../Modules/Files/Fms.Files.csproj" />
+    <ProjectReference Include="../Modules/Notifications/Fms.Notifications.csproj" />
+    <ProjectReference Include="../Modules/Teaching/Fms.Teaching.csproj" />
+    <ProjectReference Include="../Modules/Theses/Fms.Theses.csproj" />
+    <ProjectReference Include="../Modules/Research/Fms.Research.csproj" />
     <ProjectReference Include="../Modules/Accounts/Fms.Accounts.csproj" />
   </ItemGroup>
 </Project>

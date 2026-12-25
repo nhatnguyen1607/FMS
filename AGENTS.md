@@ -28,7 +28,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 ## Boundaries
 
 - A module or feature uses another one only through its public interface. It never uses the other's internal types or components.
-- There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
+- There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Shared lists: `semesters`, `majors`, `courses`, `students`, `files`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
 - Add a table only when a requirement document asks for it and its module is being built. Never copy data that a foundation table already holds.
 - Shared code holds no business rules.
 - Coefficients, quotas and thresholds come from the people who decide them. If a value is missing, show that it is missing. Never invent one.

@@ -3,8 +3,14 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Fms.Accounts;
+using Fms.Catalog;
 using Fms.Faculties;
+using Fms.Files;
 using Fms.Lecturers;
+using Fms.Notifications;
+using Fms.Research;
+using Fms.Teaching;
+using Fms.Theses;
 using Fms.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -17,13 +23,26 @@ public sealed class ModuleBoundaries
     private const string Faculties = "Modules/Faculties/Fms.Faculties.csproj";
     private const string Accounts = "Modules/Accounts/Fms.Accounts.csproj";
     private const string Lecturers = "Modules/Lecturers/Fms.Lecturers.csproj";
+    private const string Catalog = "Modules/Catalog/Fms.Catalog.csproj";
+    private const string Files = "Modules/Files/Fms.Files.csproj";
+    private const string Notifications = "Modules/Notifications/Fms.Notifications.csproj";
+    private const string Teaching = "Modules/Teaching/Fms.Teaching.csproj";
+    private const string Theses = "Modules/Theses/Fms.Theses.csproj";
+    private const string Research = "Modules/Research/Fms.Research.csproj";
     private const string Api = "Fms.Api/Fms.Api.csproj";
 
     private static readonly (Type EntryPoint, string Project, string[] Tables)[] Modules =
     [
         (typeof(FacultiesModule), Faculties, ["faculties", "departments"]),
         (typeof(AccountsModule), Accounts, ["users", "assignments", "audit_logs"]),
-        (typeof(LecturersModule), Lecturers, ["lecturer_profiles", "lecturer_qualifications"]),
+        (typeof(LecturersModule), Lecturers, ["lecturer_profiles", "lecturer_qualifications", "lecturer_majors",
+            "faculty_rules", "lecturer_workloads"]),
+        (typeof(CatalogModule), Catalog, ["semesters", "majors", "courses", "students"]),
+        (typeof(FilesModule), Files, ["files"]),
+        (typeof(NotificationsModule), Notifications, ["notifications"]),
+        (typeof(TeachingModule), Teaching, ["teaching_plans", "course_sections", "section_sessions", "teaching_assignments"]),
+        (typeof(ThesesModule), Theses, ["theses", "thesis_milestones", "thesis_councils", "thesis_council_members"]),
+        (typeof(ResearchModule), Research, ["research_outputs", "research_authors"]),
     ];
 
     private static string BackendDirectory()
@@ -38,8 +57,15 @@ public sealed class ModuleBoundaries
     [InlineData(Faculties, Shared)]
     [InlineData(Accounts, Shared, Faculties)]
     [InlineData(Lecturers, Shared)]
-    [InlineData(Api, Shared, Faculties, Accounts, Lecturers)]
-    [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers, Api)]
+    [InlineData(Catalog)]
+    [InlineData(Files)]
+    [InlineData(Notifications)]
+    [InlineData(Teaching)]
+    [InlineData(Theses)]
+    [InlineData(Research)]
+    [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research)]
+    [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers,
+        Catalog, Files, Notifications, Teaching, Theses, Research, Api)]
     public void Project_references_follow_the_dependency_table(string project, params string[] expected)
     {
         var backend = BackendDirectory();
@@ -123,9 +149,49 @@ public sealed class ModuleBoundaries
             "public.assignments → public.users",
             "public.assignments → public.users",
             "public.audit_logs → public.users",
+            "public.course_sections → public.courses",
+            "public.course_sections → public.teaching_plans",
+            "public.courses → public.departments",
+            "public.courses → public.majors",
             "public.departments → public.faculties",
+            "public.faculty_rules → public.faculties",
+            "public.faculty_rules → public.users",
+            "public.files → public.users",
+            "public.lecturer_majors → public.majors",
+            "public.lecturer_majors → public.users",
             "public.lecturer_profiles → public.users",
             "public.lecturer_qualifications → public.users",
+            "public.lecturer_workloads → public.users",
+            "public.lecturer_workloads → public.users",
+            "public.majors → public.faculties",
+            "public.notifications → public.users",
+            "public.research_authors → public.research_outputs",
+            "public.research_authors → public.users",
+            "public.research_outputs → public.files",
+            "public.research_outputs → public.users",
+            "public.research_outputs → public.users",
+            "public.research_outputs → public.users",
+            "public.section_sessions → public.course_sections",
+            "public.students → public.faculties",
+            "public.teaching_assignments → public.course_sections",
+            "public.teaching_assignments → public.users",
+            "public.teaching_plans → public.departments",
+            "public.teaching_plans → public.semesters",
+            "public.teaching_plans → public.users",
+            "public.theses → public.departments",
+            "public.theses → public.semesters",
+            "public.theses → public.students",
+            "public.theses → public.thesis_councils",
+            "public.theses → public.users",
+            "public.theses → public.users",
+            "public.thesis_council_members → public.thesis_councils",
+            "public.thesis_council_members → public.users",
+            "public.thesis_councils → public.departments",
+            "public.thesis_councils → public.semesters",
+            "public.thesis_councils → public.users",
+            "public.thesis_milestones → public.files",
+            "public.thesis_milestones → public.theses",
+            "public.thesis_milestones → public.users",
             "public.users → public.departments",
         ], foreignKeys.Order(StringComparer.Ordinal));
     }

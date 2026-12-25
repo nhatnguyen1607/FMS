@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Lecturer profiles: academic rank, degree, research interests and qualifications. Quotas, coefficients and majors do not belong here; they come with a later module.
+Lecturer profiles: academic rank, degree, research interests and qualifications. Approved majors, faculty rules and yearly workloads have tables but no API or screen yet.
 
 ## Data
 
-- Owns: `lecturer_profiles` (one optional row per person; no row means nothing is filled in) and `lecturer_qualifications`.
-- Reads: `users`, `assignments`, `faculties` and `departments` through SQL joins. It never writes them and never copies a name, email, staff code, faculty or department.
+- Owns: `lecturer_profiles` (one optional row per person; no row means nothing is filled in) and `lecturer_qualifications`. Also `lecturer_majors`, `faculty_rules` (coefficients, quotas and limits) and `lecturer_workloads`.
+- Reads: `users`, `assignments`, `faculties`, `departments` and `majors` through SQL joins. It never writes them and never copies a name, email, staff code, faculty or department.
 
 ## Permissions
 
@@ -34,6 +34,8 @@ Lecturers can always read and change their own profile, whatever the active role
 - Every query uses `VisibleRoles`, so roles and departments of other faculties are never shown, not even through a filter. Only the owner of a profile sees all of their own roles.
 - Outside the scope and not a lecturer give the same 404.
 - Every change starts with `BeginChangeAsync`, which locks the profile, and writes its history row in the same transaction. A change that changes nothing writes no row.
+- A rule that is missing or not approved is shown as not configured, never as 0.
+- The hours in `lecturer_workloads` are written together when the Dean closes the year. Before that they are calculated from the other modules.
 
 ## Checks
 
