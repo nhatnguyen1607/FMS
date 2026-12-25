@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './Icons';
 import { userInitials } from './user-initials';
@@ -36,6 +36,18 @@ export function WorkspaceNavGroup({ label, children }: { label: string; children
   </div>;
 }
 
+/** A phone hides the areas behind one button, so that the page starts on the first screen. Wider screens always show them. */
+function WorkspaceNavigation({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const areasId = useId();
+  return <nav aria-label={label}>
+    <button className="workspace-menu-button" type="button" aria-expanded={open} aria-controls={areasId} onClick={() => setOpen(!open)}>
+      <Icon name={open ? 'cross' : 'menu'} size={18} />Menu
+    </button>
+    <div className={`workspace-nav ${open ? '' : 'is-closed'}`} id={areasId} onClick={() => setOpen(false)}>{children}</div>
+  </nav>;
+}
+
 export function WorkspaceFrame({ children, navigation, navigationLabel, context, account, onExit, exitDisabled, exitLabel = 'Đăng xuất', className = '' }: {
   children: ReactNode; navigation: ReactNode; navigationLabel: string; context: ReactNode; account: ReactNode;
   onExit: () => void; exitDisabled?: boolean; exitLabel?: string; className?: string;
@@ -49,7 +61,7 @@ export function WorkspaceFrame({ children, navigation, navigationLabel, context,
           <strong>FMS VKU</strong>
           <span className="workspace-brand-sub">Hệ thống quản lý Khoa</span>
         </div>
-        <nav className="workspace-nav" aria-label={navigationLabel}>{navigation}</nav>
+        <WorkspaceNavigation label={navigationLabel}>{navigation}</WorkspaceNavigation>
       </div>
     </aside>
     <div className="workspace-content">

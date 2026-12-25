@@ -24,6 +24,7 @@
 .workspace-brand strong { font-size: 1rem; letter-spacing: -.012em; }
 .workspace-brand-sub { grid-column: 1 / -1; font-size: .875rem; color: var(--color-tint); line-height: 1.35; }
 .workspace-nav { display: grid; gap: 20px; padding-top: 20px; }
+.workspace-menu-button { display: none; }
 .workspace-nav-group { display: grid; gap: 5px; }
 .workspace-nav-label { padding: 0 12px; color: var(--color-tint); font-weight: 600; }
 .workspace-nav button { display: flex; align-items: center; width: 100%; min-height: 46px; gap: 11px; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-control); color: var(--color-tint); background: transparent; text-align: left; font-size: .875rem; font-weight: 500; transition: background-color 160ms ease; }
@@ -123,6 +124,16 @@
 @media (max-width: 975px) {
   .workspace-nav { gap: 4px; }
   .workspace-nav-label { display: none; }
+}
+
+@media (max-width: 640px) {
+  .workspace-rail-inner { position: relative; }
+  .workspace-brand { padding: 0 110px 0 0; border-bottom: 0; }
+  .workspace-menu-button { position: absolute; top: 12px; right: var(--workspace-gutter); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--color-tint) 40%, transparent); border-radius: var(--radius-control); color: var(--color-surface); background: transparent; font-size: .875rem; font-weight: 600; }
+  .workspace-nav, .workspace-nav-group { display: grid; }
+  .workspace-nav { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-tint) 21%, transparent); }
+  .workspace-nav.is-closed { display: none; }
+  .workspace-nav button { width: 100%; }
 }
 
 @media (max-width: 580px) {
