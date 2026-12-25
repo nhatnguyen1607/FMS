@@ -34,7 +34,7 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 
 - Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`. A retake is only possible in a later semester. Old attempts stay as they are.
 - The milestones are completed in order: outline, draft, plagiarism check, defence. All theses of a faculty in a semester share the dates. New dates change open milestones only.
-- A rate above 20% (BR-TH-01) keeps the third milestone open until another draft passes. A new draft clears the rate.
+- A rate above 20% (document 04, UC-02, E1) keeps the third milestone open until another draft passes. A new draft clears the rate.
 - The reviewer is not the supervisor (document 02, section 2.4).
 - A council takes theses of its own department and semester that passed the plagiarism check, each in one council. It needs a secretary, a thesis and a reviewer for each thesis before it is submitted. It cannot be reopened once there are scores.
 - Scores wait for an approved council. Every change of a score writes the old and the new value to the history.

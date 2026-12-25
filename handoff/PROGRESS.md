@@ -43,6 +43,7 @@ Stop after each step so the result can be reviewed.
 
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the school approves its coefficients and quotas. There is no screen to enter them. The formula for converted hours also needs to be confirmed.
 - A thesis cannot become `PASSED` yet and supervisors have no limit, because weights, the pass mark and the limit are not approved and there is no screen for them.
+- UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
 - Uploaded drafts are not scanned for viruses, and replaced drafts stay in the folder.
 - Notifications are stored but there is no screen to read them.
 - The offices have not confirmed the file format. The files have no majors, so the expertise check shows that it is missing.
