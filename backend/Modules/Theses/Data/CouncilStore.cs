@@ -20,17 +20,19 @@ internal sealed class CouncilStore(ThesisChanges changes)
         CancellationToken ct)
     {
         await using var change = await changes.StartAsync(actor, ct);
+        if (await FindYearAsync(change, semesterId) is not { } year) return (null, new(400, "Hãy chọn một học kỳ có trong danh sách."));
+        if (await changes.IsYearClosedAsync(change, year, scope.FacultyId!.Value)) return (null, ThesisChanges.ClosedYear);
         await using var command = change.CreateCommand("""
             INSERT INTO thesis_councils (department_id, semester_id, name, defends_at, room)
-            SELECT @department,s.id,@name,@defends_at,@room FROM semesters s WHERE s.id=@semester RETURNING id
+            VALUES (@department,@semester,@name,@defends_at,@room) RETURNING id
             """);
         command.Parameters.AddWithValue("department", scope.DepartmentId!.Value);
         command.Parameters.AddWithValue("semester", semesterId);
         AddContent(command, content);
         try
         {
-            if (await command.ExecuteScalarAsync(ct) is not Guid id) return (null, new(400, "Hãy chọn một học kỳ có trong danh sách."));
-            var council = new LockedCouncil(id, CouncilStatus.Draft, scope.DepartmentId.Value, scope.FacultyId!.Value, semesterId, default);
+            var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
+            var council = new LockedCouncil(id, CouncilStatus.Draft, scope.DepartmentId.Value, scope.FacultyId.Value, semesterId, default);
             if (await SavePartsAsync(change, council, content) is { } refusal) return (null, refusal);
             await change.RecordAsync("thesis_council.created", "thesis_councils", id, null, new { semesterId, scope.DepartmentId, content });
             await change.CommitAsync();
@@ -46,8 +48,10 @@ internal sealed class CouncilStore(ThesisChanges changes)
         CancellationToken ct)
     {
         await using var change = await changes.StartAsync(actor, ct);
+        var isClosed = await IsYearClosedAsync(change, councilId);
         if (await LockAsync(change, councilId, scope) is not { } council) return Missing.Council;
         if (!scope.Leads(council.DepartmentId)) return Refusal.NotAllowed;
+        if (isClosed) return ThesisChanges.ClosedYear;
         if (!CouncilStatus.CanBeEdited(council.Status)) return new(409, "Hội đồng đã gửi duyệt nên không sửa được.");
         if (version.Read != council.Version) return Refusal.Outdated;
 
@@ -93,8 +97,10 @@ internal sealed class CouncilStore(ThesisChanges changes)
         Func<Change, Guid, Task<Refusal?>>? check = null)
     {
         await using var change = await changes.StartAsync(actor, ct);
+        var isClosed = await IsYearClosedAsync(change, councilId);
         if (await LockAsync(change, councilId, scope) is not { } council) return Missing.Council;
         if (!(move.Reviewed ? scope.CanReview : scope.Leads(council.DepartmentId))) return Refusal.NotAllowed;
+        if (isClosed) return ThesisChanges.ClosedYear;
         if (!move.From(council.Status)) return Moved;
         if (version.Read != council.Version) return Refusal.Outdated;
         if (check is not null && await check(change, councilId) is { } refusal) return refusal;
@@ -122,6 +128,25 @@ internal sealed class CouncilStore(ThesisChanges changes)
         Sql.AddId(command, "reviewer", move.Reviewed ? change.ActorId : null);
         Sql.AddText(command, "note", move.Note);
         await command.ExecuteNonQueryAsync(change.Ct);
+    }
+
+    private static async Task<short?> FindYearAsync(Change change, Guid semesterId)
+    {
+        await using var command = change.CreateCommand("SELECT academic_year FROM semesters WHERE id=@id");
+        command.Parameters.AddWithValue("id", semesterId);
+        return await command.ExecuteScalarAsync(change.Ct) as short?;
+    }
+
+    /// <summary>Comes before the lock of the council, so that a change never waits for somebody who is closing the year.</summary>
+    private async Task<bool> IsYearClosedAsync(Change change, Guid councilId)
+    {
+        await using var command = change.CreateCommand("""
+            SELECT sem.academic_year,d.faculty_id FROM thesis_councils c JOIN departments d ON d.id=c.department_id
+            JOIN semesters sem ON sem.id=c.semester_id WHERE c.id=@id
+            """);
+        command.Parameters.AddWithValue("id", councilId);
+        var found = await Sql.ReadAllAsync(command, reader => (Year: reader.GetInt16(0), Faculty: reader.GetGuid(1)), change.Ct);
+        return found.Count > 0 && await changes.IsYearClosedAsync(change, found[0].Year, found[0].Faculty);
     }
 
     /// <summary>Returns null when there is no such council in the scope.</summary>

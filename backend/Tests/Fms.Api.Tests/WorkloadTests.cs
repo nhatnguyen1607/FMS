@@ -208,6 +208,35 @@ public sealed class WorkloadTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_council_of_a_closed_year_keeps_its_theses()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var thesis = await scenario.AddThesisAsync(score: null, status: "FAILED");
+        var council = await scenario.ReadAsync<Guid>($"""
+            INSERT INTO thesis_councils (department_id,semester_id,name,status,reviewed_by,reviewed_at)
+            VALUES ('{scenario.Department}','{scenario.Semester}','Hội đồng 1','DEAN_APPROVED','{scenario.LecturerId}',now()) RETURNING id
+            """);
+        await scenario.RunAsync($"UPDATE theses SET council_id='{council}' WHERE id='{thesis}'");
+        Assert.Equal(Done, await scenario.CloseAsync());
+
+        var closed = (HttpStatusCode.Conflict, "Năm học này đã chốt giờ nên không thay đổi được nữa.");
+        var path = $"{ThesisScenario.CouncilsPath}/{council}";
+        Assert.Equal(closed, await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post, $"{path}/reopen",
+            new { reason = "Đổi phòng", version = await ReadVersionAsync() }));
+        await scenario.RunAsync($"UPDATE thesis_councils SET status='DRAFT' WHERE id='{council}'");
+        Assert.Equal(closed, await ThesisScenario.WriteAsync(scenario.Head, HttpMethod.Put, path, Content(await ReadVersionAsync())));
+        Assert.Equal(closed, await ThesisScenario.WriteAsync(scenario.Head, HttpMethod.Post, ThesisScenario.CouncilsPath, Content(null)));
+        Assert.Equal(council, await scenario.ReadAsync<Guid>($"SELECT council_id FROM theses WHERE id='{thesis}'"));
+
+        async Task<string?> ReadVersionAsync() => (await ThesisScenario.GetAsync(scenario.Head, path)).GetProperty("version").GetString();
+        object Content(string? version) => new
+        {
+            semesterId = scenario.Semester, name = "Hội đồng 2", members = Array.Empty<object>(), thesisIds = Array.Empty<Guid>(), version,
+        };
+    }
+
+    [Fact]
     public async Task A_closed_year_keeps_its_lecturers()
     {
         var scenario = await CreateAsync(database);

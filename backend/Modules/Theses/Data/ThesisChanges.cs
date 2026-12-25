@@ -47,8 +47,8 @@ internal sealed class ThesisChanges(NpgsqlDataSource database, IClosedYears clos
         return found.Count > 0 && await IsYearClosedAsync(change, found[0].Year, found[0].Faculty, found[0].Supervisor);
     }
 
-    internal Task<bool> IsYearClosedAsync(Change change, short academicYear, Guid facultyId, Guid supervisorId) =>
-        closedYears.IsClosedAsync(change.Connection, change.Transaction, academicYear, facultyId, [supervisorId], change.Ct);
+    internal Task<bool> IsYearClosedAsync(Change change, short academicYear, Guid facultyId, params Guid[] supervisorIds) =>
+        closedYears.IsClosedAsync(change.Connection, change.Transaction, academicYear, facultyId, supervisorIds, change.Ct);
 
     /// <summary>
     /// Locks the council before the thesis, like every change to a council does. Returns null when the thesis is not in the scope.
