@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { councilsPath, emptyCouncilsQuery, emptyThesesQuery, everyGroup, hasFilters, thesesPath, toggleGroup } from './theses-query';
+import { councilsPath, emptyCouncilsQuery, emptyThesesQuery, everyGroup, hasFilters, hidesPartOfSemester, thesesPath, toggleGroup } from './theses-query';
 
 test('shows the current semester until the person chooses one', () => {
   expect(thesesPath(emptyThesesQuery, 's1')).toBe('/theses?semesterId=s1&page=1&pageSize=20');
@@ -17,4 +17,11 @@ test('knows when a filter is set', () => {
   expect(hasFilters({ ...emptyThesesQuery, page: 3 })).toBe(false);
   expect(hasFilters({ ...emptyThesesQuery, semesterId: '' })).toBe(true);
   expect(hasFilters({ ...emptyCouncilsQuery, status: 'DRAFT' })).toBe(true);
+});
+
+test('a chosen semester without other filters is shown whole', () => {
+  expect(hidesPartOfSemester({ ...emptyThesesQuery, semesterId: 's2' })).toBe(false);
+  expect(hidesPartOfSemester({ ...emptyThesesQuery, semesterId: '' })).toBe(true);
+  expect(hidesPartOfSemester({ ...emptyThesesQuery, semesterId: 's2', step: '2' })).toBe(true);
+  expect(hidesPartOfSemester({ ...emptyCouncilsQuery, semesterId: 's2', status: 'DRAFT' })).toBe(true);
 });

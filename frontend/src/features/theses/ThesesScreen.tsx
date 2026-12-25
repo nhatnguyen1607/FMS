@@ -19,7 +19,7 @@ import { MilestoneStrip } from './MilestoneStrip';
 import { RegisterForm } from './RegisterForm';
 import { describeProgress, thesisStatuses } from './theses-api';
 import type { ThesisOptions, ThesisPage, ThesisStatus, ThesisSummary } from './theses-api';
-import { emptyThesesQuery, everyGroup, hasFilters, thesesPath } from './theses-query';
+import { emptyThesesQuery, everyGroup, hasFilters, hidesPartOfSemester, thesesPath } from './theses-query';
 import type { ThesesQuery } from './theses-query';
 import { canRegister } from './thesis-access';
 import type { ThesisView } from './thesis-address';
@@ -94,7 +94,7 @@ export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
           <ThesesTable theses={theses.data.items} showFaculty={isAdmin} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={theses.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{describeEmptyList(active.role, semesters.data?.length === 0, hasFilters(query))}</p>}
+        : <p className="workspace-empty">{describeEmptyList(active.role, semesters.data?.length === 0, hidesPartOfSemester(query))}</p>}
     </section>}
     {!theses.data && theses.error === '' && <LoadingPanel />}
   </>;
