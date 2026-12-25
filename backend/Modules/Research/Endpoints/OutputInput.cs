@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Fms.Research.Models;
 using Fms.Shared.Http;
@@ -41,10 +42,10 @@ internal sealed record DeclarationInput(OutputContent Content, string Role, Vers
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number <= largest;
 }
 
-/// <summary>Writes the same work in the same way, so that a copied link or an extra space does not hide a duplicate.</summary>
+/// <summary>Writes the same work in the same way, so that a copied link, an extra space or an accent typed apart from its letter does not hide a duplicate.</summary>
 internal static partial class WorkText
 {
-    internal static string? ReadTitle(string? text) => InputText.Trim(text) is { } title ? Spaces().Replace(title, " ") : null;
+    internal static string? ReadTitle(string? text) => InputText.Trim(text) is { } title ? Spaces().Replace(title, " ").Normalize(NormalizationForm.FormC) : null;
 
     internal static string? ReadCode(string? text) => InputText.Trim(DoiPrefix().Replace(InputText.Trim(text) ?? "", ""));
 
