@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { roleLabels } from '../../shared/roles';
-import { canSeePrograms, canSeeSyllabuses } from './curriculum-access';
+import { canExportSyllabuses, canSeePrograms, canSeeSyllabuses } from './curriculum-access';
 import { readCurriculumAddress } from './curriculum-address';
 import { describeCohorts, describeStep, groupByBlock } from './curriculum-api';
 import type { CourseProgram, SyllabusVersion } from './curriculum-api';
 import { draftBody, draftFrom, findDraftProblem, listOutdated, newRow, toggleLink } from './syllabus-form';
-import { emptySyllabusesQuery, syllabusesPath } from './syllabuses-query';
+import { emptySyllabusesQuery, syllabusesExportPath, syllabusesPath } from './syllabuses-query';
 
 const programs: CourseProgram[] = [{
   id: 'p', code: 'P', name: 'P', majorName: 'M', firstCohort: 2024,
@@ -30,6 +30,8 @@ test('an address with a wrong id opens the list', () => {
 
 test('the filters are part of the address of the list', () => {
   expect(syllabusesPath({ ...emptySyllabusesQuery, status: 'RETURNED' })).toBe('/syllabuses?status=RETURNED&page=1&pageSize=20');
+  expect(syllabusesExportPath({ ...emptySyllabusesQuery, status: 'RETURNED', page: 2 })).toBe('/syllabuses/export?status=RETURNED');
+  expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary', 'Lecturer'] as const).filter(canExportSyllabuses)).toEqual(['Secretary']);
 });
 
 test('describes cohorts and steps', () => {

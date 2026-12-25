@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { changeFilters, countPages, dropDeletedPlaces, hasActiveFilters, listPath, pageRange } from './list-query';
+import { changeFilters, countPages, dropDeletedPlaces, exportPath, hasActiveFilters, listPath, pageRange } from './list-query';
 
 const emptyQuery = { search: '', facultyId: '', departmentId: '', role: '', page: 1 };
 
@@ -7,6 +7,13 @@ describe('listPath', () => {
   test('leaves out filters without a value and starts at page 1', () => {
     expect(listPath('/things', { search: '  ', role: '', status: undefined })).toBe('/things?page=1&pageSize=20');
     expect(listPath('/things', { search: ' a&b ' }, 2, 5)).toBe('/things?search=a%26b&page=2&pageSize=5');
+  });
+});
+
+describe('exportPath', () => {
+  test('leaves out empty filters and omits paging', () => {
+    expect(exportPath('/things/export', { search: '  ', role: '', status: undefined })).toBe('/things/export');
+    expect(exportPath('/things/export', { search: ' a&b ', status: 'OPEN' })).toBe('/things/export?search=a%26b&status=OPEN');
   });
 });
 

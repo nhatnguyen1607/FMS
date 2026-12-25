@@ -19,6 +19,9 @@ Update this file in the same commit as the work it describes.
 - Quotas and yearly hours: quotas from `quotas.csv`, numbers entered by the Secretary and approved by the Dean, the yearly hours of each lecturer, and a year that the Dean closes for good. Approved weights and a pass mark now give theses a final score and a result, and the approved limit applies to supervisors.
 - Curriculum: majors, programmes, their courses and outcomes (PLO) are received from four files and only shown.
 - Course syllabuses: versions with a PDF, course outcomes (CLO) and the CLO-PLO matrix, approved by the department head, the vice dean for training and the Dean. An approved version never changes.
+- Notifications: every person reads their own messages, opens the record behind one and marks them as read. A bell shows the unread count on every screen.
+- History: Admin IT reads and filters `audit_logs`, with the old and new values in Vietnamese. Quotas and hours stay hidden there.
+- Excel export of lecturers, a teaching plan, theses, research outputs, syllabuses and yearly hours, with the filters of the list (a plan is always complete) and at most 5,000 rows. FMS writes the files itself, without a package.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
@@ -54,12 +57,12 @@ Stop after each step so the result can be reviewed.
 - UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
 - Research hours show `Chưa cấu hình` until the hours of each category and the share of the lead author are approved. There is no list of journals to check a category against.
 - Uploaded files are not scanned for viruses, and replaced files stay in the folder.
-- Notifications are stored but there is no screen to read them.
 - The offices have not confirmed the file format. Majors are received, but no file says which major a course belongs to or which majors a lecturer may teach, so the expertise check shows that it is missing.
 - New files are only read when the backend starts.
-- There is no Excel export and no transfer to the SIS yet.
+- There is no transfer to the SIS yet.
+- A message about approved numbers or a closed year opens the screen at the current year. The person chooses the other year there.
+- A message about a syllabus opens the newest version of that course.
 - Leaving a profile while a form is open drops the text without a warning.
-- The history has no screen yet; it can only be read in the database.
 - Behind a proxy the history stores the proxy's address until deployment configures forwarded headers.
 - There is no deployment. It needs a target server, a domain and somewhere to keep secrets.
 - Google sign-in needs a client ID, a secret and the allowed email domain from the school.

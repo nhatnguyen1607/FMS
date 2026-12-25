@@ -1,0 +1,48 @@
+export const goneRecordText = 'Dữ liệu không còn';
+export const switchScopeText = 'Đổi phạm vi làm việc để mở';
+export const unknownNotificationText = 'Có cập nhật mới';
+
+export const notificationKinds: Record<string, string> = {
+  'faculty_rules.saved': 'Hệ số và định mức đã được cập nhật, đang chờ Trưởng khoa duyệt.',
+  'faculty_rules.approved': 'Hệ số và định mức đã được Trưởng khoa duyệt.',
+  'workload.closed': 'Giờ chuẩn cả năm học của bạn đã được chốt.',
+  'research.waiting': 'Có công trình nghiên cứu đang chờ Giáo vụ Khoa kiểm tra.',
+  'research.verified': 'Công trình nghiên cứu đã được xác nhận minh chứng và chờ duyệt.',
+  'research.approved': 'Công trình nghiên cứu đã được duyệt.',
+  'research.returned': 'Công trình nghiên cứu bị trả lại để bổ sung.',
+  'research.author_joined': 'Có đồng tác giả vừa liên kết vào công trình nghiên cứu.',
+  'research.author_left': 'Có đồng tác giả vừa rút tên khỏi công trình nghiên cứu.',
+  'syllabus.waiting': 'Có đề cương học phần đang chờ duyệt.',
+  'syllabus.approved': 'Đề cương học phần đã được duyệt.',
+  'syllabus.returned': 'Đề cương học phần bị trả lại để chỉnh sửa.',
+  'teaching_plan.opened': 'Đã mở bản phân công giảng dạy cho học kỳ mới.',
+  'teaching_plan.submitted': 'Bản phân công giảng dạy đã được gửi chờ Trưởng khoa duyệt.',
+  'teaching_plan.approved': 'Bản phân công giảng dạy đã được Trưởng khoa duyệt.',
+  'teaching_plan.rejected': 'Bản phân công giảng dạy bị từ chối.',
+  'teaching_plan.reopened': 'Bản phân công giảng dạy đã được mở lại.',
+  'thesis.registered': 'Bạn được phân công hướng dẫn một khóa luận tốt nghiệp.',
+  'thesis.supervisor_changed': 'Giảng viên hướng dẫn của khóa luận đã được thay đổi.',
+  'thesis.reviewer_chosen': 'Bạn được phân công phản biện một khóa luận tốt nghiệp.',
+  'thesis.draft_submitted': 'Bản thảo khóa luận đã được nộp, đang chờ kiểm tra đạo văn.',
+  'thesis.plagiarism_too_high': 'Tỷ lệ trùng lặp của bản thảo khóa luận vượt mức 20%.',
+  'thesis.scored': 'Điểm bảo vệ khóa luận đã được nhập.',
+  'thesis.graded': 'Khóa luận đã có điểm tổng kết và kết quả.',
+  'thesis.failed': 'Khóa luận được ghi nhận không đạt.',
+  'thesis_council.submitted': 'Hội đồng bảo vệ đã được gửi chờ Trưởng khoa duyệt.',
+  'thesis_council.approved': 'Hội đồng bảo vệ đã được Trưởng khoa duyệt.',
+  'thesis_council.rejected': 'Hội đồng bảo vệ bị từ chối.',
+  'thesis_council.reopened': 'Hội đồng bảo vệ đã được mở lại.',
+};
+
+export function describeNotification(kind: string): string {
+  return notificationKinds[kind] ?? unknownNotificationText;
+}
+
+export function formatUnreadBadge(count: number): string {
+  if (count <= 0) return '';
+  return count > 99 ? '99+' : String(count);
+}
+
+export function describeUnreadBell(count: number): string {
+  return count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo';
+}

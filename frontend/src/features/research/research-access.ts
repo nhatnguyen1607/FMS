@@ -11,3 +11,7 @@ export function canSeeOutputs({ role, portfolio }: ActiveRole): boolean {
 export function canDeclare({ role }: ActiveRole): boolean {
   return role !== 'Admin' && role !== 'Secretary';
 }
+
+export function canExportOutputs(role: Role): boolean {
+  return role === 'Dean';
+}

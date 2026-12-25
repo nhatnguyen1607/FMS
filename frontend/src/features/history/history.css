@@ -1,0 +1,104 @@
+.history-toolbar .workspace-filters {
+  grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, .95fr));
+  grid-auto-flow: row;
+}
+.history-person-email {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.history-table td {
+  overflow-wrap: anywhere;
+}
+.history-table .history-time,
+.history-table .history-ip {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.history-detail-row > td {
+  padding: 16px 20px;
+  background: var(--color-page);
+}
+.history-diff-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-diff-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+}
+.history-diff-item + .history-diff-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+.history-diff-field {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.history-diff-side {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.history-diff-side-label {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.history-diff-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1180px) {
+  .history-toolbar .workspace-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .history-toolbar .workspace-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace-stack-table tbody .history-detail-row {
+    display: block;
+    padding: 12px var(--space-base);
+    background: var(--color-page);
+  }
+  .history-detail-row > td {
+    padding: 0;
+    background: transparent;
+  }
+  .history-table .history-time,
+  .history-table .history-ip {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 760px) {
+  .history-diff-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .history-toolbar .workspace-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .history-toolbar .workspace-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

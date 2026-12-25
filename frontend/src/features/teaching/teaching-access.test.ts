@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Role } from '../../shared/roles';
-import { canSeePlans, hasOwnTeaching } from './teaching-access';
+import { canExportPlan, canSeePlans, hasOwnTeaching } from './teaching-access';
 
 const training = (role: Role) => ({ role, portfolio: role === 'ViceDean' ? 'training' as const : null });
 const researchViceDean = { role: 'ViceDean', portfolio: 'research' } as const;
@@ -22,5 +22,10 @@ describe('teaching access', () => {
 
   test.each<Role>(['Admin', 'Secretary'])('%s has no own timetable', role => {
     expect(hasOwnTeaching(training(role))).toBe(false);
+  });
+
+  test('only Dean and Secretary can export a teaching plan', () => {
+    const roles: Role[] = ['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary', 'Lecturer'];
+    expect(roles.filter(canExportPlan)).toEqual(['Dean', 'Secretary']);
   });
 });

@@ -1,4 +1,4 @@
-import { listPath } from '../../shared/list-query';
+import { exportPath, listPath } from '../../shared/list-query';
 import type { ReviewStatus } from '../../shared/review-statuses';
 import type { ThesisStatus } from './theses-api';
 
@@ -20,6 +20,8 @@ function withTerm<Query extends Term & { page: number }>(path: string, { page, s
 }
 
 export const thesesPath = (query: ThesesQuery, currentSemesterId?: string) => withTerm('/theses', query, currentSemesterId);
+export const thesesExportPath = ({ page, semesterId, ...filters }: ThesesQuery, currentSemesterId?: string) =>
+  exportPath('/theses/export', { semesterId: semesterId ?? currentSemesterId, ...filters });
 export const councilsPath = (query: CouncilsQuery, currentSemesterId?: string) => withTerm('/thesis-councils', query, currentSemesterId);
 
 export function hasFilters({ page, semesterId, ...filters }: ThesesQuery | CouncilsQuery): boolean {

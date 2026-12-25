@@ -5,7 +5,12 @@ import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
+import { HistoryPage } from '../features/history/HistoryPage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
+import { NotificationBell } from '../features/notifications/NotificationBell';
+import { getUnreadCount } from '../features/notifications/notifications-api';
+import type { NotificationItem, NotificationTarget } from '../features/notifications/notifications-api';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { ResearchPage } from '../features/research/ResearchPage';
 import { TeachingPage } from '../features/teaching/TeachingPage';
 import { ThesesPage } from '../features/theses/ThesesPage';
@@ -15,7 +20,7 @@ import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
 import type { Session } from '../shared/session';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
-import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
 import type { RequestedView, View } from './navigation';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
@@ -38,6 +43,8 @@ function readRequestedView(): RequestedView {
 function describeView(view: View, session: Session): string {
   if (view.area === 'administration') return 'Quản trị';
   if (view.area === 'account') return 'Thông tin tài khoản';
+  if (view.area === 'notifications') return 'Thông báo';
+  if (view.area === 'history') return 'Lịch sử thao tác';
   if (view.area === 'plans') return 'Phân công giảng dạy';
   if (view.area === 'courses') return 'Học phần';
   if (view.area === 'my-teaching') return 'Lịch dạy của tôi';
@@ -62,9 +69,12 @@ export function App() {
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState(getSsoError);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadTick, setUnreadTick] = useState(0);
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
 
+  const sessionId = session?.id ?? null;
   const view = session ? resolveView(session.activeAssignment, requestedView) : null;
   const address = view ? addressOf(view) : '/login';
   const pageTitle = view && session ? describeView(view, session) : 'Đăng nhập';
@@ -109,6 +119,24 @@ export function App() {
     if (!options) return;
     if (window.location.pathname !== address || window.location.search) window.history.replaceState(null, '', address);
   }, [options, address, requestedView]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    const controller = new AbortController();
+    getUnreadCount(controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setUnreadCount(result.unread);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [sessionId, address, unreadTick]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    const onFocus = () => setUnreadTick(count => count + 1);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [sessionId]);
 
   function navigate(next: View) {
     const nextAddress = addressOf(next);
@@ -161,6 +189,7 @@ export function App() {
     try {
       await logout();
       setSession(null);
+      setUnreadCount(0);
     } catch {
       setError('Không thể đăng xuất. Vui lòng thử lại.');
     } finally {
@@ -177,6 +206,11 @@ export function App() {
       ))}
     </select>
   </label>;
+
+  const notificationBell = session && <NotificationBell
+    unread={unreadCount}
+    active={view?.area === 'notifications'}
+    onOpen={() => navigate({ area: 'notifications' })} />;
 
   const shownScreen = view && session ? screenOf(view, session) : null;
   const navigation = session && menuFor(session).map(({ label, items }) => (
@@ -195,9 +229,16 @@ export function App() {
       onExit: () => void onLogout(),
       exitDisabled: busy,
       sessionError: error,
-      accountControls: assignmentPicker,
+      accountControls: <>{assignmentPicker}{notificationBell}</>,
+    };
+    const resolveTarget = (item: Pick<NotificationItem, 'recordType' | 'openId' | 'recordName'>): NotificationTarget => {
+      const target = resolveNotificationLink(session, item.recordType, item.openId, item.recordName);
+      if (target.kind === 'open') return { kind: 'open', href: target.href, open: () => navigate(target.view) };
+      return target;
     };
     if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
+    if (view.area === 'notifications') return <NotificationsPage key={contextKey} {...frame} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />;
+    if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} />;
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;

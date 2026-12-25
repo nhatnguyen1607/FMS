@@ -25,16 +25,28 @@ export function dropDeletedPlaces<Query extends Paged & PlaceFilters>(
   return query;
 }
 
-/** The address of one page of a list. A filter without a value is left out. */
-export function listPath(path: string, filters: Record<string, string | undefined>, page = 1, pageSize = listPageSize): string {
+/** A filter without a value is left out. */
+function readFilters(filters: Record<string, string | undefined>): URLSearchParams {
   const parameters = new URLSearchParams();
   for (const [name, value] of Object.entries(filters)) {
     const text = value?.trim();
     if (text) parameters.set(name, text);
   }
+  return parameters;
+}
+
+/** The address of one page of a list. */
+export function listPath(path: string, filters: Record<string, string | undefined>, page = 1, pageSize = listPageSize): string {
+  const parameters = readFilters(filters);
   parameters.set('page', String(page));
   parameters.set('pageSize', String(pageSize));
   return `${path}?${parameters}`;
+}
+
+/** The address of a file with every row of a list. */
+export function exportPath(path: string, filters: Record<string, string | undefined>): string {
+  const parameters = readFilters(filters).toString();
+  return parameters ? `${path}?${parameters}` : path;
 }
 
 export function countPages(total: number, pageSize = listPageSize): number {

@@ -139,7 +139,7 @@
 @media (max-width: 580px) {
   .workspace-topbar { flex-wrap: wrap; }
   .workspace-account { justify-content: space-between; flex-wrap: wrap; width: 100%; }
-  .workspace-user { text-align: left; }
+  .workspace-user { flex: 1 1 0; min-width: 130px; text-align: left; }
   .workspace-role-select { flex-wrap: wrap; gap: 5px; }
   .workspace-role-select select { padding-right: 18px; }
   .workspace-page-heading { align-items: start; }

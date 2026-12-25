@@ -1,0 +1,77 @@
+import { describe, expect, test } from 'vitest';
+import { describeNotification, describeUnreadBell, formatUnreadBadge, unknownNotificationText } from './notification-text';
+import { readNotificationsAddress } from './notifications-address';
+import { emptyNotificationsQuery, notificationsPath } from './notifications-query';
+
+const allKinds = [
+  'faculty_rules.saved',
+  'faculty_rules.approved',
+  'workload.closed',
+  'research.waiting',
+  'research.verified',
+  'research.approved',
+  'research.returned',
+  'research.author_joined',
+  'research.author_left',
+  'syllabus.waiting',
+  'syllabus.approved',
+  'syllabus.returned',
+  'teaching_plan.opened',
+  'teaching_plan.submitted',
+  'teaching_plan.approved',
+  'teaching_plan.rejected',
+  'teaching_plan.reopened',
+  'thesis.registered',
+  'thesis.supervisor_changed',
+  'thesis.reviewer_chosen',
+  'thesis.draft_submitted',
+  'thesis.plagiarism_too_high',
+  'thesis.scored',
+  'thesis.graded',
+  'thesis.failed',
+  'thesis_council.submitted',
+  'thesis_council.approved',
+  'thesis_council.rejected',
+  'thesis_council.reopened',
+];
+
+describe('notification text', () => {
+  test.each(allKinds)('gives a Vietnamese sentence for %s', kind => {
+    const sentence = describeNotification(kind);
+    expect(sentence.length).toBeGreaterThan(0);
+    expect(sentence).not.toBe(unknownNotificationText);
+  });
+
+  test('falls back to a general message for an unknown kind', () => {
+    expect(describeNotification('something.new')).toBe('Có cập nhật mới');
+  });
+});
+
+describe('unread counter', () => {
+  test('formats badge text and caps values above 99', () => {
+    expect(formatUnreadBadge(0)).toBe('');
+    expect(formatUnreadBadge(1)).toBe('1');
+    expect(formatUnreadBadge(99)).toBe('99');
+    expect(formatUnreadBadge(100)).toBe('99+');
+    expect(formatUnreadBadge(250)).toBe('99+');
+  });
+
+  test('builds an accessible bell label', () => {
+    expect(describeUnreadBell(0)).toBe('Thông báo');
+    expect(describeUnreadBell(3)).toBe('Thông báo, 3 chưa đọc');
+    expect(describeUnreadBell(120)).toBe('Thông báo, 120 chưa đọc');
+  });
+});
+
+describe('address and query', () => {
+  test('recognizes /notifications and ignores other paths', () => {
+    expect(readNotificationsAddress('/notifications')).toEqual({ area: 'notifications' });
+    expect(readNotificationsAddress('/notifications/')).toEqual({ area: 'notifications' });
+    expect(readNotificationsAddress('/profile')).toBeNull();
+  });
+
+  test('builds paged notification paths', () => {
+    expect(notificationsPath(emptyNotificationsQuery)).toBe('/notifications?page=1&pageSize=20');
+    expect(notificationsPath({ state: 'unread', page: 2 })).toBe('/notifications?state=unread&page=2&pageSize=20');
+  });
+});
