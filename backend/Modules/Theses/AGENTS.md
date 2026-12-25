@@ -28,7 +28,8 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 ## Interfaces
 
 - Offers: none.
-- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` from `Fms.Files`, `IFacultyLimits` from `Fms.Lecturers`.
+- Implements: `IWorkloadSource` (`ThesisWorkload`) and `IRuleFollower` (`ThesisGrader`) from `Fms.Lecturers`.
+- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` from `Fms.Files`, `IFacultyLimits`, `ITeachingStandards` and `IClosedYears` from `Fms.Lecturers`.
 
 ## Business rules
 
@@ -38,7 +39,10 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 - The reviewer is not the supervisor (document 02, section 2.4).
 - A council takes theses of its own department and semester that passed the plagiarism check, each in one council. It needs a secretary, a thesis and a reviewer for each thesis before it is submitted. It cannot be reopened once there are scores.
 - Scores wait for an approved council. Every change of a score writes the old and the new value to the history.
-- The final score and `PASSED` need approved weights and a pass mark. Until then the final score is empty.
+- The final score needs approved weights and a pass mark. Until then it is empty and the thesis stays open. Approving them grades the theses that already have scores.
+- The final score is rounded to two decimals, then compared with the pass mark. A result stays when the numbers change later.
+- The council secretary may correct the scores of a graded thesis, which grades it again, until the student registers again or the year is closed.
+- Nothing changes in a thesis of a closed year. A defended thesis counts for the hours of its supervisor, passed or not.
 - The supervision limit comes from `SUPERVISED_THESES` of `IFacultyLimits`. Without an approved value there is no limit, and the form says so.
 - Every change goes through `ThesisChanges`: lock (council first, then theses by id), rule, version, save, history and notifications in one transaction. An outdated `version` gives 409.
 

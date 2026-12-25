@@ -10,7 +10,7 @@ namespace Fms.Theses.Data;
 internal sealed record ScoreContent(decimal Supervisor, decimal Reviewer, decimal Council);
 
 /// <summary>Moves a thesis through its four milestones, or ends it as failed.</summary>
-internal sealed class ProgressStore(ThesisChanges changes, IFileStore files, NpgsqlDataSource database)
+internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, IFileStore files, NpgsqlDataSource database)
 {
     internal Task<Refusal?> ApproveOutlineAsync(Guid thesisId, ThesisScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckOutline, async (change, _) =>
@@ -77,7 +77,7 @@ internal sealed class ProgressStore(ThesisChanges changes, IFileStore files, Npg
             return null;
         }, ct, version);
 
-    /// <summary>The final score needs weights that the school has not given, so it stays empty and the thesis stays open.</summary>
+    /// <summary>Without approved weights and a pass mark the final score stays empty and the thesis stays open.</summary>
     internal Task<Refusal?> SaveScoresAsync(Guid thesisId, ScoreContent scores, VersionCheck version, ThesisScope scope, Actor actor,
         CancellationToken ct) =>
         changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckScores, async (change, thesis) =>
@@ -90,10 +90,37 @@ internal sealed class ProgressStore(ThesisChanges changes, IFileStore files, Npg
             command.Parameters.AddWithValue("council", scores.Council);
             await command.ExecuteNonQueryAsync(ct);
             await CompleteAsync(change, thesisId, Step.Defence);
+            if (await GradeAsync(change, thesis, scores) is { } refusal) return refusal;
             await change.RecordAsync("thesis.scored", "theses", thesisId, thesis.Facts.HasScores ? thesis.Scores : null, scores);
             await change.NotifyAsync("thesis.scored", "theses", thesisId, [thesis.Facts.SupervisorId]);
             return null;
         }, ct, version);
+
+    /// <summary>A result cannot change after the student registered again because of it.</summary>
+    private async Task<Refusal?> GradeAsync(Change change, LockedThesis thesis, ScoreContent scores)
+    {
+        if (thesis.Facts.IsGraded && await HasLaterAttemptAsync(change, thesis.Facts.Id))
+            return new(409, "Sinh viên đã đăng ký lại khóa luận ở học kỳ sau nên không sửa điểm của lần này được nữa.");
+        if (await grader.FindStandardAsync(change.Connection, thesis.FacultyId, thesis.AcademicYear, change.Ct) is not { } standard)
+            return thesis.Facts.IsGraded
+                ? new(409, "Trọng số điểm hoặc mức điểm đạt đang chờ Trưởng khoa duyệt. Hãy sửa điểm sau khi được duyệt.")
+                : null;
+        var (final, status) = standard.Grade(scores.Supervisor, scores.Reviewer, scores.Council);
+        await ThesisGrader.SaveAsync(change, thesis.Facts.Id, final, status);
+        await change.RecordAsync("thesis.graded", "theses", thesis.Facts.Id, new { thesis.Scores.Final, thesis.Facts.Status }, new { final, status });
+        return null;
+    }
+
+    private static async Task<bool> HasLaterAttemptAsync(Change change, Guid thesisId)
+    {
+        await using var command = change.CreateCommand("""
+            SELECT EXISTS (SELECT 1 FROM theses t JOIN semesters own ON own.id=t.semester_id
+                JOIN theses other ON other.student_id=t.student_id JOIN semesters later ON later.id=other.semester_id
+                WHERE t.id=@id AND later.starts_on>own.starts_on)
+            """);
+        command.Parameters.AddWithValue("id", thesisId);
+        return (bool)(await command.ExecuteScalarAsync(change.Ct))!;
+    }
 
     /// <summary>The reason is kept at the milestone where the thesis stopped.</summary>
     internal Task<Refusal?> FailAsync(Guid thesisId, string reason, ThesisScope scope, Actor actor, CancellationToken ct) =>

@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Research.Data;
 using Fms.Research.Endpoints;
 using Microsoft.AspNetCore.Routing;
@@ -13,6 +14,7 @@ public static class ResearchModule
         services.AddSingleton<OutputChanges>();
         services.AddSingleton<DeclarationStore>();
         services.AddSingleton<ReviewStore>();
+        services.AddSingleton<IWorkloadSource, ResearchWorkload>();
     }
 
     public static void MapResearch(this IEndpointRouteBuilder routes) => routes.MapOutputs();

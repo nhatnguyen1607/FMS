@@ -8,16 +8,20 @@ namespace Fms.Teaching.Models;
 /// </summary>
 internal sealed record ConvertedHours(decimal SizeCoefficient, decimal LanguageCoefficient, decimal Hours)
 {
-    internal const string HoursPerCredit = "HOURS_PER_CREDIT";
-    internal const string Size = "K_SIZE";
-    internal const string LanguagePrefix = "K_LANG_";
-
     internal static ConvertedHours? Calculate(IReadOnlyList<Coefficient> coefficients, short credits, int studentCount, string language)
     {
-        if (Find(coefficients, HoursPerCredit, credits) is not { } perCredit) return null;
-        if (Find(coefficients, Size, studentCount) is not { } size) return null;
-        if (Find(coefficients, LanguagePrefix + language, studentCount) is not { } languageValue) return null;
+        if (Find(coefficients, RuleCodes.HoursPerCredit, credits) is not { } perCredit) return null;
+        if (Find(coefficients, RuleCodes.ClassSize, studentCount) is not { } size) return null;
+        if (Find(coefficients, RuleCodes.LanguagePrefix + language, studentCount) is not { } languageValue) return null;
         return new(size, languageValue, Math.Round(credits * perCredit * size * languageValue, 2, MidpointRounding.AwayFromZero));
+    }
+
+    /// <summary>The approved coefficients that a class still needs.</summary>
+    internal static IReadOnlyList<string> FindMissing(IReadOnlyList<Coefficient> coefficients, short credits, int studentCount, string language)
+    {
+        (string Code, decimal Amount)[] needed =
+            [(RuleCodes.HoursPerCredit, credits), (RuleCodes.ClassSize, studentCount), (RuleCodes.LanguagePrefix + language, studentCount)];
+        return [.. needed.Where(item => Find(coefficients, item.Code, item.Amount) is null).Select(item => item.Code)];
     }
 
     private static decimal? Find(IReadOnlyList<Coefficient> coefficients, string code, decimal amount) =>

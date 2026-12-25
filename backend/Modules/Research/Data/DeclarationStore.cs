@@ -1,4 +1,5 @@
 using Fms.Files.Interfaces;
+using Fms.Lecturers.Interfaces;
 using Fms.Research.Models;
 using Fms.Shared.Http;
 using Fms.Shared.Infrastructure;
@@ -17,6 +18,7 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
     {
         if (OutputRules.CheckAuthors(content.TotalAuthors, [role]) is { } refusal) return (null, refusal);
         await using var change = await changes.StartAsync(actor, ct);
+        if (await changes.CheckYearAsync(change, content.AcademicYear, await FindFacultyAsync(change), [change.ActorId]) is { } closed) return (null, closed);
         if (await CheckContentAsync(change, content, null) is { } problem) return (null, problem);
         try
         {
@@ -46,6 +48,9 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
             {
                 var roles = output.Facts.Authors.Select(author => author.Id == scope.UserId ? role : author.Role).ToList();
                 if (OutputRules.CheckAuthors(content.TotalAuthors, roles) is { } wrongAuthors) return wrongAuthors;
+                if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
+                if (await changes.CheckYearAsync(change, content.AcademicYear, output.Facts.FacultyId, output.Facts.Authors.Select(author => author.Id))
+                    is { } newYearClosed) return newYearClosed;
                 if (await CheckContentAsync(change, content, id) is { } problem) return problem;
                 if (evidence is not null) file = await files.SaveAsync(change.Connection, change.Transaction, evidence, change.ActorId, ct);
                 await UpdateOutputAsync(change, id, content, file?.Id);
@@ -74,6 +79,7 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
         {
             string[] roles = [.. output.Facts.Authors.Select(author => author.Role), role];
             if (OutputRules.CheckAuthors(output.Facts.TotalAuthors, roles) is { } refusal) return refusal;
+            if (await changes.CheckYearAsync(change, output.Content.AcademicYear, output.Facts.FacultyId, [change.ActorId]) is { } closed) return closed;
             await AddAuthorAsync(change, id, role);
             if (output.Facts.Status == OutputStatus.Verified)
             {
@@ -99,6 +105,13 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
             await change.NotifyAsync("research.author_left", Table, id, [output.Facts.DeclaredBy]);
             return null;
         }, ct);
+
+    private static async Task<Guid?> FindFacultyAsync(Change change)
+    {
+        await using var command = change.CreateCommand($"SELECT {HomeFaculty.Of("@person")}");
+        command.Parameters.AddWithValue("person", change.ActorId);
+        return await command.ExecuteScalarAsync(change.Ct) as Guid?;
+    }
 
     /// <summary>Two people who declare in the same year wait for each other, so the same output is never saved twice.</summary>
     private static async Task<Refusal?> CheckContentAsync(Change change, OutputContent content, Guid? exceptId)

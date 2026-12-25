@@ -4,7 +4,7 @@ namespace Fms.Theses.Models;
 
 /// <summary>What the rules need to know about a thesis. The council facts are null when there is no council.</summary>
 internal sealed record ThesisFacts(Guid Id, string Status, int CompletedSteps, Guid DepartmentId, Guid SupervisorId, Guid? ReviewerId,
-    Guid? CouncilId, string? CouncilStatus, Guid? CouncilSecretaryId, bool HasScores);
+    Guid? CouncilId, string? CouncilStatus, Guid? CouncilSecretaryId, bool HasScores, bool IsGraded);
 
 /// <summary>
 /// Who may do what with a thesis and when. The screens ask the same rules which buttons to show, so both always agree.
@@ -44,9 +44,10 @@ internal static class ThesisRules
                 ? new Refusal(409, "Khóa luận đã được xếp vào hội đồng. Trưởng Bộ môn cần đưa khóa luận ra khỏi hội đồng trước khi sửa tỷ lệ.")
                 : null);
 
+    /// <summary>Scores can still be corrected after the final score was worked out.</summary>
     internal static Refusal? CheckScores(ThesisScope scope, ThesisFacts thesis) =>
         !scope.CanTeach || thesis.CouncilSecretaryId != scope.UserId ? Refusal.NotAllowed
-        : CheckOpen(thesis)
+        : (thesis.IsGraded ? null : CheckOpen(thesis))
             ?? (thesis.CouncilStatus != CouncilStatus.Approved ? new Refusal(409, "Chỉ nhập điểm sau khi Trưởng khoa duyệt hội đồng.") : null)
             ?? (thesis.CompletedSteps < Step.Plagiarism ? new Refusal(409, "Khóa luận chưa đạt điều kiện bảo vệ.") : null)
             ?? (thesis.ReviewerId is null ? new Refusal(409, "Khóa luận chưa có giảng viên phản biện.") : null);

@@ -34,7 +34,10 @@ internal sealed record PlanLock(Guid Id, string Status, Guid DepartmentId, Guid 
         await using var reader = await command.ExecuteReaderAsync(ct);
         var plans = new List<PlanLock>();
         while (await reader.ReadAsync(ct))
-            plans.Add(new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetGuid(3), reader.GetGuid(4), reader.GetInt16(5)));
+            plans.Add(Read(reader));
         return plans;
     }
+
+    internal static PlanLock Read(NpgsqlDataReader reader) =>
+        new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetGuid(3), reader.GetGuid(4), reader.GetInt16(5));
 }

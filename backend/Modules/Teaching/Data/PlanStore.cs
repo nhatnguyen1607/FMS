@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Shared.Interfaces;
 using Fms.Teaching.Models;
 using Npgsql;
@@ -6,15 +7,16 @@ using NpgsqlTypes;
 namespace Fms.Teaching.Data;
 
 /// <summary>Opens plans and moves them from one status to the next. Callers check the role first.</summary>
-internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IAuditLog audit,
-    INotificationSender notifications)
+internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IClosedYears closedYears,
+    IAuditLog audit, INotificationSender notifications)
 {
     /// <summary>Creates a draft with the received sections for every department of the faculty that has none, and tells their heads.</summary>
     internal async Task<(int Opened, Refusal? Refusal)> OpenAsync(Guid semesterId, PlanScope scope, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        if (!await SemesterExistsAsync(connection, semesterId, ct)) return (0, new(400, "Hãy chọn một học kỳ có trong danh sách."));
+        if (await FindAcademicYearAsync(connection, semesterId, ct) is not { } year) return (0, new(400, "Hãy chọn một học kỳ có trong danh sách."));
+        if (await closedYears.IsClosedAsync(connection, transaction, year, scope.FacultyId, [], ct)) return (0, Refusal.ClosedYear);
 
         if (!await HasReceivedSectionsAsync(connection, semesterId, scope, ct))
             return (0, new(409, "Chưa nhận được dữ liệu lớp học phần của học kỳ này từ Phòng Đào tạo."));
@@ -60,6 +62,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         if (await PlanLock.ByPlanAsync(connection, transaction, planId, scope, ct) is not { } plan) return Refusal.MissingPlan;
         if (!move.From(plan.Status))
             return new(409, "Bản phân công vừa chuyển sang trạng thái khác. Hãy tải lại trang trước khi thao tác tiếp.");
+        if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, await ReadLecturersAsync(connection, planId, ct), ct))
+            return Refusal.ClosedYear;
         if (check is not null && await check(connection, transaction, plan, ct) is { } refusal) return refusal;
 
         await SaveStatusAsync(connection, transaction, planId, move, actor, ct);
@@ -146,11 +150,23 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         await command.ExecuteNonQueryAsync(ct);
     }
 
-    private static async Task<bool> SemesterExistsAsync(NpgsqlConnection connection, Guid semesterId, CancellationToken ct)
+    private static async Task<short?> FindAcademicYearAsync(NpgsqlConnection connection, Guid semesterId, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM semesters WHERE id=@id)", connection);
+        await using var command = new NpgsqlCommand("SELECT academic_year FROM semesters WHERE id=@id", connection);
         command.Parameters.AddWithValue("id", semesterId);
-        return (bool)(await command.ExecuteScalarAsync(ct))!;
+        return await command.ExecuteScalarAsync(ct) as short?;
+    }
+
+    private static async Task<List<Guid>> ReadLecturersAsync(NpgsqlConnection connection, Guid planId, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT DISTINCT a.lecturer_id FROM teaching_assignments a JOIN course_sections s ON s.id=a.section_id WHERE s.plan_id=@plan
+            """, connection);
+        command.Parameters.AddWithValue("plan", planId);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var lecturers = new List<Guid>();
+        while (await reader.ReadAsync(ct)) lecturers.Add(reader.GetGuid(0));
+        return lecturers;
     }
 
     private static async Task<bool> HasReceivedSectionsAsync(NpgsqlConnection connection, Guid semesterId, PlanScope scope,

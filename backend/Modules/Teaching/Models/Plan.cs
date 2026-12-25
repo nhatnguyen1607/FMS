@@ -1,3 +1,5 @@
+using Fms.Lecturers.Interfaces;
+
 namespace Fms.Teaching.Models;
 
 internal sealed record PlanHeader(Guid Id, string Status, Guid DepartmentId, string DepartmentName, Guid FacultyId, string FacultyName,
@@ -32,6 +34,7 @@ internal sealed record Refusal(int Status, string Message)
 {
     internal static readonly Refusal MissingPlan = new(404, "Không tìm thấy bản phân công.");
     internal static readonly Refusal MissingSection = new(404, "Không tìm thấy lớp học phần.");
+    internal static readonly Refusal ClosedYear = new(409, IClosedYears.Problem);
     internal static readonly Refusal RemovedSection =
         new(409, "Phòng Đào tạo đã bỏ lớp này. Hãy bỏ giảng viên khỏi lớp.");
     internal static readonly Refusal Locked =

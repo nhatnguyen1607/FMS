@@ -73,7 +73,11 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     [InlineData("lecturer_workloads_closing", "UPDATE lecturer_workloads SET teaching_hours=10 WHERE user_id=@lecturer")]
     [InlineData("lecturer_workloads_closed_quota", """
         UPDATE lecturer_workloads SET teaching_hours=1,thesis_hours=1,research_hours=1,overtime_hours=0,
-            approved_by=@other,approved_at=now() WHERE user_id=@lecturer
+            approved_by=@other,approved_at=now(),faculty_id=@faculty WHERE user_id=@lecturer
+        """)]
+    [InlineData("lecturer_workloads_closing", """
+        UPDATE lecturer_workloads SET teaching_quota=1,research_quota=1,reduction_hours=0,teaching_hours=1,thesis_hours=1,
+            research_hours=1,overtime_hours=0,approved_by=@other,approved_at=now() WHERE user_id=@lecturer
         """)]
     public Task Invalid_rules_and_workloads_are_refused(string constraint, string sql) => AssertRefusedAsync(constraint, sql);
 
@@ -164,7 +168,7 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     [InlineData("INSERT INTO teaching_assignments (section_id,lecturer_id,teaching_role) VALUES (@section,@other,'ASSIST')")]
     [InlineData("""
         UPDATE lecturer_workloads SET teaching_quota=1,research_quota=1,reduction_hours=0,teaching_hours=1,thesis_hours=1,
-            research_hours=1,overtime_hours=0,approved_by=@other,approved_at=now() WHERE user_id=@lecturer
+            research_hours=1,overtime_hours=0,approved_by=@other,approved_at=now(),faculty_id=@faculty WHERE user_id=@lecturer
         """)]
     [InlineData("""
         UPDATE research_outputs SET status='VERIFIED',verified_by=@other,verified_at=now(),approved_by=@other,approved_at=now()

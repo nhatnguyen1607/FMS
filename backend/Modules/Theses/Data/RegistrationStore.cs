@@ -14,9 +14,6 @@ internal sealed record RegistrationContent(Guid StudentId, Guid SemesterId, Guid
 /// <summary>Registers theses and changes who and what they are about. Callers check the role first.</summary>
 internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits limits)
 {
-    /// <summary>The code of the limit in the rules of a faculty (BR-ASG-04). The school has not set a value yet.</summary>
-    internal const string SupervisionLimit = "SUPERVISED_THESES";
-
     private static readonly Refusal UnknownLecturer = new(400, "Hãy chọn một giảng viên đang hoạt động trong Khoa.");
 
     internal async Task<(Guid? Id, Refusal? Refusal)> RegisterAsync(RegistrationContent content, ThesisScope scope, Actor actor, CancellationToken ct)
@@ -24,6 +21,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
         await using var change = await changes.StartAsync(actor, ct);
         if (await FindPlaceAsync(change, content, scope) is not { } place)
             return (null, new(400, "Hãy chọn học kỳ và Bộ môn trong phạm vi của bạn."));
+        if (await changes.IsYearClosedAsync(change, place.AcademicYear, place.FacultyId, content.Topic.SupervisorId)) return (null, ThesisChanges.ClosedYear);
         if (!await LockStudentAsync(change, content.StudentId, place.FacultyId)) return (null, new(400, "Hãy chọn một sinh viên của Khoa."));
         if (await CheckAttemptsAsync(change, content.StudentId, place.StartsOn) is { } attempts) return (null, attempts);
 
@@ -176,10 +174,11 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
 
     private sealed record Supervision(Guid LecturerId, Guid FacultyId, Guid SemesterId, short AcademicYear);
 
+    /// <summary>The faculty decides the limit (BR-ASG-04). Without an approved one there is none.</summary>
     private async Task<Refusal?> CheckSupervisorAsync(Change change, Supervision supervision)
     {
         if (!await CanTeachAsync(change, supervision.FacultyId, [supervision.LecturerId])) return UnknownLecturer;
-        var limit = await limits.FindAsync(change.Connection, supervision.FacultyId, supervision.AcademicYear, SupervisionLimit, change.Ct);
+        var limit = await limits.FindAsync(change.Connection, supervision.FacultyId, supervision.AcademicYear, RuleCodes.SupervisedTheses, change.Ct);
         if (limit is null) return null;
 
         await change.LockTextAsync($"theses/supervisor/{supervision.LecturerId}/{supervision.SemesterId}");

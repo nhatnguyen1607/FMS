@@ -14,6 +14,7 @@ internal sealed class ReviewStore(OutputChanges changes)
     internal Task<Refusal?> VerifyAsync(Guid id, VersionCheck version, ResearchScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, scope, actor, OutputRules.CheckVerify, async (change, output) =>
         {
+            if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
             await UpdateAsync(change, id, $"status='{OutputStatus.Verified}', verified_by=@person, verified_at=now(), review_note=NULL");
             await RecordAsync(change, "research.verified", output, OutputStatus.Verified, null);
             await change.NotifyAsync("research.verified", Table, id, await change.FindPeopleAsync(Approvers, output.Facts.FacultyId!.Value));
@@ -23,6 +24,7 @@ internal sealed class ReviewStore(OutputChanges changes)
     internal Task<Refusal?> ApproveAsync(Guid id, VersionCheck version, ResearchScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, scope, actor, OutputRules.CheckApprove, async (change, output) =>
         {
+            if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
             await UpdateAsync(change, id, "approved_by=@person, approved_at=now()");
             await RecordAsync(change, "research.approved", output, OutputStatus.Approved, null);
             await NotifyAuthorsAsync(change, "research.approved", output);
@@ -33,6 +35,8 @@ internal sealed class ReviewStore(OutputChanges changes)
     internal Task<Refusal?> ReturnAsync(Guid id, string reason, VersionCheck version, ResearchScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, scope, actor, OutputRules.CheckReturn, async (change, output) =>
         {
+            // An output that was not approved counts for nothing, so it can still go back.
+            if (output.Facts.Status == OutputStatus.Approved && await changes.CheckYearAsync(change, output) is { } closed) return closed;
             await UpdateAsync(change, id, $"""
                 status='{OutputStatus.Rejected}', review_note=@reason, verified_by=NULL, verified_at=NULL, approved_by=NULL, approved_at=NULL
                 """, reason);

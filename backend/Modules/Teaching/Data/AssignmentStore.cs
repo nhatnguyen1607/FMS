@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Shared.Interfaces;
 using Fms.Teaching.Models;
 using Npgsql;
@@ -6,7 +7,8 @@ using NpgsqlTypes;
 namespace Fms.Teaching.Data;
 
 /// <summary>Gives a section its main lecturer. Callers check the role first.</summary>
-internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IAuditLog audit)
+internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IClosedYears closedYears,
+    IAuditLog audit)
 {
     /// <summary>An active person u with an academic role in the faculty of the department d.</summary>
     internal const string CanTeach = """
@@ -21,6 +23,8 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         await using var transaction = await connection.BeginTransactionAsync(ct);
         if (await PlanLock.BySectionAsync(connection, transaction, sectionId, scope, ct) is not { } plan) return Refusal.MissingSection;
         if (!PlanStatus.CanBeEdited(plan.Status)) return Refusal.Locked;
+        if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, content is null ? [] : [content.LecturerId], ct))
+            return Refusal.ClosedYear;
         var old = await FindAsync(connection, sectionId, ct);
         if (old == content) return null;
 

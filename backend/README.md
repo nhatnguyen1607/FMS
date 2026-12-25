@@ -110,6 +110,19 @@ Giảng viên luôn xem và sửa được phần này trong hồ sơ của mìn
 
 Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
 
+## API hệ số và giờ cả năm
+
+Địa chỉ gốc là `/api/v1`. Quyền của từng vai trò nằm trong `backend/Modules/Lecturers/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /faculty-rules` | Hệ số, giới hạn của một Khoa theo `academicYear`; Admin IT chọn Khoa bằng `facultyId` |
+| `PUT /faculty-rules` | Giáo vụ Khoa lưu toàn bộ hệ số của năm, kèm `version` đã đọc |
+| `POST /faculty-rules/approve` | Trưởng khoa duyệt các số đang chờ |
+| `GET /workloads` | Giờ cả năm của Khoa; Trưởng Bộ môn chỉ thấy giờ dạy còn thiếu trong Bộ môn |
+| `GET /my-workload` | Giờ của người đang đăng nhập, chi tiết từng lớp, khóa luận, công trình |
+| `POST /workloads/close` | Trưởng khoa chốt năm học, không mở lại được |
+
 ### Nơi lưu tệp tải lên
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
@@ -137,6 +150,7 @@ Tệp CSV lưu dạng UTF-8 (trong Excel chọn **CSV UTF-8**), phân cách bằ
 | `students.csv` | `code`, `faculty_code`, `full_name`, `email` | Email có thể để trống |
 | `sections.csv` | `semester_code`, `class_code`, `course_code`, `student_count`, `language`, `class_type` | Ngôn ngữ `VI`, `EN`; loại lớp `STANDARD`, `CLC` |
 | `sessions.csv` | `semester_code`, `class_code`, `weekday`, `first_period`, `last_period`, `room` | Ngày `T2` đến `T7`, `CN`; mỗi buổi học một dòng |
+| `quotas.csv` | `staff_code`, `academic_year`, `teaching_quota`, `research_quota`, `reduction_hours` | Năm học ghi bằng năm bắt đầu, như `2026`; số giờ tối đa hai chữ số thập phân; giờ giảm không lớn hơn định mức dạy, không giảm thì ghi 0 |
 
 Có thể gửi riêng từng tệp, dữ liệu không có tệp thì giữ nguyên. Riêng `sections.csv` và `sessions.csv` phải đi cùng nhau và chứa đủ mọi lớp của từng học kỳ trong tệp.
 
@@ -151,6 +165,7 @@ FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là k
 - Bộ môn của giảng viên trong tệp thay thế Bộ môn đã chọn khi cấp quyền.
 - Bản phân công còn sửa được (bản nháp, bị từ chối) nhận dữ liệu mới và giữ giảng viên đã gán. Lớp bị bỏ mà còn giảng viên thì ở lại với cảnh báo cho đến khi Trưởng Bộ môn bỏ gán. Lịch mới làm trùng giờ thì báo trùng lịch. Cả hai trường hợp phải xử lý xong mới gửi được.
 - Bản đã gửi hoặc đã duyệt không đổi, chỉ hiện phần khác với dữ liệu mới. Bản đã gửi mà có khác biệt thì Trưởng khoa không duyệt được, cần từ chối để Bộ môn xem lại. Bản đã duyệt nhận dữ liệu mới khi Trưởng khoa mở lại.
+- Định mức trong `quotas.csv` thay thế số cũ của cùng năm học. Năm đã chốt giờ thì giữ nguyên.
 
 Khi có API của trường, viết một lớp khác của `ISchoolDataSource` thay cho `SchoolDataFiles`. Các phần còn lại không đổi.
 
@@ -184,9 +199,9 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Ba bảng cuối của Lecturers mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
 
-Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, công trình nghiên cứu, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, công trình nghiên cứu, hệ số, định mức, chốt năm học, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

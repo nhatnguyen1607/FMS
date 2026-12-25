@@ -8,7 +8,7 @@ public sealed class ResearchHoursTests(DatabaseFixture database)
 {
     // Sample numbers. The school has not decided any.
     private static Coefficient[] Numbers(decimal hours, decimal share) =>
-        [new(ResearchHours.CategoryPrefix + "SCOPUS", null, null, hours), new(ResearchHours.LeadSharePercent, null, null, share)];
+        [new(RuleCodes.ResearchHoursPrefix + "SCOPUS", null, null, hours), new(RuleCodes.LeadAuthorShare, null, null, share)];
 
     [Theory]
     [InlineData(100, 50, 4)]
@@ -39,7 +39,7 @@ public sealed class ResearchHoursTests(DatabaseFixture database)
     public void A_missing_number_is_named_and_gives_no_hours()
     {
         var withoutShare = ResearchHours.Read([Numbers(100, 40)[0]], "SCOPUS", 2);
-        Assert.Equal([ResearchHours.LeadSharePercent], withoutShare.Missing);
+        Assert.Equal([RuleCodes.LeadAuthorShare], withoutShare.Missing);
         Assert.Equal([null, null], withoutShare.Split([Lead, CoAuthor]));
         Assert.Equal([100m], ResearchHours.Read([Numbers(100, 40)[0]], "SCOPUS", 1).Split([Lead]));
         Assert.Equal(["RESEARCH_HOURS_BOOK"], ResearchHours.Read(Numbers(100, 40), "BOOK", 2).Missing);
