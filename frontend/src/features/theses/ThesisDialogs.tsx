@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { ConfirmDialog, Dialog, ReasonDialog } from '../../shared/Dialogs';
+import { ConfirmDialog, FormDialog, ReasonDialog } from '../../shared/Dialogs';
+import { findPdfProblem } from '../../shared/pdf-file';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import type { useAction } from '../../shared/use-action';
 import type { LecturerChoices, ThesisDetail } from './theses-api';
-import { checkDraftFile, decimalText, readDecimal } from './thesis-forms';
+import { decimalText, readDecimal } from './thesis-forms';
 import { LecturerSelect } from './ThesisParts';
 import { TitleFields } from './TitleFields';
 
@@ -39,26 +39,6 @@ export function ThesisDialog({ step, detail, action, onDone, onClose }: {
     onConfirm={reason => send('POST', '/fail', { reason }, 'Đã ghi nhận khóa luận không đạt.')}>
     <p>{studentName} rớt môn khóa luận ở học kỳ này và có thể đăng ký lại từ học kỳ sau. Kết quả đã ghi nhận không sửa được.</p>
   </ReasonDialog>;
-}
-
-function FormDialog({ heading, confirmLabel, busy, error, problem, onSubmit, onClose, children }: {
-  heading: string; confirmLabel: string; busy: boolean; error: string; problem: string; onSubmit: () => void; onClose: () => void; children: ReactNode;
-}) {
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    onSubmit();
-  }
-
-  return <Dialog heading={heading} error={problem ? '' : error} onClose={onClose}>
-    <form className="workspace-form" noValidate onSubmit={submit}>
-      {children}
-      {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-      <div className="workspace-inline">
-        <button className="workspace-button workspace-primary" type="submit" disabled={busy}>{confirmLabel}</button>
-        <button className="workspace-button" type="button" onClick={onClose}>Hủy</button>
-      </div>
-    </form>
-  </Dialog>;
 }
 
 function TopicDialog({ detail: { thesis, titleEn, version, reviewer }, busy, error, send, onClose }: StepProps) {
@@ -105,7 +85,7 @@ function DraftDialog({ detail: { thesis, milestones }, busy, error, send, onClos
   const [problem, setProblem] = useState('');
 
   function submit() {
-    const next = checkDraftFile(file);
+    const next = findPdfProblem(file);
     setProblem(next);
     if (next || !file) return;
     const form = new FormData();

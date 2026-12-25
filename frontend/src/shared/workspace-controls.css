@@ -135,6 +135,9 @@
 /* The head of one record that is opened from a list, with the steps that decide about it. */
 .workspace-back { white-space: nowrap; }
 .workspace-actions { display: flex; justify-content: flex-end; margin-bottom: var(--space-base); }
+.record-link { font-weight: 600; text-decoration: none; }
+.record-link:hover { text-decoration: underline; }
+.file-link { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; overflow-wrap: anywhere; }
 .record-name { display: flex; align-items: center; gap: 10px; min-width: 200px; }
 .record-name a { font-weight: 600; text-decoration: none; }
 .record-name a:hover { text-decoration: underline; }

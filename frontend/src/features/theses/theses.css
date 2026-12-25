@@ -1,32 +1,8 @@
-.record-link { font-weight: 600; text-decoration: none; }
-.record-link:hover { text-decoration: underline; }
 .student-code { display: block; white-space: nowrap; margin-top: 2px; color: var(--color-text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .theses .workspace-table td { overflow-wrap: anywhere; }
 .theses .workspace-table .workspace-num { overflow-wrap: normal; }
 .theses .workspace-actions { gap: 10px; }
 .thesis-form { margin-bottom: var(--workspace-gap); }
-
-/* The way of the theses: five stations on one line, then what needs attention. */
-.milestone-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: var(--workspace-gap); }
-.milestone-strip ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.milestone-strip button { border: 0; color: var(--color-text); background: transparent; font-size: .875rem; text-align: left; transition: background-color 160ms ease; }
-.milestone-strip button:hover { background: var(--color-info-surface); }
-.milestone-strip button:focus-visible { outline-offset: -3px; }
-.milestone-strip li button { position: relative; display: grid; align-content: start; gap: 2px; width: 100%; height: 100%; padding: 26px 14px 14px 20px; }
-.milestone-strip li button::before { content: ''; position: absolute; top: 15px; left: 0; right: 0; height: 2px; background: var(--color-border); }
-.milestone-strip li:first-child button::before { left: 20px; }
-.milestone-strip li:last-child button::before { right: calc(100% - 26px); }
-.milestone-strip li button::after { content: ''; position: absolute; top: 10px; left: 20px; width: 12px; height: 12px; border: 2px solid var(--color-primary); border-radius: 50%; background: var(--color-surface); }
-.milestone-strip li strong { font-size: 1.625rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--color-primary); }
-.milestone-strip button[aria-pressed="true"] { background: var(--color-info-surface); }
-.milestone-strip li button[aria-pressed="true"]::after { background: var(--color-primary); }
-.milestone-strip button[aria-pressed="true"] span { font-weight: 600; }
-.milestone-alerts { display: grid; grid-auto-rows: 1fr; min-width: 190px; border-left: 1px solid var(--color-line); }
-.milestone-alerts button { display: flex; align-items: center; gap: 9px; padding: 8px 20px 8px 16px; color: var(--color-text-muted); }
-.milestone-alerts button + button { border-top: 1px solid var(--color-line); }
-.milestone-alerts strong { margin-left: auto; font-variant-numeric: tabular-nums; }
-.milestone-alerts .tone-warning { color: var(--color-warning-text); }
-.milestone-alerts .tone-danger { color: var(--color-danger); }
 
 .thesis-progress { display: grid; gap: 5px; }
 .thesis-progress .is-failed { color: var(--color-danger); font-weight: 600; }
@@ -57,7 +33,6 @@
 .milestone-due { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-variant-numeric: tabular-nums; }
 .is-current .milestone-body .workspace-muted { color: var(--color-text); }
 .status-badge.is-long { white-space: normal; }
-.draft-link { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
 
 .defence, .council-content { display: grid; gap: var(--space-base); margin-bottom: var(--workspace-gap); }
 .defence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -96,28 +71,15 @@
 }
 
 @media (max-width: 900px) {
-  .milestone-strip { grid-template-columns: minmax(0, 1fr); }
-  .milestone-alerts { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--color-line); border-left: 0; }
-  .milestone-alerts button { min-height: 46px; }
-  .milestone-alerts button + button { border-top: 0; border-left: 1px solid var(--color-line); }
   .milestone-steps { grid-template-columns: minmax(0, 1fr); }
   .milestone-steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px 20px; }
   .milestone-steps > li:not(:last-child)::before { top: 48px; bottom: -16px; left: 35px; right: auto; width: 2px; height: auto; }
-  .is-stopped > .milestone-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
-.milestone-body { margin-top: 4px; }
+  .milestone-body { margin-top: 4px; }
   .milestone-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
   .defence { grid-template-columns: minmax(0, 1fr); }
-  .milestone-strip ol { grid-template-columns: minmax(0, 1fr); }
-  .milestone-strip li button { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; min-height: 46px; padding: 6px 20px 6px 48px; }
-  .milestone-strip li strong { font-size: 1.0625rem; }
-  .milestone-strip li button::before, .milestone-strip li:first-child button::before, .milestone-strip li:last-child button::before { top: 0; bottom: 0; left: 25px; right: auto; width: 2px; height: auto; }
-  .milestone-strip li:first-child button::before { top: 50%; }
-  .milestone-strip li:last-child button::before { bottom: 50%; }
-  .milestone-strip li button::after { top: calc(50% - 6px); }
-  .milestone-alerts button { padding: 8px 14px 8px 16px; }
   .member-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--color-line); }
   .member-row > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   .workspace-form .thesis-choice { grid-template-columns: auto minmax(0, 1fr); }

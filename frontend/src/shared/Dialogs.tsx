@@ -24,6 +24,26 @@ export function ConfirmDialog({ heading, children, confirmLabel, error, busy, on
   </Dialog>;
 }
 
+export function FormDialog({ heading, confirmLabel, busy, error, problem, onSubmit, onClose, children }: {
+  heading: string; confirmLabel: string; busy: boolean; error: string; problem: string; onSubmit: () => void; onClose: () => void; children: ReactNode;
+}) {
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    onSubmit();
+  }
+
+  return <Dialog heading={heading} error={problem ? '' : error} onClose={onClose}>
+    <form className="workspace-form" noValidate onSubmit={submit}>
+      {children}
+      {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
+      <div className="workspace-inline">
+        <button className="workspace-button workspace-primary" type="submit" disabled={busy}>{confirmLabel}</button>
+        <button className="workspace-button" type="button" onClick={onClose}>Hủy</button>
+      </div>
+    </form>
+  </Dialog>;
+}
+
 const shortestReason = 2;
 const longestReason = 500;
 
