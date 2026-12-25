@@ -94,6 +94,20 @@ Giảng viên luôn xem và sửa được phần này trong hồ sơ của mìn
 | `GET /thesis-councils/candidates` | Khóa luận có thể xếp vào hội đồng |
 | `POST /thesis-councils/{id}/submit`, `approve`, `reject`, `reopen` | Gửi, duyệt, từ chối, mở lại |
 
+## API kê khai nghiên cứu
+
+Địa chỉ gốc là `/api/v1/research-outputs`. Quyền của từng vai trò nằm trong `backend/Modules/Research/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /`, `GET /{id}` | Tìm, lọc công trình kèm số lượng theo trạng thái; chi tiết một công trình. `mine=true` chỉ lấy công trình của mình |
+| `GET /{id}/evidence` | Tải minh chứng PDF |
+| `GET /departments` | Bộ môn để lọc |
+| `GET /matches` | Công trình trùng DOI hoặc trùng tên trong năm học |
+| `POST /`, `PUT /{id}` | Kê khai, sửa kèm minh chứng PDF |
+| `POST`, `DELETE /{id}/join` | Đồng tác giả liên kết vào, rút tên khỏi công trình có sẵn |
+| `POST /{id}/verify`, `approve`, `return` | Giáo vụ Khoa xác nhận, lãnh đạo Khoa duyệt, trả lại kèm nội dung cần bổ sung |
+
 Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
 
 ### Nơi lưu tệp tải lên
@@ -170,9 +184,9 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Research và ba bảng cuối của Lecturers mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Ba bảng cuối của Lecturers mới có bảng.
 
-Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, công trình nghiên cứu, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

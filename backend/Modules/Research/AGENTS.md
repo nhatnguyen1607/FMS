@@ -2,28 +2,44 @@
 
 ## Purpose
 
-Research outputs and how their hours are shared between authors (FR-4.1, UC-03). Only the tables exist so far. There is no API or screen yet.
+Research outputs, their evidence, and how their hours are shared between authors (FR-4.1, UC-03).
 
 ## Data
 
 - Owns: `research_outputs` and `research_authors`.
-- Reads: `users` and `files`.
+- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters` and `files`.
 
 ## Permissions
 
-Not defined yet. They come with the approved brief of the module.
+`ResearchScope` decides who sees what, `OutputRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404.
+
+| Role | Sees besides the own outputs | May |
+| --- | --- | --- |
+| Admin | Whole school | Nothing |
+| Secretary | Own faculty | Verify or return what waits for a check |
+| Dean, ViceDean for research | Own faculty | Approve or return what the Secretary verified, declare |
+| DepartmentHead | Own department | Declare |
+| ViceDean for training, Lecturer | Nothing | Declare |
+
+- Nobody verifies, approves or returns an output they are an author of.
+- The faculty of the person who declared the output reviews it. The faculty of a co-author sees it only.
+- Only the person who declared an output edits it, while it is pending or returned.
 
 ## Interfaces
 
 - Offers: none.
-- Uses: none.
+- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` and `PdfUpload` from `Fms.Files`, `ITeachingStandards` from `Fms.Lecturers`.
 
 ## Business rules
 
-- The status is `PENDING`, `VERIFIED` or `REJECTED` (document 02, section 2.3). The secretary verifies first; the approval of the vice dean is `approved_at` on a verified row.
-- A rejection needs a reason.
-- The same DOI, or the same title and category, appears once in an academic year (UC-03 E1). Co-authors join the existing output.
-- `converted_hours` stays empty until the school provides the rules.
+- The table has `PENDING`, `VERIFIED` and `REJECTED` (document 02, section 2.3). An approval is `approved_at` on a verified row; the API calls it `APPROVED`.
+- A return needs a reason. A corrected output is checked from the start.
+- The same DOI or the same title appears once in an academic year (UC-03 E1), whatever its category. The prefix of a DOI, capitals and extra spaces do not matter. A co-author joins the existing output.
+- An output has at most one lead author. The linked authors fit in the declared number of authors.
+- Somebody who joins or leaves a verified output sends it back to the check. An approved output has to be returned first.
+- Hours: the lead author gets the approved share, all others equal parts of the rest, also authors who are not linked. Hundredths that do not divide evenly go to the first co-authors, so the parts add up to the whole. An only author gets everything.
+- The numbers are the approved ones of the faculty that reviews the output. Without them there are no hours and the missing numbers are named.
+- Hours are computed when they are read. `converted_hours` stays empty until a year can be closed.
 
 ## Checks
 

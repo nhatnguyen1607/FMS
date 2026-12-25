@@ -1,3 +1,19 @@
+using Fms.Research.Data;
+using Fms.Research.Endpoints;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Fms.Research;
 
-public static class ResearchModule;
+public static class ResearchModule
+{
+    public static void AddResearch(this IServiceCollection services)
+    {
+        services.AddSingleton<OutputReader>();
+        services.AddSingleton<OutputChanges>();
+        services.AddSingleton<DeclarationStore>();
+        services.AddSingleton<ReviewStore>();
+    }
+
+    public static void MapResearch(this IEndpointRouteBuilder routes) => routes.MapOutputs();
+}
