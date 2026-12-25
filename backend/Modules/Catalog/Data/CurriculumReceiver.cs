@@ -163,14 +163,19 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
         await RecordAsync(delivery, "program.outcomes_received", "programs", programId, old, sent, ct);
     }
 
+    /// <summary>Compares with the programmes that FMS already had, so only a row of this delivery can cause the problem.</summary>
     private static async Task CheckCohortsAsync(SchoolDelivery delivery, List<string> problems, CancellationToken ct)
     {
         await using var command = delivery.CreateCommand("""
-            SELECT m.code,p.first_cohort FROM programs p JOIN majors m ON m.id=p.major_id
+            SELECT m.code,p.first_cohort,array_agg(p.code ORDER BY p.code) FROM programs p JOIN majors m ON m.id=p.major_id
             GROUP BY m.code,p.first_cohort HAVING count(*)>1 ORDER BY m.code,p.first_cohort
             """);
-        problems.AddRange(await Sql.ReadAllAsync(command,
-            reader => $"programs.csv: ngành {reader.GetString(0)} có hai chương trình cùng áp dụng từ khóa {reader.GetInt16(1)}.", ct));
+        var clashes = await Sql.ReadAllAsync(command, reader => (Major: reader.GetString(0), Cohort: reader.GetInt16(1), Programs: reader.GetFieldValue<string[]>(2)), ct);
+        foreach (var (major, cohort, programs) in clashes)
+        {
+            var origin = delivery.Data.Programs.Last(program => programs.Contains(program.Code)).Origin;
+            problems.Add($"{origin}: ngành {major} có hai chương trình cùng áp dụng từ khóa {cohort} ({string.Join(", ", programs)}).");
+        }
     }
 
     private static async Task<Guid?> FindIdAsync(SchoolDelivery delivery, string table, string code, CancellationToken ct)

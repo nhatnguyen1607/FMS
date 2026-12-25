@@ -1,3 +1,4 @@
+using Fms.Catalog;
 using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Testing;
@@ -303,6 +304,23 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Write("programs.csv", "code,major_code,name,first_cohort\nP1,N2,Chương trình Một,2029");
         await StartAsync(temporary);
         Assert.Equal("N1", await ReadAsync<string>(temporary, "SELECT string_agg(code,',') FROM majors"));
+    }
+
+    [Fact]
+    public async Task Two_programmes_of_a_major_from_the_same_cohort_are_reported_with_the_line()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        Write("programs.csv", "code,major_code,name,first_cohort\nP3,N1,Chương trình Ba,2031\nP2,N1,Chương trình Hai,2029");
+        var data = await ReadAsync();
+        await using var api = new ApiFactory(temporary.ConnectionString);
+        await using var source = NpgsqlDataSource.Create(temporary.ConnectionString);
+        await using var connection = await source.OpenConnectionAsync(Cancel);
+        await using var transaction = await connection.BeginTransactionAsync(Cancel);
+        var error = await Assert.ThrowsAsync<SchoolDataException>(() =>
+            CatalogModule.ReceiveAsync(api.Services, new(data!, connection, transaction), Cancel));
+        Assert.Contains("programs.csv dòng 3: ngành N1 có hai chương trình cùng áp dụng từ khóa 2029 (P1, P2).", error.Message);
     }
 
     private static string FindBackend()
