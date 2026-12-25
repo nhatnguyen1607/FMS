@@ -1,3 +1,10 @@
+using Fms.Files.Data;
+using Fms.Files.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Fms.Files;
 
-public static class FilesModule;
+public static class FilesModule
+{
+    public static void AddFiles(this IServiceCollection services) => services.AddSingleton<IFileStore, FileStore>();
+}
