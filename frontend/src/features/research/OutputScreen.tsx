@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/api';
+import { describeMissing } from '../../shared/faculty-numbers';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -8,7 +9,7 @@ import { useServerData } from '../../shared/server-data';
 import { useAction } from '../../shared/use-action';
 import { OutputDialog } from './OutputDialogs';
 import type { OutputStep } from './OutputDialogs';
-import { authorRoles, categories, doiAddress, nameMissingNumber } from './research-api';
+import { authorRoles, categories, doiAddress } from './research-api';
 import type { OutputDetail } from './research-api';
 import { Hours, OutputStatusBadge } from './ResearchParts';
 
@@ -110,7 +111,7 @@ function HoursPanel({ detail: { output, hours } }: { detail: OutputDetail }) {
       {output.content.totalAuthors > 1 && <div><dt>Phần của tác giả chính</dt><dd><Hours value={hours.leadShare} />{hours.leadShare !== null && '%'}</dd></div>}
     </dl>
     <div className="hours-note workspace-hint">
-      {hours.missing.length > 0 && <p>Còn thiếu số đã duyệt: {hours.missing.map(nameMissingNumber).join('; ')}.</p>}
+      {hours.missing.length > 0 && <p>Còn thiếu số đã duyệt: {describeMissing(hours.missing)}.</p>}
       <p>{output.status === 'APPROVED' ? 'Giờ của công trình được tính vào năm học.' : 'Giờ chỉ được tính vào năm học sau khi công trình được duyệt.'}</p>
     </div>
   </section>;

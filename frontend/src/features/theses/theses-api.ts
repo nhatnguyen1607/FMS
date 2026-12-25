@@ -26,7 +26,7 @@ export type ThesisSummary = {
   dueOn: string | null; late: boolean; plagiarismRate: number | null; belowDefenceStandard: boolean;
 };
 
-export type ThesisCounts = { steps: number[]; defended: number; late: number; failed: number };
+export type ThesisCounts = { steps: number[]; defended: number; late: number; passed: number; failed: number };
 export type ThesisPage = Page<ThesisSummary> & { counts: ThesisCounts };
 
 export type Milestone = {
@@ -67,7 +67,7 @@ const notDefended = milestoneNames.length;
 
 /** Where a thesis stands, in the words of the list. */
 export function describeProgress({ status, step }: Pick<ThesisSummary, 'status' | 'step'>): string {
-  if (step > notDefended) return 'Đã có điểm bảo vệ';
+  if (step > notDefended) return status === 'IN_PROGRESS' ? 'Đã có điểm bảo vệ' : `${thesisStatuses[status].label} sau bảo vệ`;
   const milestone = milestoneNames[step - 1];
   return status === 'FAILED' ? `Dừng ở mốc ${milestone}` : milestone;
 }

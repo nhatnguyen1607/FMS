@@ -1,3 +1,4 @@
+import { researchCategories } from '../../shared/faculty-numbers';
 import type { Page } from '../../shared/list-query';
 import type { BadgeTone } from '../../shared/StatusBadge';
 
@@ -8,14 +9,7 @@ export const outputStatuses = {
   REJECTED: { label: 'Cần bổ sung', tone: 'danger' },
 } as const satisfies Record<string, { label: string; tone: BadgeTone }>;
 
-export const categories = {
-  ISI_Q12: 'Bài báo ISI Q1, Q2',
-  ISI_Q34: 'Bài báo ISI Q3, Q4',
-  SCOPUS: 'Bài báo Scopus',
-  DOMESTIC: 'Bài báo trong nước',
-  PROJECT: 'Đề tài',
-  BOOK: 'Giáo trình',
-} as const;
+export const categories = researchCategories;
 
 export const authorRoles = { FIRST_CORR: 'Tác giả chính hoặc liên hệ', CO_AUTHOR: 'Đồng tác giả' } as const;
 
@@ -46,16 +40,6 @@ export type OutputDetail = {
   can: OutputActions;
 };
 export type OutputMatch = { id: string; status: OutputStatus; content: OutputContent; declaredBy: string; isOwn: boolean; hasLead: boolean; linkedAuthors: number };
-
-const hoursCodePrefix = 'RESEARCH_HOURS_';
-
-/** The name of a number that the faculty still has to approve. */
-export function nameMissingNumber(code: string): string {
-  const category = code.slice(hoursCodePrefix.length);
-  return code.startsWith(hoursCodePrefix) && category in categories
-    ? `Số giờ cho loại ${categories[category as Category]}`
-    : 'Tỷ lệ giờ của tác giả chính';
-}
 
 /** The page of a DOI, or null for a project number. */
 export function doiAddress(code: string): string | null {

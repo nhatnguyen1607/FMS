@@ -11,20 +11,20 @@ Update this file in the same commit as the work it describes.
 - Every change to faculties, departments, roles and people writes one row to `audit_logs` in the same transaction.
 - `Auth:FirstAdminEmail` gives a new database its first Admin IT.
 - Lecturers module: a list with filters by faculty, department, academic rank and degree, and a profile with research interests, education and certificates. Every change is recorded in the history.
-- Tables of the teaching, thesis, research and workload modules, with constraint tests. Workloads have no API or screen yet.
+- Tables of the teaching, thesis, research and workload modules, with constraint tests.
 - Teaching assignment: the Secretary opens a term with the classes of the training office; the department head assigns lecturers and submits; the Dean approves, rejects or reopens. Clashes are refused across departments, a load above 150% needs a reason. Lecturers see their own timetable.
 - Faculties, departments, semesters, courses, classes with timetables and lecturers with rank and degree are received at start from CSV files. The format and the reload rules are in `backend/README.md`.
 - Graduation theses: registration, four milestones with common dates, PDF drafts, the 20% limit, reviewers, councils approved by the Dean, scores with history, a fail with a reason and a retake in a later semester. Students are received from `students.csv`.
 - Research declarations: one output per work and year with PDF evidence, co-authors who join it, the check of the Secretary, the approval of the Dean or the Vice Dean for research, and hours shared by approved numbers.
+- Quotas and yearly hours: quotas from `quotas.csv`, numbers entered by the Secretary and approved by the Dean, the yearly hours of each lecturer, and a year that the Dean closes for good. Approved weights and a pass mark now give theses a final score and a result, and the approved limit applies to supervisors.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Quotas and yearly hours. The brief is approved.
-2. One design for curriculum and student research, before any code. Both need new tables.
-3. The dashboard, then connections to outside systems.
+1. One design for curriculum and student research, before any code. Both need new tables.
+2. The dashboard, then connections to outside systems.
 
 ## Decisions
 
@@ -37,13 +37,16 @@ Stop after each step so the result can be reviewed.
 - Only Admin IT grants and revokes roles.
 - Only the Dean approves thesis councils. The Secretary records a fail with a reason. The final score is never typed in; it stays empty until weights and a pass mark are approved.
 - Quotas come from a file of the personnel office. The Secretary enters coefficients and limits, the Dean approves them. Research hours never make up for missing teaching hours.
+- A changed number has to be approved again. Until then the hours that need it show `Chưa cấu hình`. A thesis that has a result keeps it.
+- A closed year refuses changes to its numbers, plans, theses, outputs and quotas, and cannot be opened again.
 - New data of the offices never drops a lecturer from a class and never changes a submitted or approved plan.
 - A lecturer outside the major of a course is a warning. A plan with a class without a lecturer cannot be submitted.
 
 ## Known gaps
 
-- Converted hours, quotas and the 150% check show `Chưa cấu hình` until the school approves its coefficients and quotas. There is no screen to enter them. The formula for converted hours also needs to be confirmed.
-- A thesis cannot become `PASSED` yet and supervisors have no limit, because weights, the pass mark and the limit are not approved and there is no screen for them.
+- Converted hours, quotas and the 150% check show `Chưa cấu hình` until the faculty approves its coefficients and the personnel office sends quotas. The formula for converted hours also needs to be confirmed.
+- The real supervision limit, thesis weights and pass mark are not known yet. The Secretary has to enter them.
+- A year counts as over after its last semester that FMS received. A semester that the training office has not sent yet does not keep the year open.
 - UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
 - Research hours show `Chưa cấu hình` until the hours of each category and the share of the lead author are approved. There is no list of journals to check a category against.
 - Uploaded files are not scanned for viruses, and replaced files stay in the folder.

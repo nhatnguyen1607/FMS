@@ -8,6 +8,7 @@ import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { ResearchPage } from '../features/research/ResearchPage';
 import { TeachingPage } from '../features/teaching/TeachingPage';
 import { ThesesPage } from '../features/theses/ThesesPage';
+import { WorkloadsPage } from '../features/workloads/WorkloadsPage';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
@@ -43,6 +44,9 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'councils') return 'Hội đồng bảo vệ';
   if (view.area === 'my-research') return 'Nghiên cứu của tôi';
   if (view.area === 'outputs') return view.id === null ? 'Kê khai nghiên cứu' : 'Chi tiết công trình';
+  if (view.area === 'faculty-rules') return 'Hệ số và định mức';
+  if (view.area === 'workloads') return 'Giờ cả năm';
+  if (view.area === 'my-workload') return 'Giờ của tôi';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -195,6 +199,7 @@ export function App() {
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 

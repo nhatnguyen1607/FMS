@@ -5,6 +5,8 @@ import type { CouncilDetail } from './theses-api';
 test('says where a thesis stands', () => {
   expect(describeProgress({ status: 'IN_PROGRESS', step: 1 })).toBe('Đề cương');
   expect(describeProgress({ status: 'FAILED', step: 2 })).toBe('Dừng ở mốc Bản thảo');
+  expect(describeProgress({ status: 'FAILED', step: 5 })).toBe('Không đạt sau bảo vệ');
+  expect(describeProgress({ status: 'PASSED', step: 5 })).toBe('Đạt sau bảo vệ');
   expect(describeProgress({ status: 'IN_PROGRESS', step: 5 })).toBe('Đã có điểm bảo vệ');
 });
 

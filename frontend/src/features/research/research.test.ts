@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { nameNumber } from '../../shared/faculty-numbers';
 import { declarationBody, emptyDeclaration, findDeclarationProblem } from './declaration-form';
 import type { Declaration } from './declaration-form';
 import { canDeclare, canSeeOutputs } from './research-access';
-import { doiAddress, nameMissingNumber } from './research-api';
+import { doiAddress } from './research-api';
 import { emptyOutputsQuery, outputsPath } from './research-query';
 
 const pdf = new File(['%PDF-'], 'a.pdf');
@@ -50,8 +51,8 @@ test('the own list asks for own outputs only', () => {
 });
 
 test('names missing numbers and links only a DOI', () => {
-  expect(nameMissingNumber('RESEARCH_HOURS_BOOK')).toBe('Số giờ cho loại Giáo trình');
-  expect(nameMissingNumber('LEAD_AUTHOR_SHARE')).toContain('tác giả chính');
+  expect(nameNumber('RESEARCH_HOURS_BOOK')).toBe('Số giờ cho loại Giáo trình');
+  expect(nameNumber('LEAD_AUTHOR_SHARE')).toContain('tác giả chính');
   expect(doiAddress('10.1000/abc')).toBe('https://doi.org/10.1000/abc');
   expect(doiAddress('ĐT-2026-01')).toBeNull();
 });
