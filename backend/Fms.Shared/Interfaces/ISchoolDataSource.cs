@@ -10,7 +10,7 @@ public interface ISchoolDataSource
 /// <summary>An empty list means that this kind of data was not sent, so what FMS already has stays.</summary>
 public sealed record SchoolData(IReadOnlyList<SchoolFaculty> Faculties, IReadOnlyList<SchoolDepartment> Departments,
     IReadOnlyList<SchoolSemester> Semesters, IReadOnlyList<SchoolCourse> Courses, IReadOnlyList<SchoolLecturer> Lecturers,
-    IReadOnlyList<SchoolSection> Sections);
+    IReadOnlyList<SchoolStudent> Students, IReadOnlyList<SchoolSection> Sections);
 
 // The origin says where a row was read, so a problem can be reported with its place.
 public sealed record SchoolFaculty(string Origin, string Code, string Name);
@@ -23,6 +23,8 @@ public sealed record SchoolCourse(string Origin, string Code, string DepartmentC
 
 public sealed record SchoolLecturer(string Origin, string StaffCode, string Email, string Name, string DepartmentCode,
     string? AcademicRank, string? Degree);
+
+public sealed record SchoolStudent(string Origin, string Code, string FacultyCode, string Name, string? Email);
 
 /// <summary>The sessions are sorted by weekday and period and never overlap.</summary>
 public sealed record SchoolSection(string Origin, string SemesterCode, string ClassCode, string CourseCode, int StudentCount,

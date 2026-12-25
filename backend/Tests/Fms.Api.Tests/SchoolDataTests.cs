@@ -86,14 +86,14 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         const string state = """
             SELECT concat_ws(' ',(SELECT count(*) FROM faculties WHERE code='K1'),(SELECT string_agg(code,',') FROM departments),
                 (SELECT string_agg(code,',') FROM courses),(SELECT string_agg(staff_code,',') FROM users),
-                (SELECT string_agg(degree,',') FROM lecturer_profiles),(SELECT count(*) FROM received_sections),
+                (SELECT string_agg(degree,',') FROM lecturer_profiles),(SELECT string_agg(coalesce(email,student_code),',' ORDER BY student_code) FROM students),(SELECT count(*) FROM received_sections),
                 (SELECT count(*) FROM assignments))
             """;
-        Assert.Equal("1 B1 C1 G1 TS 1 0", await ReadAsync<string>(temporary, state));
+        Assert.Equal("1 B1 C1 G1 TS s1@example.com,S2 1 0", await ReadAsync<string>(temporary, state));
 
         const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL";
         var recorded = await ReadAsync<string>(temporary, history);
-        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,user.received", recorded);
+        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,student.received,student.received,user.received", recorded);
         await StartAsync(temporary);
         Assert.Equal(recorded, await ReadAsync<string>(temporary, history));
     }
@@ -125,6 +125,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
     [InlineData("courses.csv", "code,department_code,name,credits\nC1,B9,Môn học,3")]
     [InlineData("departments.csv", "code,faculty_code,name\nB1,K9,Bộ môn Một")]
     [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,a@example.com,Tên Người,B9,,")]
+    [InlineData("students.csv", "code,faculty_code,full_name,email\nS1,K9,Sinh Viên,")]
     [InlineData("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C9,40,VI,CLC")]
     public async Task One_unknown_code_saves_nothing_and_FMS_still_starts(string file, string content)
     {
@@ -212,6 +213,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Write("semesters.csv", "code,starts_on,ends_on\n20301,2030-08-19,2031-01-19");
         Write("courses.csv", "code,department_code,name,credits\nC1,B1,Môn học,3");
         Write("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,A@example.com,Tên Người,B1,,TS");
+        Write("students.csv", "code,faculty_code,full_name,email\nS1,K1,Sinh Viên,S1@example.com\nS2,K1,Không Email,");
         Write("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C1,40,VI,STANDARD");
         Write("sessions.csv", "semester_code,class_code,weekday,first_period,last_period,room\n20301,L1,CN,4,5,A102\n20301,L1,T2,1,3,A101");
     }
