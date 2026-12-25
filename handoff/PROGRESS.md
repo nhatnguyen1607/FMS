@@ -46,7 +46,7 @@ Stop after each step so the result can be reviewed.
 
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the faculty approves its coefficients and the personnel office sends quotas. The formula for converted hours also needs to be confirmed.
 - The real supervision limit, thesis weights and pass mark are not known yet. The Secretary has to enter them.
-- A year counts as over after its last semester that FMS received. A semester that the training office has not sent yet does not keep the year open.
+- A year cannot be closed before FMS received semesters 1 and 2. FMS cannot tell whether the training office sent every class of a semester.
 - UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
 - Research hours show `Chưa cấu hình` until the hours of each category and the share of the lead author are approved. There is no list of journals to check a category against.
 - Uploaded files are not scanned for viruses, and replaced files stay in the folder.

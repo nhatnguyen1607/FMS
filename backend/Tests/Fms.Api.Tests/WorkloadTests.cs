@@ -122,6 +122,20 @@ public sealed class WorkloadTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_year_stays_open_until_both_semesters_were_received()
+    {
+        const short year = 2019;
+        const string problem = "Chưa nhận được học kỳ 2 năm học 2019–2020 từ Phòng Đào tạo.";
+        var scenario = await CreateAsync(database);
+        await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20191',2019,'2019-08-19','2020-01-19')");
+        await scenario.SetEveryQuotaAsync(year);
+        Assert.Equal((HttpStatusCode.Conflict, $"Chưa chốt được năm học. {problem}"), await scenario.CloseAsync(year: year));
+
+        await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20192',2019,'2020-02-03','2020-06-21')");
+        Assert.Equal(Done, await scenario.CloseAsync(year: year));
+    }
+
+    [Fact]
     public async Task A_class_without_a_plan_keeps_the_year_open()
     {
         var scenario = await CreateAsync(database);

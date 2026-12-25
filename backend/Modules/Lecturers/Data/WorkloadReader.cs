@@ -65,6 +65,8 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
         IReadOnlyCollection<Workload> workloads, CancellationToken ct)
     {
         var problems = new List<string>();
+        foreach (var number in await FindMissingSemestersAsync(connection, academicYear, ct))
+            problems.Add($"Chưa nhận được học kỳ {number} năm học {academicYear}–{academicYear + 1} từ Phòng Đào tạo.");
         if (await FindRunningYearEndAsync(connection, academicYear, ct) is { } end)
             problems.Add($"Năm học kết thúc ngày {end:dd/MM/yyyy}.");
         if (workloads.Count == 0) problems.Add("Khoa chưa có giảng viên nào trong năm học này.");
@@ -102,6 +104,17 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
         new(Sql.ReadValue<decimal>(reader, 5), Sql.ReadValue<decimal>(reader, 6), Sql.ReadValue<decimal>(reader, 7)),
         new(Sql.ReadValue<decimal>(reader, 8), Sql.ReadValue<decimal>(reader, 9), Sql.ReadValue<decimal>(reader, 10)), [], [],
         reader.IsDBNull(11) ? null : new(reader.GetFieldValue<DateTimeOffset>(11), reader.GetString(12)));
+
+    /// <summary>Every year has semesters 1 and 2. Until both were received, nobody knows when the year ends or what is taught in it.</summary>
+    private static async Task<List<int>> FindMissingSemestersAsync(NpgsqlConnection connection, short academicYear, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT number FROM generate_series(1,2) number
+            WHERE NOT EXISTS (SELECT 1 FROM semesters WHERE code=@year::text || number::text) ORDER BY number
+            """, connection);
+        command.Parameters.AddWithValue("year", academicYear);
+        return await Sql.ReadAllAsync(command, reader => reader.GetInt32(0), ct);
+    }
 
     /// <summary>Returns the last day of the year when it is not over yet.</summary>
     private static async Task<DateOnly?> FindRunningYearEndAsync(NpgsqlConnection connection, short academicYear, CancellationToken ct)

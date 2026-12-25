@@ -52,7 +52,7 @@ Quotas are only for the person and the Dean (NFR-SEC-01).
 - Quotas and reductions come from the personnel office through `QuotaReceiver`. FMS has no way to change them. A file never changes a closed year.
 - Hours above the quota = teaching + theses - (teaching quota - reduction). Research is compared with its own quota and never makes up for teaching.
 - The hours in `lecturer_workloads` are written together when the Dean closes the year. Before that they are calculated from the other modules.
-- A year can be closed when it is over, no number is missing and no work is open. It cannot be opened again.
+- A year can be closed when semesters 1 and 2 were received, it is over, no number is missing and no work is open. It cannot be opened again.
 - Lock order: `IClosedYears.IsClosedAsync` takes a shared lock for the year. Call it before locking rows that an `IRuleFollower` writes. Saving and approving numbers and closing take the exclusive lock.
 
 ## Checks

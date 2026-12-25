@@ -40,7 +40,7 @@ internal sealed class WorkloadScenario
 
     private async Task FillAsync()
     {
-        await RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20201',2020,'2020-08-17','2021-01-17') ON CONFLICT DO NOTHING");
+        await RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20201',2020,'2020-08-17','2021-01-17'),('20202',2020,'2021-01-25','2021-06-20') ON CONFLICT DO NOTHING");
         Semester = await ReadAsync<Guid>("SELECT id FROM semesters WHERE code='20201'");
         Faculty = await database.CreateFacultyAsync();
         Department = await database.CreateDepartmentAsync(Faculty);
@@ -94,9 +94,9 @@ internal sealed class WorkloadScenario
         VALUES ('{person}',{year},{teaching.ToString(System.Globalization.CultureInfo.InvariantCulture)},50,{reduction.ToString(System.Globalization.CultureInfo.InvariantCulture)})
         """);
 
-    internal async Task SetEveryQuotaAsync()
+    internal async Task SetEveryQuotaAsync(short year = Year)
     {
-        foreach (var person in people) await SetQuotaAsync(person);
+        foreach (var person in people) await SetQuotaAsync(person, year: year);
     }
 
     internal async Task<(Guid Plan, Guid Section)> AddClassAsync(string status = "DEAN_APPROVED", int students = 50)
