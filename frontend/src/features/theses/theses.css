@@ -1,0 +1,126 @@
+.record-link { font-weight: 600; text-decoration: none; }
+.record-link:hover { text-decoration: underline; }
+.student-code { display: block; white-space: nowrap; margin-top: 2px; color: var(--color-text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.theses .workspace-table td { overflow-wrap: anywhere; }
+.theses .workspace-table .workspace-num { overflow-wrap: normal; }
+.theses .workspace-actions { gap: 10px; }
+.thesis-form { margin-bottom: var(--workspace-gap); }
+
+/* The way of the theses: five stations on one line, then what needs attention. */
+.milestone-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: var(--workspace-gap); }
+.milestone-strip ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.milestone-strip button { border: 0; color: var(--color-text); background: transparent; font-size: .875rem; text-align: left; transition: background-color 160ms ease; }
+.milestone-strip button:hover { background: var(--color-info-surface); }
+.milestone-strip button:focus-visible { outline-offset: -3px; }
+.milestone-strip li button { position: relative; display: grid; align-content: start; gap: 2px; width: 100%; height: 100%; padding: 26px 14px 14px 20px; }
+.milestone-strip li button::before { content: ''; position: absolute; top: 15px; left: 0; right: 0; height: 2px; background: var(--color-border); }
+.milestone-strip li:first-child button::before { left: 20px; }
+.milestone-strip li:last-child button::before { right: calc(100% - 26px); }
+.milestone-strip li button::after { content: ''; position: absolute; top: 10px; left: 20px; width: 12px; height: 12px; border: 2px solid var(--color-primary); border-radius: 50%; background: var(--color-surface); }
+.milestone-strip li strong { font-size: 1.625rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--color-primary); }
+.milestone-strip button[aria-pressed="true"] { background: var(--color-info-surface); }
+.milestone-strip li button[aria-pressed="true"]::after { background: var(--color-primary); }
+.milestone-strip button[aria-pressed="true"] span { font-weight: 600; }
+.milestone-alerts { display: grid; grid-auto-rows: 1fr; min-width: 190px; border-left: 1px solid var(--color-line); }
+.milestone-alerts button { display: flex; align-items: center; gap: 9px; padding: 8px 20px 8px 16px; color: var(--color-text-muted); }
+.milestone-alerts button + button { border-top: 1px solid var(--color-line); }
+.milestone-alerts strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.milestone-alerts .tone-warning { color: var(--color-warning-text); }
+.milestone-alerts .tone-danger { color: var(--color-danger); }
+
+.thesis-progress { display: grid; gap: 5px; }
+.thesis-progress .is-failed { color: var(--color-danger); font-weight: 600; }
+.milestone-track { display: grid; grid-template-columns: repeat(4, 22px); gap: 3px; }
+.milestone-track span { height: 6px; border-radius: 3px; background: var(--color-border); }
+.milestone-track .is-done { background: var(--color-success); }
+.milestone-track .is-current { background: var(--color-primary); }
+.milestone-track.is-stopped .is-current { background: var(--color-danger); }
+.due-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.rate-too-high { color: var(--color-danger); }
+@media (min-width: 901px) {
+  .theses .workspace-table tbody th { min-width: 136px; }
+  .theses-table th:nth-child(2) { width: 24%; }
+}
+
+.milestone-panel { margin-bottom: var(--workspace-gap); }
+.milestone-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.milestone-steps > li { position: relative; min-width: 0; padding: 20px 16px 20px 20px; }
+.milestone-steps > li.is-current { background: var(--color-info-surface); }
+.milestone-steps > li:not(:last-child)::before { content: ''; position: absolute; top: 35px; left: 58px; right: -14px; height: 2px; background: var(--color-border); }
+.milestone-steps > li.is-done:not(:last-child)::before { background: var(--color-success); }
+.milestone-mark { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--color-border); border-radius: 50%; color: var(--color-text-muted); background: var(--color-surface); font-weight: 600; }
+.is-done > .milestone-mark { color: var(--color-surface); border-color: var(--color-success); background: var(--color-success); }
+.is-current > .milestone-mark { color: var(--color-surface); border-color: var(--color-primary); background: var(--color-primary); }
+.is-stopped > .milestone-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
+.milestone-body { display: grid; justify-items: start; gap: 6px; margin-top: 12px; overflow-wrap: anywhere; }
+.milestone-body .workspace-button { margin-top: 6px; }
+.milestone-due { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.is-current .milestone-body .workspace-muted { color: var(--color-text); }
+.status-badge.is-long { white-space: normal; }
+.draft-link { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+
+.defence, .council-content { display: grid; gap: var(--space-base); margin-bottom: var(--workspace-gap); }
+.defence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.council-content { grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr); align-items: start; }
+.defence .workspace-panel-header, .council-content .workspace-panel-header { border-bottom: 1px solid var(--color-line); }
+.council-facts, .score-list { padding: 8px 20px 12px; }
+.council-facts > div, .score-list > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 12px; padding: 8px 0; }
+.council-facts dt, .score-list dt { color: var(--color-text-muted); font-weight: 500; }
+.council-facts dd, .score-list dd { font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.score-list .is-final { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.score-list .is-final dt { color: var(--color-text); font-weight: 600; }
+.score-note { padding: 0 20px 16px; }
+
+.milestone-dates, .council-choices fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.milestone-dates legend, .council-choices legend { margin-bottom: 10px; padding: 0; font-weight: 600; }
+.milestone-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-base); }
+.score-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; }
+.chosen-student { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--color-info-border); border-radius: var(--radius-control); background: var(--color-info-surface); }
+.student-picker { display: grid; gap: var(--space-tight); }
+.student-picker .workspace-messages:empty, .thesis-form > .workspace-messages:empty { display: none; }
+.student-picker ul { max-height: 232px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-control); list-style: none; }
+.student-picker li + li { border-top: 1px solid var(--color-line); }
+.student-picker li button { display: flex; flex-wrap: wrap; gap: 2px 14px; width: 100%; min-height: 44px; align-items: center; padding: 8px 14px; border: 0; color: var(--color-text); background: transparent; text-align: left; font-size: .875rem; }
+.student-picker li button:hover { background: var(--color-info-surface); }
+.student-picker li button span { color: var(--color-text-muted); }
+
+.council-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section); }
+.member-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 10px; }
+.workspace-form .thesis-choice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 10px 0; color: var(--color-text); font-weight: 400; }
+.thesis-choice + .thesis-choice { border-top: 1px solid var(--color-line); }
+.workspace-form .thesis-choice input { width: 18px; min-height: 18px; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--color-primary); }
+.thesis-choice-title { display: block; }
+
+@media (max-width: 1100px) {
+  .council-choices, .council-content { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .milestone-strip { grid-template-columns: minmax(0, 1fr); }
+  .milestone-alerts { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--color-line); border-left: 0; }
+  .milestone-alerts button { min-height: 46px; }
+  .milestone-alerts button + button { border-top: 0; border-left: 1px solid var(--color-line); }
+  .milestone-steps { grid-template-columns: minmax(0, 1fr); }
+  .milestone-steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px 20px; }
+  .milestone-steps > li:not(:last-child)::before { top: 48px; bottom: -16px; left: 35px; right: auto; width: 2px; height: auto; }
+  .is-stopped > .milestone-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
+.milestone-body { margin-top: 4px; }
+  .milestone-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .defence { grid-template-columns: minmax(0, 1fr); }
+  .milestone-strip ol { grid-template-columns: minmax(0, 1fr); }
+  .milestone-strip li button { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; min-height: 46px; padding: 6px 20px 6px 48px; }
+  .milestone-strip li strong { font-size: 1.0625rem; }
+  .milestone-strip li button::before, .milestone-strip li:first-child button::before, .milestone-strip li:last-child button::before { top: 0; bottom: 0; left: 25px; right: auto; width: 2px; height: auto; }
+  .milestone-strip li:first-child button::before { top: 50%; }
+  .milestone-strip li:last-child button::before { bottom: 50%; }
+  .milestone-strip li button::after { top: calc(50% - 6px); }
+  .milestone-alerts button { padding: 8px 14px 8px 16px; }
+  .member-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--color-line); }
+  .member-row > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .workspace-form .thesis-choice { grid-template-columns: auto minmax(0, 1fr); }
+  .thesis-choice .status-badge { grid-column: 2; justify-self: start; }
+  .theses .workspace-actions .workspace-button { flex: 1 1 100%; }
+}

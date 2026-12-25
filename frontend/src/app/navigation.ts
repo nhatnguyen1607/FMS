@@ -2,14 +2,17 @@ import type { AdminTab } from '../features/auth/administration/AdministrationPag
 import { canListLecturers, hasLecturerProfile } from '../features/lecturers/lecturer-access';
 import { lecturerAddress, readLecturerAddress } from '../features/lecturers/lecturer-address';
 import { canSeePlans, hasOwnTeaching } from '../features/teaching/teaching-access';
-import type { ActiveRole } from '../features/teaching/teaching-access';
 import { readTeachingAddress, teachingAddress } from '../features/teaching/teaching-address';
 import type { TeachingView } from '../features/teaching/teaching-address';
+import { canSeeTheses } from '../features/theses/thesis-access';
+import { readThesisAddress, thesisAddress } from '../features/theses/thesis-address';
+import type { ThesisView } from '../features/theses/thesis-address';
 import type { IconName } from '../shared/Icons';
 import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
+import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | 'lecturers' | 'my-profile' | 'account';
+export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | 'lecturers' | 'my-profile' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -20,6 +23,7 @@ export type RequestedView =
   | { area: 'administration'; tab: unknown }
   | { area: 'lecturers'; lecturerId: string | null }
   | TeachingView
+  | ThesisView
   | { area: 'account' };
 
 /** What is shown. */
@@ -35,6 +39,8 @@ const myProfile: MenuItem = { screen: 'my-profile', label: 'Hồ sơ của tôi'
 const plans: MenuItem = { screen: 'plans', label: 'Phân công giảng dạy', icon: 'education' };
 const courses: MenuItem = { screen: 'courses', label: 'Học phần', icon: 'book' };
 const myTeaching: MenuItem = { screen: 'my-teaching', label: 'Lịch dạy của tôi', icon: 'calendar' };
+const theses: MenuItem = { screen: 'theses', label: 'Khóa luận tốt nghiệp', icon: 'certificate' };
+const councils: MenuItem = { screen: 'councils', label: 'Hội đồng bảo vệ', icon: 'council' };
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
 const adminTabs: Partial<Record<Role, AdminTab[]>> = {
@@ -48,6 +54,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
   const groups: MenuGroup[] = [
     { label: 'Danh mục', items: [faculties, departments].filter(isAllowed) },
     { label: 'Giảng dạy', items: [...(canSeePlans(activeAssignment) ? [plans, courses] : []), ...(hasOwnTeaching(activeAssignment) ? [myTeaching] : [])] },
+    { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
     { label: 'Nhân sự', items: [...(canListLecturers(role) ? [lecturers] : []), ...(hasLecturerProfile(assignments) ? [myProfile] : [])] },
     { label: 'Người dùng', items: [people].filter(isAllowed) },
     { label: 'Tài khoản', items: [account] },
@@ -67,6 +74,8 @@ export function readView(pathname: string, historyState: unknown): RequestedView
   if (address) return { area: 'lecturers', ...address };
   const teaching = readTeachingAddress(pathname);
   if (teaching) return teaching;
+  const thesis = readThesisAddress(pathname);
+  if (thesis) return thesis;
   return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
 }
 
@@ -77,6 +86,7 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if (requested.area === 'lecturers' && (requested.lecturerId !== null || canListLecturers(role))) return requested;
   if ((requested.area === 'plans' || requested.area === 'courses') && canSeePlans(active)) return requested;
   if (requested.area === 'my-teaching' && hasOwnTeaching(active)) return requested;
+  if ((requested.area === 'theses' || requested.area === 'councils') && canSeeTheses(active)) return requested;
   const tab = resolveAdminTab(role, requested.area === 'administration' ? requested.tab : null);
   return tab ? { area: 'administration', tab } : { area: 'account' };
 }
@@ -84,7 +94,8 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
 export function addressOf(view: RequestedView): string {
   if (view.area === 'account') return '/profile';
   if (view.area === 'administration') return '/administration';
-  return view.area === 'lecturers' ? lecturerAddress(view.lecturerId) : teachingAddress(view);
+  if (view.area === 'lecturers') return lecturerAddress(view.lecturerId);
+  return view.area === 'theses' || view.area === 'councils' ? thesisAddress(view) : teachingAddress(view);
 }
 
 export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
@@ -92,6 +103,7 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
   if (screen === 'lecturers') return { area: 'lecturers', lecturerId: null };
   if (screen === 'my-profile') return { area: 'lecturers', lecturerId: person.id };
   if (screen === 'plans') return { area: 'plans', planId: null };
+  if (screen === 'theses' || screen === 'councils') return { area: screen, id: null };
   if (screen === 'courses' || screen === 'my-teaching') return { area: screen };
   return { area: 'administration', tab: screen };
 }
