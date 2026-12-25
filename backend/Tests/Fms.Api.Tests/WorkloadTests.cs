@@ -1,0 +1,233 @@
+using System.Net;
+using System.Text.Json;
+using static Fms.Api.Tests.WorkloadScenario;
+
+namespace Fms.Api.Tests;
+
+public sealed class WorkloadTests(DatabaseFixture database)
+{
+    [Fact]
+    public async Task Hours_are_added_up_and_research_never_makes_up_for_teaching()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var own = await ReadOwnAsync(scenario.Lecturer);
+        // 45 + 20 hours against 60 - 10, and 60% of 100 hours of research.
+        Assert.Equal("60/10/50/45/20/60/15", Numbers(own));
+        Assert.Equal(("MET", 0m), (own.GetProperty("state").GetString(), own.GetProperty("missingHours").GetDecimal()));
+        Assert.Equal(["TEACHING", "THESIS", "RESEARCH"], own.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("part").GetString()));
+
+        var head = await ReadOwnAsync(scenario.Head);
+        Assert.Equal("60/10/50/0/0/0/0", Numbers(head));
+        Assert.Equal(("BELOW", 50m), (head.GetProperty("state").GetString(), head.GetProperty("missingHours").GetDecimal()));
+    }
+
+    [Fact]
+    public async Task Missing_numbers_are_named_and_never_zero()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.AddClassAsync();
+        await scenario.AddThesisAsync();
+        await scenario.AddOutputAsync();
+        var own = await ReadOwnAsync(scenario.Lecturer);
+        Assert.Equal("//////", Numbers(own));
+        Assert.Equal("INCOMPLETE", own.GetProperty("state").GetString());
+        Assert.Equal(["QUOTA", "HOURS_PER_CREDIT", "K_SIZE", "K_LANG_VI", "THESIS_HOURS", "RESEARCH_HOURS_SCOPUS", "LEAD_AUTHOR_SHARE"], Missing(own));
+
+        await scenario.SetQuotaAsync(scenario.LecturerId);
+        Assert.Equal(Done, await SaveRulesAsync(scenario.Secretary, AllRules()));
+        Assert.Equal("60/10/50////", Numbers(await ReadOwnAsync(scenario.Lecturer)));
+    }
+
+    [Fact]
+    public async Task Unfinished_work_does_not_count()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.AddClassAsync("DEPT_PROPOSED");
+        await scenario.AddThesisAsync(score: null);
+        await scenario.AddOutputAsync(approved: false);
+        await scenario.SetEveryQuotaAsync();
+        await scenario.DecideRulesAsync();
+        var own = await ReadOwnAsync(scenario.Lecturer);
+        Assert.Equal("60/10/50/0/0/0/0", Numbers(own));
+        Assert.Empty(own.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Only_the_dean_sees_quotas_of_others()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var (outsider, _) = await scenario.AddPersonAsync("Lecturer");
+
+        var all = await ReadListAsync(scenario.Dean);
+        Assert.Equal(5, all.GetProperty("total").GetInt32());
+        Assert.Equal("60/10/50/45/20/60/15", Numbers(RowOf(all, scenario.LecturerId)));
+
+        var department = await ReadListAsync(scenario.Head);
+        Assert.Equal(2, department.GetProperty("total").GetInt32());
+        Assert.All(department.GetProperty("items").EnumerateArray(), row => Assert.Equal(JsonValueKind.Null, row.GetProperty("numbers").ValueKind));
+        Assert.Equal(JsonValueKind.Null, department.GetProperty("year").ValueKind);
+        Assert.Equal(0, RowOf(department, scenario.LecturerId).GetProperty("missingHours").GetDecimal());
+        Assert.DoesNotContain($"{outsider}", department.ToString());
+
+        foreach (var browser in new[] { scenario.ViceDean, scenario.Lecturer, scenario.Secretary, database.Admin })
+            Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(browser, $"{WorkloadsPath}?academicYear={Year}"));
+        Assert.Equal(0, (await ReadListAsync(database.Dean, $"&search={scenario.LecturerId}")).GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Own_hours_are_for_academic_roles()
+    {
+        var scenario = await CreateAsync(database);
+        foreach (var browser in new[] { scenario.Dean, scenario.ViceDean, scenario.Head, scenario.Lecturer })
+            Assert.Equal(HttpStatusCode.OK, await ResearchScenario.StatusAsync(browser, $"{OwnPath}?academicYear={Year}"));
+        foreach (var browser in new[] { scenario.Secretary, database.Admin })
+            Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(browser, $"{OwnPath}?academicYear={Year}"));
+    }
+
+    [Fact]
+    public async Task The_list_is_filtered_and_paged()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        Assert.Equal(1, await TotalAsync("&state=MET"));
+        Assert.Equal(3, await TotalAsync("&state=BELOW"));
+        Assert.Equal(0, await TotalAsync("&state=INCOMPLETE"));
+        Assert.Equal(2, await TotalAsync($"&departmentId={scenario.Department}"));
+        Assert.Equal(1, await TotalAsync("&search=-lecturer-"));
+        var page = await ReadListAsync(scenario.Dean, "&pageSize=3&page=2");
+        Assert.Equal((4, 1), (page.GetProperty("total").GetInt32(), page.GetProperty("items").GetArrayLength()));
+        Assert.Equal(HttpStatusCode.BadRequest, await ResearchScenario.StatusAsync(scenario.Dean, $"{WorkloadsPath}?academicYear={Year}&state=OTHER"));
+
+        async Task<int> TotalAsync(string filters) => (await ReadListAsync(scenario.Dean, filters)).GetProperty("total").GetInt32();
+    }
+
+    [Fact]
+    public async Task A_year_with_gaps_or_open_work_cannot_be_closed()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.AddClassAsync("DEPT_PROPOSED");
+        await scenario.AddThesisAsync(score: null);
+        await scenario.AddOutputAsync(approved: false);
+        var (status, detail) = await scenario.CloseAsync();
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        string[] problems = ["4 giảng viên còn thiếu số liệu.", "1 bản phân công giảng dạy chưa được duyệt.", "1 khóa luận chưa có kết quả.",
+            "1 công trình nghiên cứu đang chờ xác nhận hoặc duyệt."];
+        Assert.All(problems, problem => Assert.Contains(problem, detail));
+        Assert.Equal(problems.Order(), (await ReadListAsync(scenario.Dean)).GetProperty("year").GetProperty("problems").EnumerateArray()
+            .Select(problem => problem.GetString()!).Order());
+
+        Assert.Contains("Năm học kết thúc ngày 20/06/2027.", (await scenario.CloseAsync(year: 2026)).Detail);
+    }
+
+    [Fact]
+    public async Task A_year_stays_open_until_both_semesters_were_received()
+    {
+        const short year = 2019;
+        const string problem = "Chưa nhận được học kỳ 2 năm học 2019–2020 từ Phòng Đào tạo.";
+        var scenario = await CreateAsync(database);
+        await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20191',2019,'2019-08-19','2020-01-19')");
+        await scenario.SetEveryQuotaAsync(year);
+        Assert.Equal((HttpStatusCode.Conflict, $"Chưa chốt được năm học. {problem}"), await scenario.CloseAsync(year: year));
+
+        await scenario.RunAsync("INSERT INTO semesters (code,academic_year,starts_on,ends_on) VALUES ('20192',2019,'2020-02-03','2020-06-21')");
+        Assert.Equal(Done, await scenario.CloseAsync(year: year));
+    }
+
+    [Fact]
+    public async Task A_class_without_a_plan_keeps_the_year_open()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var received = await scenario.ReadAsync<Guid>($"""
+            INSERT INTO received_sections (semester_id,course_id,class_code,student_count,language,class_type,sessions)
+            SELECT '{scenario.Semester}',id,left(code,20) || '-new',40,'VI','STANDARD','[]' FROM courses WHERE department_id='{scenario.Department}' LIMIT 1
+            RETURNING id
+            """);
+        Assert.Contains("1 lớp học phần chưa có trong bản phân công nào.", (await scenario.CloseAsync()).Detail);
+        await scenario.RunAsync($"DELETE FROM received_sections WHERE id='{received}'");
+        Assert.Equal(Done, await scenario.CloseAsync());
+    }
+
+    [Fact]
+    public async Task Only_the_dean_closes_a_year()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        foreach (var browser in new[] { scenario.ViceDean, scenario.Head, scenario.Lecturer, scenario.Secretary, database.Admin })
+            Assert.Equal(HttpStatusCode.Forbidden, (await scenario.CloseAsync(browser)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post, $"{WorkloadsPath}/close", new { academicYear = Year }, false)).Status);
+        Assert.Equal(Done, await scenario.CloseAsync());
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.CloseAsync()).Status);
+        var record = await scenario.ReadAsync<Guid>($"SELECT id FROM lecturer_workloads WHERE user_id='{scenario.LecturerId}'");
+        Assert.Equal("workload.closed", Assert.Single(await database.ReadHistoryAsync(record)).Action);
+    }
+
+    [Fact]
+    public async Task Nothing_that_counts_for_a_closed_year_can_change()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var (plan, section) = await scenario.AddClassAsync();
+        await scenario.DecideRulesAsync(AllRules(hoursPerCredit: 10));
+        var thesis = await scenario.ReadAsync<Guid>($"SELECT id FROM theses WHERE supervisor_id='{scenario.LecturerId}'");
+        var output = await scenario.ReadAsync<Guid>($"SELECT id FROM research_outputs WHERE declared_by='{scenario.LecturerId}'");
+        Assert.Equal(Done, await scenario.CloseAsync());
+        var closed = Numbers(await ReadOwnAsync(scenario.Lecturer));
+
+        const string problem = "Năm học này đã chốt giờ nên không thay đổi được nữa.";
+        Assert.Equal((HttpStatusCode.Conflict, problem), await SaveRulesAsync(scenario.Secretary, AllRules()));
+        Assert.Equal((HttpStatusCode.Conflict, problem), await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post,
+            $"{TeachingScenario.PlansPath}/{plan}/reopen", new { reason = "Đổi giảng viên" }));
+        await scenario.RunAsync($"UPDATE teaching_plans SET status='DRAFT',review_note='x' WHERE id='{plan}'");
+        Assert.Equal((HttpStatusCode.Conflict, problem), await TeachingScenario.AssignAsync(scenario.Head, section, null));
+        await scenario.RunAsync($"UPDATE teaching_plans SET status='DEAN_APPROVED',review_note=NULL WHERE id='{plan}'");
+        var version = (await ThesisScenario.GetAsync(scenario.Dean, $"{ResearchScenario.OutputsPath}/{output}")).GetProperty("version").GetString();
+        Assert.Equal((HttpStatusCode.Conflict, problem), await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post,
+            $"{ResearchScenario.OutputsPath}/{output}/return", new { reason = "Sai loại", version }));
+        var (status, body) = await ResearchScenario.DeclareAsync(scenario.Lecturer, ResearchScenario.Declaration("Bài mới", year: "2020"));
+        Assert.Equal((HttpStatusCode.Conflict, problem), (status, body!.Value.GetProperty("detail").GetString()));
+        var student = await scenario.ReadAsync<Guid>($"""
+            INSERT INTO students (faculty_id,student_code,full_name) VALUES ('{scenario.Faculty}','S{plan.ToString()[..12]}','Sinh viên') RETURNING id
+            """);
+        Assert.Equal((HttpStatusCode.Conflict, problem), await ThesisScenario.WriteAsync(scenario.Secretary, HttpMethod.Post, ThesisScenario.ThesesPath, new
+        {
+            studentId = student, semesterId = scenario.Semester, departmentId = scenario.Department, supervisorId = scenario.LecturerId,
+            titleVi = "Đề tài", titleEn = "Topic", deadlines = ThesisScenario.Dates,
+        }));
+
+        // Not even a change behind the back of the rules moves the saved numbers.
+        await scenario.RunAsync($"DELETE FROM theses WHERE id='{thesis}'");
+        await scenario.RunAsync($"UPDATE faculty_rules SET value=1 WHERE faculty_id='{scenario.Faculty}'");
+        Assert.Equal(closed, Numbers(await ReadOwnAsync(scenario.Lecturer)));
+        var list = await ReadListAsync(scenario.Dean);
+        Assert.Equal(closed, Numbers(RowOf(list, scenario.LecturerId)));
+        Assert.Equal(JsonValueKind.String, list.GetProperty("year").GetProperty("closedAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_closed_year_keeps_its_lecturers()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        Assert.Equal(Done, await scenario.CloseAsync());
+        await scenario.AddPersonAsync("Lecturer", membership: scenario.Department);
+        await scenario.RunAsync($"UPDATE users SET status='BLOCKED' WHERE id='{scenario.LecturerId}'");
+        Assert.Equal(4, (await ReadListAsync(scenario.Dean)).GetProperty("total").GetInt32());
+    }
+
+    private static JsonElement RowOf(JsonElement page, Guid lecturer) =>
+        page.GetProperty("items").EnumerateArray().Single(row => row.GetProperty("person").GetProperty("id").GetGuid() == lecturer);
+
+    private static IEnumerable<string?> Missing(JsonElement workload) =>
+        workload.GetProperty("missing").EnumerateArray().Select(code => code.GetString());
+
+    /// <summary>Quota, reduction, research quota, teaching, theses, research and overtime. A missing number is empty.</summary>
+    private static string Numbers(JsonElement workload) => string.Join('/', new[]
+    {
+        "teachingQuota", "reductionHours", "researchQuota", "teachingHours", "thesisHours", "researchHours", "overtimeHours",
+    }.Select(name => workload.GetProperty("numbers").GetProperty(name)).Select(value =>
+        value.ValueKind == JsonValueKind.Null ? "" : value.GetDecimal().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+}

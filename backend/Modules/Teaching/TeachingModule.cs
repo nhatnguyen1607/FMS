@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Teaching.Data;
 using Fms.Teaching.Endpoints;
 using Fms.Shared.Interfaces;
@@ -16,6 +17,9 @@ public static class TeachingModule
         services.AddSingleton<SectionUpdater>();
         services.AddSingleton<AssignmentStore>();
         services.AddSingleton<HoursKeeper>();
+        services.AddSingleton<TeachingWorkload>();
+        services.AddSingleton<IWorkloadSource>(provider => provider.GetRequiredService<TeachingWorkload>());
+        services.AddSingleton<IRuleFollower>(provider => provider.GetRequiredService<TeachingWorkload>());
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>

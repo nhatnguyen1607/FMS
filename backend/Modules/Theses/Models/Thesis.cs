@@ -11,7 +11,7 @@ internal sealed record ThesisSummary(Guid Id, string Status, string StudentCode,
     int Step, DateOnly? DueOn, bool Late, decimal? PlagiarismRate, bool BelowDefenceStandard);
 
 /// <summary>How many theses wait at each milestone, before the filters by milestone, result and delay.</summary>
-internal sealed record ThesisCounts(int[] Steps, int Defended, int Late, int Failed);
+internal sealed record ThesisCounts(int[] Steps, int Defended, int Late, int Passed, int Failed);
 
 internal sealed record ThesisPage(List<ThesisSummary> Items, int Total, int Page, int PageSize, ThesisCounts Counts);
 

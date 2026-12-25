@@ -28,7 +28,8 @@ Research outputs, their evidence, and how their hours are shared between authors
 ## Interfaces
 
 - Offers: none.
-- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` and `PdfUpload` from `Fms.Files`, `ITeachingStandards` from `Fms.Lecturers`.
+- Implements: `IWorkloadSource` from `Fms.Lecturers`, in `ResearchWorkload`.
+- Uses: `ICurrentUser`, `IAuditLog` and `INotificationSender` from `Fms.Shared`, `IFileStore` and `PdfUpload` from `Fms.Files`, `ITeachingStandards`, `IClosedYears` and `HomeFaculty` from `Fms.Lecturers`.
 
 ## Business rules
 
@@ -39,7 +40,8 @@ Research outputs, their evidence, and how their hours are shared between authors
 - Somebody who joins or leaves a verified output sends it back to the check. An approved output has to be returned first.
 - Hours: the lead author gets the approved share, all others equal parts of the rest, also authors who are not linked. Hundredths that do not divide evenly go to the first co-authors, so the parts add up to the whole. An only author gets everything.
 - The numbers are the approved ones of the faculty that reviews the output. Without them there are no hours and the missing numbers are named.
-- Hours are computed when they are read. `converted_hours` stays empty until a year can be closed.
+- Hours are computed when they are read, so `converted_hours` stays empty. Closing a year saves the total of each lecturer in `lecturer_workloads`.
+- Nothing that counts for a closed year can be declared, joined, verified or approved, and an approved output cannot be returned.
 
 ## Checks
 

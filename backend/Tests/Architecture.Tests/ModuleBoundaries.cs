@@ -162,6 +162,7 @@ public sealed class ModuleBoundaries
             "public.lecturer_majors → public.users",
             "public.lecturer_profiles → public.users",
             "public.lecturer_qualifications → public.users",
+            "public.lecturer_workloads → public.faculties",
             "public.lecturer_workloads → public.users",
             "public.lecturer_workloads → public.users",
             "public.majors → public.faculties",

@@ -26,6 +26,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Assert.Equal(new DateOnly(2030, 8, 19), data.Semesters[0].StartsOn);
         Assert.Equal((null, "TS"), (data.Lecturers[0].AcademicRank, data.Lecturers[0].Degree));
         Assert.Equal([new SchoolSession(1, 1, 3, "A101"), new SchoolSession(7, 4, 5, "A102")], data.Sections[0].Sessions);
+        Assert.Equal(new SchoolQuota("quotas.csv dòng 2", "G1", 2030, 270, 590, 40.5m), Assert.Single(data.Quotas));
     }
 
     [Fact]
@@ -49,6 +50,10 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
     [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,sai,Tên Người,B1,,TS", "email không hợp lệ")]
     [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,a@example.com,Tên Người,B1,TS,", "academic_rank phải là GS hoặc PGS")]
     [InlineData("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type", "phải được gửi cùng nhau")]
+    [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,-1,590,0", "teaching_quota phải là số giờ")]
+    [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,270,,0", "research_quota phải là số giờ")]
+    [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,270,590,271", "không được lớn hơn teaching_quota")]
+    [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,1,1,1\nG1,2030,1,1,1", "staff_code đã có")]
     public async Task A_wrong_file_is_refused_with_its_place(string file, string content, string expected)
     {
         Write(file, content);
@@ -93,7 +98,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
 
         const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL";
         var recorded = await ReadAsync<string>(temporary, history);
-        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,student.received,student.received,user.received", recorded);
+        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,student.received,student.received,user.received,workload.quota_received", recorded);
         await StartAsync(temporary);
         Assert.Equal(recorded, await ReadAsync<string>(temporary, history));
     }
@@ -199,6 +204,31 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
             """));
     }
 
+    [Fact]
+    public async Task Quotas_are_replaced_until_the_year_is_closed()
+    {
+        const string columns = "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\n";
+        const string state = "SELECT concat_ws(' ',teaching_quota,research_quota,reduction_hours) FROM lecturer_workloads";
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        Assert.Equal("270.00 590.00 40.50", await ReadAsync<string>(temporary, state));
+        Write("quotas.csv", columns + "G1,2030,280,590,0");
+        await StartAsync(temporary);
+        Assert.Equal("280.00 590.00 0.00", await ReadAsync<string>(temporary, state));
+        Write("quotas.csv", columns + "G1,2030,300,590,0\nG9,2030,300,590,0");
+        await StartAsync(temporary);
+        Assert.Equal("280.00 590.00 0.00", await ReadAsync<string>(temporary, state));
+
+        await RunAsync(temporary, """
+            UPDATE lecturer_workloads SET teaching_hours=0,thesis_hours=0,research_hours=0,overtime_hours=0,approved_by=user_id,approved_at=now(),
+                faculty_id=(SELECT id FROM faculties WHERE code='K1')
+            """);
+        Write("quotas.csv", columns + "G1,2030,300,590,0");
+        await StartAsync(temporary);
+        Assert.Equal("280.00 590.00 0.00", await ReadAsync<string>(temporary, state));
+    }
+
     private static string FindBackend()
     {
         var place = new DirectoryInfo(AppContext.BaseDirectory);
@@ -216,6 +246,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Write("students.csv", "code,faculty_code,full_name,email\nS1,K1,Sinh Viên,S1@example.com\nS2,K1,Không Email,");
         Write("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C1,40,VI,STANDARD");
         Write("sessions.csv", "semester_code,class_code,weekday,first_period,last_period,room\n20301,L1,CN,4,5,A102\n20301,L1,T2,1,3,A101");
+        Write("quotas.csv", "staff_code;academic_year;teaching_quota;research_quota;reduction_hours\nG1;2030;270;590;40,5");
     }
 
     private void Write(string file, string content) => File.WriteAllText(Path.Combine(folder.FullName, file), content);

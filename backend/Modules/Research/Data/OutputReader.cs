@@ -18,7 +18,7 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         LEFT JOIN faculties f ON f.id={ResearchSql.OutputFaculty}
         WHERE {ResearchSql.InScope} AND (NOT @mine OR {ResearchSql.IsAuthor("author.lecturer_id=@me")})
         AND (@year IS NULL OR o.academic_year=@year) AND (@category IS NULL OR o.category=@category)
-        AND (@faculty IS NULL OR {ResearchSql.IsAuthor($"{ResearchSql.FacultyOf("author.lecturer_id")}=@faculty")})
+        AND (@faculty IS NULL OR {ResearchSql.IsAuthor($"{HomeFaculty.Of("author.lecturer_id")}=@faculty")})
         AND (@department IS NULL OR {ResearchSql.IsAuthor(ResearchSql.BelongsTo("author.lecturer_id", "@department"))})
         AND (@search IS NULL OR o.title ILIKE @search OR o.doi_or_code ILIKE @search
             OR {ResearchSql.IsAuthor("EXISTS (SELECT 1 FROM users u WHERE u.id=author.lecturer_id AND u.full_name ILIKE @search)")})

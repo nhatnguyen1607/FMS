@@ -1,0 +1,43 @@
+.rules-toolbar .workspace-filters { grid-template-columns: minmax(0, 260px); grid-auto-columns: minmax(0, 320px); }
+.rules-notice { margin-bottom: var(--workspace-gap); }
+.rules-choose { padding: 20px; }
+.rules-quota { margin-top: var(--space-base); }
+.rule-groups { display: grid; gap: var(--workspace-gap); }
+.rule-size, .rule-approval, .person-detail, .hours-quota, .missing-numbers { display: block; margin-top: 2px; color: var(--color-text-muted); font-weight: 400; overflow-wrap: anywhere; }
+.missing-numbers { max-width: 34ch; margin-top: 4px; line-height: 1.45; white-space: normal; }
+.hours-quota { font-size: .8125rem; }
+
+.rules-form fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: var(--space-base) 0 0; border: 0; border-top: 1px solid var(--color-line); }
+.rules-form legend { float: left; width: 100%; padding: 0; font-size: 1rem; font-weight: 600; }
+.size-tiers { display: grid; justify-items: start; gap: 10px; }
+.size-tier { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 140px) auto; align-items: end; gap: 12px; max-width: 100%; }
+
+.year-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-base); margin-bottom: var(--workspace-gap); padding: 16px 20px; }
+.year-panel ul { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 20px; color: var(--color-text-muted); }
+
+.hours-short { color: var(--color-danger); }
+.hours-over { color: var(--color-success-text); }
+.hours-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-base); margin-bottom: var(--workspace-gap); }
+.hours-totals .workspace-notice { grid-column: 1 / -1; }
+.hours-totals .missing-numbers { display: inline; max-width: none; color: inherit; }
+.hours-sum { margin: 0; padding: 0 20px 12px; }
+.hours-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.hours-sum dt { color: var(--color-text-muted); font-weight: 500; }
+.hours-sum dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hours-sum .is-total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.hours-sum .is-total dt { color: var(--color-text); font-weight: 600; }
+.hours-remark { padding: 0 20px 16px; }
+.hours-part + .hours-part { margin-top: var(--workspace-gap); }
+@media (min-width: 901px) {
+  .rules-table th:first-child { width: 48%; }
+  .rules-table .workspace-num { width: 18%; }
+  .hours-part th:first-child { width: 50%; }
+}
+
+@media (max-width: 760px) {
+  .hours-totals { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .rules-toolbar .workspace-filters { grid-template-columns: minmax(0, 1fr); }
+  .size-tier { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

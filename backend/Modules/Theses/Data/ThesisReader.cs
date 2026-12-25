@@ -61,7 +61,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
             SELECT count(*) FILTER (WHERE {open} AND progress.completed=0)::int,count(*) FILTER (WHERE {open} AND progress.completed=1)::int,
                 count(*) FILTER (WHERE {open} AND progress.completed=2)::int,count(*) FILTER (WHERE {open} AND progress.completed=3)::int,
                 count(*) FILTER (WHERE {open} AND progress.completed=4)::int,count(*) FILTER (WHERE {IsLate})::int,
-                count(*) FILTER (WHERE t.status='{ThesisStatus.Failed}')::int
+                count(*) FILTER (WHERE t.status='{ThesisStatus.Passed}')::int,count(*) FILTER (WHERE t.status='{ThesisStatus.Failed}')::int
             {MatchingTheses};
             SELECT count(*)::int {ListedTheses};
             SELECT {SummaryColumns} {ListedTheses}
@@ -80,7 +80,8 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
 
         await using var reader = await command.ExecuteReaderAsync(ct);
         await reader.ReadAsync(ct);
-        var counts = new ThesisCounts([.. Enumerable.Range(0, 4).Select(reader.GetInt32)], reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6));
+        var counts = new ThesisCounts([.. Enumerable.Range(0, 4).Select(reader.GetInt32)], reader.GetInt32(4), reader.GetInt32(5),
+            reader.GetInt32(6), reader.GetInt32(7));
         await reader.NextResultAsync(ct);
         await reader.ReadAsync(ct);
         var total = reader.GetInt32(0);
@@ -100,7 +101,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
                 t.id,t.status,progress.completed,t.department_id,t.supervisor_id,t.reviewer_id,t.council_id,
                 (SELECT c.status FROM thesis_councils c WHERE c.id=t.council_id),
                 (SELECT lecturer_id FROM thesis_council_members WHERE council_id=t.council_id AND role='{CouncilRole.Secretary}'),
-                {ThesesSql.HasScores},t.student_id
+                {ThesesSql.HasScores},t.final_score IS NOT NULL,t.student_id
             {Theses} AND t.id=@id
             """, connection);
         command.Parameters.AddWithValue("id", id);
@@ -114,7 +115,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
             Reviewer = reader.IsDBNull(more + 2) ? null : new Person(reader.GetGuid(more + 2), reader.GetString(more + 3)),
             Scores = ThesisChanges.ReadScores(reader, more + 4),
             Facts = ThesisChanges.ReadFacts(reader, more + 8),
-            StudentId = reader.GetGuid(more + 18),
+            StudentId = reader.GetGuid(more + 19),
         }, ct);
         if (found.SingleOrDefault() is not { } thesis) return null;
 
@@ -178,7 +179,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
         command.Parameters.AddWithValue("faculty", faculty);
         var lecturers = await Sql.ReadAllAsync(command, reader => new LecturerChoice(reader.GetGuid(0), reader.GetString(1),
             Sql.ReadText(reader, 2), reader.GetInt32(3)), ct);
-        return new((int?)await limits.FindAsync(connection, faculty, year, RegistrationStore.SupervisionLimit, ct), lecturers);
+        return new((int?)await limits.FindAsync(connection, faculty, year, RuleCodes.SupervisedTheses, ct), lecturers);
     }
 
     private static ThesisSummary ReadSummary(NpgsqlDataReader reader)

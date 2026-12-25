@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Research.Models;
 using Fms.Shared.Http;
 using Fms.Shared.Infrastructure;
@@ -10,7 +11,8 @@ namespace Fms.Research.Data;
 internal sealed record LockedOutput(OutputFacts Facts, OutputContent Content, DateTimeOffset Version);
 
 /// <summary>Runs changes to one output. Every change starts with the same lock and the rule that allows it.</summary>
-internal sealed class OutputChanges(NpgsqlDataSource database, IAuditLog audit, INotificationSender notifications)
+internal sealed class OutputChanges(NpgsqlDataSource database, IClosedYears closedYears, IAuditLog audit,
+    INotificationSender notifications)
 {
     internal Task<Change> StartAsync(Actor actor, CancellationToken ct) => Change.StartAsync(database, actor, audit, notifications, ct);
 
@@ -31,6 +33,15 @@ internal sealed class OutputChanges(NpgsqlDataSource database, IAuditLog audit, 
         if (await LockAsync(change, outputId, null) is not { } output) return OutputRules.Missing;
         return await SaveAsync(change, output, scope, OutputRules.CheckJoin, save, null);
     }
+
+    /// <summary>Refuses a change that counts for hours when the faculty of the output or one of these people has closed the year.</summary>
+    internal async Task<Refusal?> CheckYearAsync(Change change, short academicYear, Guid? facultyId, IEnumerable<Guid> people) =>
+        await closedYears.IsClosedAsync(change.Connection, change.Transaction, academicYear, facultyId, [.. people], change.Ct)
+            ? new(409, IClosedYears.Problem)
+            : null;
+
+    internal Task<Refusal?> CheckYearAsync(Change change, LockedOutput output) => CheckYearAsync(change, output.Content.AcademicYear,
+        output.Facts.FacultyId, output.Facts.Authors.Select(author => author.Id));
 
     private static async Task<Refusal?> SaveAsync(Change change, LockedOutput output, ResearchScope scope,
         Func<ResearchScope, OutputFacts, Refusal?> check, Func<Change, LockedOutput, Task<Refusal?>> save, VersionCheck? version)

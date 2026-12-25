@@ -8,18 +8,16 @@ namespace Fms.Research.Models;
 /// </summary>
 internal sealed record ResearchHours(decimal? Total, decimal? LeadShare, int TotalAuthors, IReadOnlyList<string> Missing)
 {
-    internal const string CategoryPrefix = "RESEARCH_HOURS_";
-    internal const string LeadSharePercent = "LEAD_AUTHOR_SHARE";
     private const decimal Cent = 0.01m;
 
     internal static ResearchHours Read(IReadOnlyList<Coefficient> coefficients, string category, int totalAuthors)
     {
-        var total = Find(coefficients, CategoryPrefix + category);
+        var total = Find(coefficients, RuleCodes.ResearchHoursPrefix + category);
         // One author gets everything, so the share does not matter.
-        var share = totalAuthors == 1 ? 100 : Find(coefficients, LeadSharePercent);
+        var share = totalAuthors == 1 ? 100 : Find(coefficients, RuleCodes.LeadAuthorShare);
         var missing = new List<string>();
-        if (total is null) missing.Add(CategoryPrefix + category);
-        if (share is null) missing.Add(LeadSharePercent);
+        if (total is null) missing.Add(RuleCodes.ResearchHoursPrefix + category);
+        if (share is null) missing.Add(RuleCodes.LeadAuthorShare);
         return new(total, share, totalAuthors, missing);
     }
 

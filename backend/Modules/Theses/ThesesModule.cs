@@ -1,3 +1,4 @@
+using Fms.Lecturers.Interfaces;
 using Fms.Theses.Data;
 using Fms.Theses.Endpoints;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +16,9 @@ public static class ThesesModule
         services.AddSingleton<RegistrationStore>();
         services.AddSingleton<ProgressStore>();
         services.AddSingleton<CouncilStore>();
+        services.AddSingleton<ThesisGrader>();
+        services.AddSingleton<IRuleFollower>(provider => provider.GetRequiredService<ThesisGrader>());
+        services.AddSingleton<IWorkloadSource, ThesisWorkload>();
     }
 
     public static void MapTheses(this IEndpointRouteBuilder routes)

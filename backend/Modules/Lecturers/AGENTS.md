@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lecturer profiles: academic rank and degree, which the school sends, and the CV part that is written in FMS: research interests and qualifications. Approved majors, faculty rules and yearly workloads have tables but no API or screen yet.
+Lecturer profiles: academic rank and degree, which the school sends, and the CV part that is written in FMS: research interests and qualifications. Also the numbers a faculty decides for a year, and the yearly hours of its lecturers. Approved majors have a table but no API or screen yet.
 
 ## Data
 
@@ -23,9 +23,20 @@ A lecturer is a person with at least one of the roles Dean, ViceDean, Department
 
 Lecturers can always read and change their own profile, whatever the active role. Nobody changes rank and degree in FMS.
 
+| Role | Faculty rules (`RuleScope`) | Yearly hours (`WorkloadScope`) |
+| --- | --- | --- |
+| Admin | Read, any faculty | Nothing |
+| Secretary | Read and enter, own faculty | Nothing |
+| Dean | Read and approve, own faculty | Own faculty with quotas, closes the year |
+| ViceDean, Lecturer | Read, own faculty | Own hours |
+| DepartmentHead | Read, own faculty | Own hours, and missing teaching hours in the own department |
+
+Quotas are only for the person and the Dean (NFR-SEC-01).
+
 ## Interfaces
 
-- Offers: `ITeachingStandards`, which reads approved coefficients, teaching quotas and approved majors. `IFacultyLimits`, which reads approved limits.
+- Offers: `ITeachingStandards`, which reads approved coefficients, teaching quotas and approved majors. `IFacultyLimits`, which reads approved limits. `RuleCodes`, the codes of all numbers. `IClosedYears`, which every module asks before it changes something that counts for hours. `HomeFaculty`, the faculty of a person.
+- Asks from other modules: `IWorkloadSource` brings hours and open work, `IRuleFollower` updates what depends on a number. Teaching, Theses and Research implement them.
 - Uses: `ICurrentUser` and `IAuditLog` from `Fms.Shared`.
 
 ## Business rules
@@ -36,7 +47,13 @@ Lecturers can always read and change their own profile, whatever the active role
 - `TitleReceiver` replaces rank and degree with what the school sent, also with an empty value. It never touches the CV part.
 - Every change starts with `BeginChangeAsync`, which locks the profile, and writes its history row in the same transaction. A change that changes nothing writes no row.
 - A rule that is missing or not approved is shown as not configured, never as 0.
+- A changed number loses its approval. The thesis weights lose it together, and so do the size tiers. Only approved numbers are used.
+- `RuleCatalogue` lists the numbers and bounds that catch typing mistakes. FMS never proposes a value.
+- Quotas and reductions come from the personnel office through `QuotaReceiver`. FMS has no way to change them. A file never changes a closed year.
+- Hours above the quota = teaching + theses - (teaching quota - reduction). Research is compared with its own quota and never makes up for teaching.
 - The hours in `lecturer_workloads` are written together when the Dean closes the year. Before that they are calculated from the other modules.
+- A year can be closed when semesters 1 and 2 were received, it is over, no number is missing and no work is open. It cannot be opened again.
+- Lock order: `IClosedYears.IsClosedAsync` takes a shared lock for the year. Call it before locking rows that an `IRuleFollower` writes. Saving and approving numbers and closing take the exclusive lock.
 
 ## Checks
 

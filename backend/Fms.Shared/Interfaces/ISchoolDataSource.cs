@@ -10,7 +10,8 @@ public interface ISchoolDataSource
 /// <summary>An empty list means that this kind of data was not sent, so what FMS already has stays.</summary>
 public sealed record SchoolData(IReadOnlyList<SchoolFaculty> Faculties, IReadOnlyList<SchoolDepartment> Departments,
     IReadOnlyList<SchoolSemester> Semesters, IReadOnlyList<SchoolCourse> Courses, IReadOnlyList<SchoolLecturer> Lecturers,
-    IReadOnlyList<SchoolStudent> Students, IReadOnlyList<SchoolSection> Sections);
+    IReadOnlyList<SchoolStudent> Students, IReadOnlyList<SchoolSection> Sections,
+    IReadOnlyList<SchoolQuota> Quotas);
 
 // The origin says where a row was read, so a problem can be reported with its place.
 public sealed record SchoolFaculty(string Origin, string Code, string Name);
@@ -32,6 +33,10 @@ public sealed record SchoolSection(string Origin, string SemesterCode, string Cl
 
 /// <summary>Weekday 1 is Monday and 7 is Sunday.</summary>
 public sealed record SchoolSession(short Weekday, short FirstPeriod, short LastPeriod, string Room);
+
+/// <summary>The yearly hours that the personnel office sets for a lecturer. The year is the first one, 2026 for 2026–2027.</summary>
+public sealed record SchoolQuota(string Origin, string StaffCode, short AcademicYear, decimal TeachingQuota, decimal ResearchQuota,
+    decimal ReductionHours);
 
 /// <summary>The data has mistakes, so none of it may be saved.</summary>
 public sealed class SchoolDataException(IReadOnlyList<string> problems) : Exception(Describe(problems))

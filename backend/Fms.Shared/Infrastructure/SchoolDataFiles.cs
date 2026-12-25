@@ -30,6 +30,7 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         ["students.csv"] = ["code", "faculty_code", "full_name", "email"],
         ["sections.csv"] = ["semester_code", "class_code", "course_code", "student_count", "language", "class_type"],
         ["sessions.csv"] = ["semester_code", "class_code", "weekday", "first_period", "last_period", "room"],
+        ["quotas.csv"] = ["staff_code", "academic_year", "teaching_quota", "research_quota", "reduction_hours"],
     };
 
     private static readonly string[] Weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -60,7 +61,8 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
             [.. tables["courses.csv"].Select(row => ReadCourse(row, reader))],
             [.. tables["lecturers.csv"].Select(row => ReadLecturer(row, reader))],
             [.. tables["students.csv"].Select(row => ReadStudent(row, reader))],
-            ReadSections(tables["sections.csv"], tables["sessions.csv"], reader));
+            ReadSections(tables["sections.csv"], tables["sessions.csv"], reader),
+            [.. tables["quotas.csv"].Select(row => ReadQuota(row, reader))]);
         CheckRepeats(data, problems);
         SchoolDataException.ThrowIfAny(problems);
         return data;
@@ -92,6 +94,14 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
     private static SchoolStudent ReadStudent(CsvRow row, RowReader read) =>
         new(row.Origin, read.Text(row, "code", 1, 20), read.Text(row, "faculty_code", 1, 20), read.Text(row, "full_name", 2, 150),
             row["email"].Length == 0 ? null : read.Email(row, "email"));
+
+    private static SchoolQuota ReadQuota(CsvRow row, RowReader read)
+    {
+        var quota = new SchoolQuota(row.Origin, read.Text(row, "staff_code", 1, 50), read.Number(row, "academic_year", 2000, 2100),
+            read.Hours(row, "teaching_quota"), read.Hours(row, "research_quota"), read.Hours(row, "reduction_hours"));
+        read.Require(quota.ReductionHours <= quota.TeachingQuota, row, "reduction_hours không được lớn hơn teaching_quota");
+        return quota;
+    }
 
     private static List<SchoolSection> ReadSections(List<CsvRow> sections, List<CsvRow> sessions, RowReader read)
     {
@@ -137,6 +147,7 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         Check("code", data.Students, row => row.Code, row => row.Origin);
         Check("email", data.Students, row => row.Email ?? "", row => row.Origin);
         Check("class_code", data.Sections, row => $"{row.SemesterCode}/{row.ClassCode}", row => row.Origin);
+        Check("staff_code", data.Quotas, row => $"{row.AcademicYear}/{row.StaffCode}", row => row.Origin);
 
         void Check<T>(string column, IEnumerable<T> rows, Func<T, string> key, Func<T, string> origin) =>
             problems.AddRange(rows.GroupBy(key).Where(group => group.Key.Length > 0).SelectMany(group => group.Skip(1))
@@ -145,6 +156,9 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
 
     [GeneratedRegex("^20[0-9]{2}[1-9]$")]
     private static partial Regex SemesterCode();
+
+    [GeneratedRegex(@"^[0-9]{1,4}(\.[0-9]{1,2})?$")]
+    private static partial Regex HoursText();
 
     /// <summary>Reads values and collects the problems, so that one run reports all of them.</summary>
     private sealed class RowReader(List<string> problems)
@@ -172,6 +186,15 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
             var isNumber = short.TryParse(row[column], NumberStyles.None, CultureInfo.InvariantCulture, out var number);
             Require(isNumber && number >= smallest && number <= largest, row, $"{column} phải là số từ {smallest} đến {largest}");
             return number;
+        }
+
+        /// <summary>A Vietnamese Excel writes 270,5 and others 270.5.</summary>
+        internal decimal Hours(CsvRow row, string column)
+        {
+            var text = row[column].Replace(',', '.');
+            var isRight = HoursText().IsMatch(text);
+            Require(isRight, row, $"{column} phải là số giờ từ 0 đến 9999,99");
+            return isRight ? decimal.Parse(text, CultureInfo.InvariantCulture) : 0;
         }
 
         internal DateOnly Day(CsvRow row, string column)
