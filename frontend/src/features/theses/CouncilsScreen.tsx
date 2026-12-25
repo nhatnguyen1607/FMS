@@ -19,7 +19,7 @@ import { useAction } from '../../shared/use-action';
 import { useLastPage } from '../../shared/use-list-controls';
 import { CouncilForm } from './CouncilForm';
 import type { CouncilSummary, ThesisOptions } from './theses-api';
-import { councilsPath, emptyCouncilsQuery, hasFilters } from './theses-query';
+import { councilsPath, emptyCouncilsQuery, hasFilters, hidesPartOfSemester } from './theses-query';
 import type { CouncilsQuery } from './theses-query';
 import type { ThesisView } from './thesis-address';
 import { RecordLink } from './ThesisParts';
@@ -83,7 +83,7 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
           <CouncilsTable councils={councils.data.items} showFaculty={isAdmin} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={councils.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{hasFilters(query) ? 'Không có hội đồng nào khớp bộ lọc.'
+        : <p className="workspace-empty">{hidesPartOfSemester(query) ? 'Không có hội đồng nào khớp bộ lọc.'
           : isHead ? 'Học kỳ này chưa có hội đồng. Chọn Lập hội đồng khi đã có khóa luận đạt kiểm tra đạo văn.'
           : 'Học kỳ này chưa có hội đồng. Trưởng Bộ môn lập hội đồng khi có khóa luận đạt kiểm tra đạo văn.'}</p>}
     </section>}

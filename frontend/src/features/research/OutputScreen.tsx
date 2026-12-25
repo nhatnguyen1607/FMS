@@ -75,7 +75,7 @@ function OutputHead({ detail: { output, fileName, review } }: { detail: OutputDe
     <dl className="record-facts">
       <div><dt>Loại công trình</dt><dd>{categories[content.category]}</dd></div>
       <div><dt>Năm học</dt><dd>{academicYearName(content.academicYear)}</dd></div>
-      <div><dt>DOI hoặc mã số</dt><dd>{address ? <a href={address} target="_blank" rel="noreferrer">{content.doiOrCode}</a> : content.doiOrCode ?? none}</dd></div>
+      <div><dt>DOI hoặc mã số đề tài</dt><dd>{address ? <a href={address} target="_blank" rel="noreferrer">{content.doiOrCode}</a> : content.doiOrCode ?? none}</dd></div>
       <div><dt>ISSN hoặc ISBN</dt><dd>{content.issnIsbn ?? none}</dd></div>
       <div><dt>Người kê khai</dt><dd>{output.declaredBy.name}</dd></div>
       <div><dt>Khoa</dt><dd>{output.facultyName ?? none}</dd></div>

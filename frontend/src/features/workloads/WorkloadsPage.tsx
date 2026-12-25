@@ -14,7 +14,7 @@ function describeScreen({ area }: WorkloadsView, { role, facultyName, department
   if (area === 'my-workload') return { heading: 'Giờ của tôi', subtitle: 'Giờ dạy, khóa luận và nghiên cứu của bạn trong một năm học' };
   if (area === 'faculty-rules') return { heading: 'Hệ số và định mức', subtitle: 'Giáo vụ Khoa nhập, Trưởng khoa duyệt. Số chưa duyệt không được dùng để tính.' };
   return role === 'DepartmentHead'
-    ? { heading: 'Giờ cả năm', subtitle: `Giảng viên thuộc ${departmentName} còn thiếu giờ dạy` }
+    ? { heading: 'Giờ cả năm', subtitle: `Giờ dạy còn thiếu của giảng viên thuộc ${departmentName}` }
     : { heading: 'Giờ cả năm', subtitle: `Giờ dạy, khóa luận và nghiên cứu của giảng viên thuộc ${facultyName}` };
 }
 

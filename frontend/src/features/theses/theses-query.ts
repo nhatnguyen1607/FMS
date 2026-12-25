@@ -26,6 +26,11 @@ export function hasFilters({ page, semesterId, ...filters }: ThesesQuery | Counc
   return semesterId !== null || Object.values(filters).some(value => value !== '');
 }
 
+/** One chosen semester alone hides nothing of that semester, so an empty list can still say what to do next. */
+export function hidesPartOfSemester({ semesterId, ...query }: ThesesQuery | CouncilsQuery): boolean {
+  return semesterId === '' || hasFilters({ ...query, semesterId: null } as ThesesQuery | CouncilsQuery);
+}
+
 /** Choosing the shown group again shows every thesis. */
 export function toggleGroup(query: ThesesQuery, group: Partial<ThesisGroup>): ThesisGroup {
   const next = { ...everyGroup, ...group };

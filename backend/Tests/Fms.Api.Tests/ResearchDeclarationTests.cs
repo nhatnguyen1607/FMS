@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using static Fms.Api.Tests.ResearchScenario;
 
 namespace Fms.Api.Tests;
@@ -95,6 +96,28 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
         Assert.Equal("PENDING", await scenario.ReadStatusAsync(output));
         Assert.Equal(HttpStatusCode.Conflict, (await scenario.ReviewAsync(scenario.Dean, output, "approve")).Status);
+    }
+
+    [Fact]
+    public async Task An_author_who_leaves_sends_a_verified_output_back_to_the_secretary()
+    {
+        var scenario = await CreateAsync(database);
+        var output = await scenario.DeclareAsync();
+        Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
+        Assert.Equal(Done, await LeaveAsync(scenario.Colleague, output));
+        Assert.Equal("PENDING", await scenario.ReadStatusAsync(output));
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.ReviewAsync(scenario.Dean, output, "approve")).Status);
+    }
+
+    [Fact]
+    public async Task A_title_typed_with_separate_accents_is_the_same_title()
+    {
+        var scenario = await CreateAsync(database);
+        var title = $"{scenario.NewTitle()} Nghiên cứu tiếng Việt";
+        Assert.Equal(HttpStatusCode.OK, (await DeclareAsync(scenario.Author, Declaration(title.Normalize(NormalizationForm.FormC)))).Status);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await DeclareAsync(scenario.Colleague, Declaration(title.Normalize(NormalizationForm.FormD)))).Status);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ function RuleRows({ field: { code, unit }, rules }: { field: RuleField; rules: r
   </tr>;
   return rules.map(({ rule, approvedAt, approvedBy }) => <tr key={rule.min ?? code}>
     <th scope="row">{nameNumber(code)}{code === sizeCode && <span className="rule-size">{describeSize(rule)}</span>}</th>
-    <td data-label="Giá trị" className="workspace-num"><span><strong>{formatNumber(rule.value)}</strong>{unit && ` ${unit}`}</span></td>
+    <td data-label="Giá trị" className="workspace-num"><span><strong>{formatNumber(rule.value)}</strong>{unit === '%' ? unit : unit && ` ${unit}`}</span></td>
     <td data-label="Trạng thái">{approvedAt
       ? <div><StatusBadge tone="success">Đã duyệt</StatusBadge><span className="rule-approval">{approvedBy}, {formatTime(approvedAt)}</span></div>
       : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</td>

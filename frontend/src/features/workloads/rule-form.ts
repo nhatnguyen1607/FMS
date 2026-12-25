@@ -60,6 +60,9 @@ export function parseNumber(text: string): number | null {
   return /^\d{1,5}([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : null;
 }
 
+/** Emptying numbers that were saved is a change, an untouched empty form is not. */
+export const hasNothingToSave = (saved: readonly FacultyRule[], rules: readonly RuleInput[]): boolean => saved.length === 0 && rules.length === 0;
+
 /** The numbers to send, or what is wrong. An empty field means that the number is not decided. */
 export function readRules({ values, sizes }: RuleForm): { rules: RuleInput[]; problem: string } {
   const refuse = (problem: string) => ({ rules: [], problem });
