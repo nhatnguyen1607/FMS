@@ -5,6 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Fms.Shared/Fms.Shared.csproj" />
+    <ProjectReference Include="../Lecturers/Fms.Lecturers.csproj" />
     <EmbeddedResource Include="Migrations/*.sql" LogicalName="Fms.Migrations/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Fms.Api.Tests" />
   </ItemGroup>
 </Project>

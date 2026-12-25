@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Fms.Lecturers.Models;
+using Fms.Shared.Http;
 
 namespace Fms.Lecturers.Endpoints;
 
@@ -55,15 +56,4 @@ internal sealed record QualificationInput(string? Kind, string? Title, string? F
         else content = new(Kind, title, field, issuer, (short)year);
         return content is not null;
     }
-}
-
-internal static class InputText
-{
-    /// <summary>Returns null when nothing is left after trimming.</summary>
-    internal static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    /// <summary>Counts characters like PostgreSQL does, and refuses the one character it cannot store.</summary>
-    internal static bool HasLength([NotNullWhen(true)] string? value, int shortest, int longest) =>
-        value is not null && !value.Contains('\0') && value.EnumerateRunes().Count() is var length &&
-        length >= shortest && length <= longest;
 }

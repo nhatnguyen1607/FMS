@@ -25,7 +25,7 @@ Lecturers can always read and change their own profile, whatever the active role
 
 ## Interfaces
 
-- Offers: none.
+- Offers: `ITeachingStandards`, which reads approved coefficients, teaching quotas and approved majors.
 - Uses: `ICurrentUser` and `IAuditLog` from `Fms.Shared`.
 
 ## Business rules

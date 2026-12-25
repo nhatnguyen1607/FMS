@@ -6,7 +6,7 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
 {
     private const string ValidRows = """
         INSERT INTO semesters (id,code,academic_year,starts_on,ends_on) VALUES
-            (@semester,'20261',2026,'2026-08-17','2026-12-27'), (@next_semester,'20262',2026,'2027-01-11','2027-05-30');
+            (@semester,'20981',2098,'2098-08-17','2098-12-27'), (@next_semester,'20982',2098,'2099-01-11','2099-05-30');
         INSERT INTO majors (id,faculty_id,code,name) VALUES (@major,@faculty,'KTPM','Software engineering');
         INSERT INTO courses (id,department_id,major_id,code,name,credits) VALUES (@course,@department,@major,'IT4010','Databases',3);
         INSERT INTO students (id,faculty_id,student_code,full_name) VALUES (@student,@faculty,'22IT001','Test student');
@@ -43,7 +43,7 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
 
     [Theory]
     [InlineData("semesters_code_check", "UPDATE semesters SET code='2026-1' WHERE id=@semester")]
-    [InlineData("semesters_code_key", "UPDATE semesters SET code='20261' WHERE id=@next_semester")]
+    [InlineData("semesters_code_key", "UPDATE semesters SET code='20981' WHERE id=@next_semester")]
     [InlineData("semesters_code_year", "UPDATE semesters SET academic_year=2025 WHERE id=@semester")]
     [InlineData("semesters_dates", "UPDATE semesters SET ends_on=starts_on WHERE id=@semester")]
     [InlineData("majors_name", "INSERT INTO majors (faculty_id,code,name) VALUES (@faculty,'X1','SOFTWARE ENGINEERING')")]
@@ -155,7 +155,7 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
             FROM theses t JOIN semesters s ON s.id=t.semester_id LEFT JOIN thesis_milestones m ON m.thesis_id=t.id
             WHERE t.student_id=@student
             """);
-        Assert.Equal("20261 FAILED Attempt 1 t 1, 20262 IN_PROGRESS Attempt 2 f", await attempts.ExecuteScalarAsync(Cancel));
+        Assert.Equal("20981 FAILED Attempt 1 t 1, 20982 IN_PROGRESS Attempt 2 f", await attempts.ExecuteScalarAsync(Cancel));
     }
 
     [Theory]

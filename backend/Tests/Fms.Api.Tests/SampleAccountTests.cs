@@ -90,7 +90,7 @@ public sealed class SampleAccountTests(DatabaseFixture database)
 
         await using var command = second.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
             SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM assignments), (SELECT count(*) FROM departments),
-                (SELECT count(*) FROM audit_logs)
+                (SELECT count(*) FROM audit_logs WHERE record_type<>'semesters')
             """);
         await using var reader = await command.ExecuteReaderAsync(Cancel);
         Assert.True(await reader.ReadAsync(Cancel));

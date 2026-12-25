@@ -1,5 +1,6 @@
 using Fms.Lecturers.Data;
 using Fms.Lecturers.Endpoints;
+using Fms.Lecturers.Interfaces;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,7 @@ public static class LecturersModule
     {
         services.AddSingleton<LecturerDirectory>();
         services.AddSingleton<ProfileStore>();
+        services.AddSingleton<ITeachingStandards, TeachingStandards>();
     }
 
     public static void MapLecturers(this IEndpointRouteBuilder routes)

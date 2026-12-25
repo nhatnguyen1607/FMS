@@ -41,7 +41,7 @@ public sealed class AdminSafetyTests(DatabaseFixture shared)
             SELECT count(*) FROM users u JOIN assignments a ON a.user_id=u.id WHERE a.role='Admin' AND u.status='ACTIVE'
             """);
         Assert.Equal(1L, await remaining.ExecuteScalarAsync(Cancel));
-        await using var history = database.Source.CreateCommand("SELECT count(*) FROM audit_logs");
+        await using var history = database.Source.CreateCommand("SELECT count(*) FROM audit_logs WHERE record_type<>'semesters'");
         Assert.Equal(1L, await history.ExecuteScalarAsync(Cancel));
     }
 

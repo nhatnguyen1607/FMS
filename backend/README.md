@@ -91,7 +91,9 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 
-Sáu module cuối và ba bảng cuối của Lecturers mới có bảng, chưa có API.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ (chỉ đọc) và học phần. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Files, Theses, Research và ba bảng cuối của Lecturers mới có bảng.
+
+FMS không tự tạo học kỳ. Danh sách học kỳ nằm trong `backend/Fms.Api/semesters.json`, lấy từ kế hoạch năm học của Trường, và được nạp mỗi lần khởi động. Khi có API của Trường, chỉ thay `ConfiguredSemesters` bằng một nguồn khác của `ISemesterSource`.
 
 Mỗi thay đổi về Khoa, Bộ môn, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 

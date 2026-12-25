@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("semesters.json", optional: false);
 if (builder.Environment.IsDevelopment())
 {
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true)
@@ -42,6 +43,9 @@ if (hasDatabase)
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(postgres!));
     builder.Services.AddFaculties();
     builder.Services.AddLecturers();
+    builder.Services.AddCatalog();
+    builder.Services.AddNotifications();
+    builder.Services.AddTeaching();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
@@ -52,6 +56,7 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
         typeof(LecturersModule).Assembly, typeof(CatalogModule).Assembly, typeof(FilesModule).Assembly,
         typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
         typeof(ResearchModule).Assembly);
+    await CatalogModule.ReceiveSemestersAsync(app.Services);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }
@@ -67,6 +72,8 @@ if (hasDatabase)
 {
     app.MapFaculties();
     app.MapLecturers();
+    app.MapCatalog();
+    app.MapTeaching();
 }
 
 app.Run();
