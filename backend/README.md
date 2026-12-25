@@ -123,13 +123,28 @@ Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa s�
 | `GET /my-workload` | Giờ của người đang đăng nhập, chi tiết từng lớp, khóa luận, công trình |
 | `POST /workloads/close` | Trưởng khoa chốt năm học, không mở lại được |
 
+## API chương trình đào tạo và đề cương
+
+Địa chỉ gốc là `/api/v1`. Quyền của từng vai trò nằm trong `backend/Modules/Catalog/AGENTS.md` và `backend/Modules/Syllabuses/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /programs`, `GET /programs/{id}` | Chương trình đào tạo; học phần và PLO của một chương trình |
+| `GET /syllabuses` | Học phần kèm trạng thái đề cương và số lượng theo trạng thái |
+| `GET /syllabuses/courses/{courseId}` | Mọi phiên bản đề cương của một học phần, ma trận CLO – PLO và quá trình duyệt |
+| `GET /syllabuses/{id}/file` | Tải đề cương PDF |
+| `POST /syllabuses/courses/{courseId}`, `PUT /syllabuses/{id}` | Tạo phiên bản, sửa bản nháp hoặc bản bị trả lại |
+| `POST /syllabuses/{id}/submit`, `approve`, `return` | Gửi duyệt, duyệt ở bước của mình, trả lại kèm lý do |
+
+Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
+
 ### Nơi lưu tệp tải lên
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
 
 ## Dữ liệu của các phòng
 
-Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm, học vị và sinh viên do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
+Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm, học vị, sinh viên, ngành và chương trình đào tạo do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
 
 1. Các phòng xuất tệp theo mẫu dưới đây.
 2. Admin IT đặt các tệp vào một thư mục trên máy chủ, ngoài thư mục mã nguồn. Chỉ tài khoản chạy backend và Admin IT được đọc thư mục này vì tệp có dữ liệu cá nhân.
@@ -145,7 +160,11 @@ Tệp CSV lưu dạng UTF-8 (trong Excel chọn **CSV UTF-8**), phân cách bằ
 | `faculties.csv` | `code`, `name` | Mã tối đa 20 ký tự |
 | `departments.csv` | `code`, `faculty_code`, `name` | |
 | `semesters.csv` | `code`, `starts_on`, `ends_on` | Mã như `20261` là học kỳ 1 năm học 2026–2027; ngày dạng `2026-08-17` |
+| `majors.csv` | `code`, `faculty_code`, `name` | |
 | `courses.csv` | `code`, `department_code`, `name`, `credits` | Số tín chỉ từ 1 đến 99 |
+| `programs.csv` | `code`, `major_code`, `name`, `first_cohort` | Khóa tuyển sinh đầu tiên áp dụng, như `2024`. Chương trình áp dụng đến khi ngành có chương trình mới |
+| `program_courses.csv` | `program_code`, `course_code`, `knowledge_block`, `planned_semester` | Học kỳ dự kiến từ 1 đến 20, có thể để trống |
+| `program_outcomes.csv` | `program_code`, `code`, `content` | Chuẩn đầu ra (PLO), nội dung tối đa 1000 ký tự |
 | `lecturers.csv` | `staff_code`, `email`, `full_name`, `department_code`, `academic_rank`, `degree` | Email là tài khoản Google của trường; học hàm `GS`, `PGS` hoặc để trống; học vị `TSKH`, `TS`, `THS`, `CN` hoặc để trống |
 | `students.csv` | `code`, `faculty_code`, `full_name`, `email` | Email có thể để trống |
 | `sections.csv` | `semester_code`, `class_code`, `course_code`, `student_count`, `language`, `class_type` | Ngôn ngữ `VI`, `EN`; loại lớp `STANDARD`, `CLC` |
@@ -165,6 +184,8 @@ FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là k
 - Bộ môn của giảng viên trong tệp thay thế Bộ môn đã chọn khi cấp quyền.
 - Bản phân công còn sửa được (bản nháp, bị từ chối) nhận dữ liệu mới và giữ giảng viên đã gán. Lớp bị bỏ mà còn giảng viên thì ở lại với cảnh báo cho đến khi Trưởng Bộ môn bỏ gán. Lịch mới làm trùng giờ thì báo trùng lịch. Cả hai trường hợp phải xử lý xong mới gửi được.
 - Bản đã gửi hoặc đã duyệt không đổi, chỉ hiện phần khác với dữ liệu mới. Bản đã gửi mà có khác biệt thì Trưởng khoa không duyệt được, cần từ chối để Bộ môn xem lại. Bản đã duyệt nhận dữ liệu mới khi Trưởng khoa mở lại.
+- Ngành và chương trình không còn trong tệp vẫn được giữ. `program_courses.csv` và `program_outcomes.csv` phải chứa đủ danh sách của từng chương trình có trong tệp; chương trình không có trong tệp thì giữ nguyên.
+- PLO bị đổi nội dung hoặc bị bỏ không bị xóa mà được đánh dấu không còn áp dụng. Đề cương đã duyệt giữ nguyên ma trận và hiện cảnh báo; đề cương đang soạn hoặc đang chờ duyệt phải sửa ma trận mới duyệt được.
 - Định mức trong `quotas.csv` thay thế số cũ của cùng năm học. Năm đã chốt giờ thì giữ nguyên.
 
 Khi có API của trường, viết một lớp khác của `ISchoolDataSource` thay cho `SchoolDataFiles`. Các phần còn lại không đổi.
@@ -192,16 +213,17 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Module | Bảng |
 | --- | --- |
 | Lecturers | `lecturer_profiles`, `lecturer_qualifications`, `lecturer_majors`, `faculty_rules`, `lecturer_workloads` |
-| Catalog | `semesters`, `majors`, `courses`, `students` |
+| Catalog | `semesters`, `majors`, `courses`, `students`, `programs`, `program_courses`, `program_outcomes` |
 | Files | `files` |
 | Notifications | `notifications` |
 | Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments`, `received_sections` |
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
+| Syllabuses | `syllabuses`, `course_outcomes`, `outcome_links` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ và học phần, chỉ đọc. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ, học phần và chương trình đào tạo, chỉ đọc. Module Syllabuses có API đề cương học phần. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
 
-Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, khóa luận, hội đồng, công trình nghiên cứu, hệ số, định mức, chốt năm học, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
+Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, chương trình đào tạo, đề cương, khóa luận, hội đồng, công trình nghiên cứu, hệ số, định mức, chốt năm học, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 
 Đặt migration trong `backend/Modules/<Tên>/Migrations/` theo mẫu `yyyyMMddHHmm_ten.sql`, dùng phiên bản lớn hơn các phiên bản hiện có. Giữ nguyên các tệp đã áp dụng để checksum còn hiệu lực.
 

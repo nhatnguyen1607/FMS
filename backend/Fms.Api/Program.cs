@@ -7,6 +7,7 @@ using Fms.Files;
 using Fms.Lecturers;
 using Fms.Notifications;
 using Fms.Research;
+using Fms.Syllabuses;
 using Fms.Teaching;
 using Fms.Theses;
 using Fms.Shared.Infrastructure;
@@ -54,6 +55,7 @@ if (hasDatabase)
     builder.Services.AddFiles();
     builder.Services.AddTheses();
     builder.Services.AddResearch();
+    builder.Services.AddSyllabuses();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
@@ -63,7 +65,7 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
     await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly,
         typeof(LecturersModule).Assembly, typeof(CatalogModule).Assembly, typeof(FilesModule).Assembly,
         typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
-        typeof(ResearchModule).Assembly);
+        typeof(ResearchModule).Assembly, typeof(SyllabusesModule).Assembly);
     await SchoolDataReceiver.ReceiveAsync(app.Services, app.Logger, app.Lifetime.ApplicationStopping);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
@@ -84,6 +86,7 @@ if (hasDatabase)
     app.MapTeaching();
     app.MapTheses();
     app.MapResearch();
+    app.MapSyllabuses();
 }
 
 app.Run();

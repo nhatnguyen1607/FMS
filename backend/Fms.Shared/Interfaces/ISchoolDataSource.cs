@@ -11,7 +11,8 @@ public interface ISchoolDataSource
 public sealed record SchoolData(IReadOnlyList<SchoolFaculty> Faculties, IReadOnlyList<SchoolDepartment> Departments,
     IReadOnlyList<SchoolSemester> Semesters, IReadOnlyList<SchoolCourse> Courses, IReadOnlyList<SchoolLecturer> Lecturers,
     IReadOnlyList<SchoolStudent> Students, IReadOnlyList<SchoolSection> Sections,
-    IReadOnlyList<SchoolQuota> Quotas);
+    IReadOnlyList<SchoolQuota> Quotas, IReadOnlyList<SchoolMajor> Majors, IReadOnlyList<SchoolProgram> Programs,
+    IReadOnlyList<SchoolProgramCourse> ProgramCourses, IReadOnlyList<SchoolProgramOutcome> ProgramOutcomes);
 
 // The origin says where a row was read, so a problem can be reported with its place.
 public sealed record SchoolFaculty(string Origin, string Code, string Name);
@@ -37,6 +38,16 @@ public sealed record SchoolSession(short Weekday, short FirstPeriod, short LastP
 /// <summary>The yearly hours that the personnel office sets for a lecturer. The year is the first one, 2026 for 2026–2027.</summary>
 public sealed record SchoolQuota(string Origin, string StaffCode, short AcademicYear, decimal TeachingQuota, decimal ResearchQuota,
     decimal ReductionHours);
+
+public sealed record SchoolMajor(string Origin, string Code, string FacultyCode, string Name);
+
+/// <summary>The first cohort is the admission year from which the programme applies, until the major gets a newer one.</summary>
+public sealed record SchoolProgram(string Origin, string Code, string MajorCode, string Name, short FirstCohort);
+
+public sealed record SchoolProgramCourse(string Origin, string ProgramCode, string CourseCode, string KnowledgeBlock, short? PlannedSemester);
+
+/// <summary>An outcome that graduates of the programme reach (PLO).</summary>
+public sealed record SchoolProgramOutcome(string Origin, string ProgramCode, string Code, string Content);
 
 /// <summary>The data has mistakes, so none of it may be saved.</summary>
 public sealed class SchoolDataException(IReadOnlyList<string> problems) : Exception(Describe(problems))

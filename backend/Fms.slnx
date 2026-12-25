@@ -13,6 +13,7 @@
     <Project Path="Modules/Teaching/Fms.Teaching.csproj" />
     <Project Path="Modules/Theses/Fms.Theses.csproj" />
     <Project Path="Modules/Research/Fms.Research.csproj" />
+    <Project Path="Modules/Syllabuses/Fms.Syllabuses.csproj" />
   </Folder>
   <Project Path="Fms.Api/Fms.Api.csproj" />
   <Project Path="Fms.Shared/Fms.Shared.csproj" />

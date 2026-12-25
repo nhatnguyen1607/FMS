@@ -25,9 +25,11 @@ internal static class SchoolDataReceiver
             }
             await SaveAsync(services, data, ct);
             logger.LogInformation("Đã nhận dữ liệu của các phòng: {Faculties} Khoa, {Departments} Bộ môn, {Semesters} học kỳ, " +
-                "{Courses} học phần, {Lecturers} giảng viên, {Students} sinh viên, {Sections} lớp học phần, {Quotas} định mức.", data.Faculties.Count, data.Departments.Count,
+                "{Courses} học phần, {Lecturers} giảng viên, {Students} sinh viên, {Sections} lớp học phần, {Quotas} định mức, " +
+                "{Majors} ngành, {Programs} chương trình đào tạo, {Outcomes} PLO.", data.Faculties.Count, data.Departments.Count,
                 data.Semesters.Count, data.Courses.Count, data.Lecturers.Count, data.Students.Count,
-                data.Sections.Count, data.Quotas.Count);
+                data.Sections.Count, data.Quotas.Count,
+                data.Majors.Count, data.Programs.Count, data.ProgramOutcomes.Count);
         }
         catch (SchoolDataException ex)
         {

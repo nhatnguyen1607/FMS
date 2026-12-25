@@ -17,13 +17,15 @@ Update this file in the same commit as the work it describes.
 - Graduation theses: registration, four milestones with common dates, PDF drafts, the 20% limit, reviewers, councils approved by the Dean, scores with history, a fail with a reason and a retake in a later semester. Students are received from `students.csv`.
 - Research declarations: one output per work and year with PDF evidence, co-authors who join it, the check of the Secretary, the approval of the Dean or the Vice Dean for research, and hours shared by approved numbers.
 - Quotas and yearly hours: quotas from `quotas.csv`, numbers entered by the Secretary and approved by the Dean, the yearly hours of each lecturer, and a year that the Dean closes for good. Approved weights and a pass mark now give theses a final score and a result, and the approved limit applies to supervisors.
+- Curriculum: majors, programmes, their courses and outcomes (PLO) are received from four files and only shown.
+- Course syllabuses: versions with a PDF, course outcomes (CLO) and the CLO-PLO matrix, approved by the department head, the vice dean for training and the Dean. An approved version never changes.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. One design for curriculum and student research, before any code. Both need new tables.
+1. Student research and conferences wait until the school describes them. They have no tables and no code.
 2. The dashboard, then connections to outside systems.
 
 ## Decisions
@@ -40,6 +42,8 @@ Stop after each step so the result can be reviewed.
 - A changed number has to be approved again. Until then the hours that need it show `Chưa cấu hình`. A thesis that has a result keeps it.
 - A closed year refuses changes to its numbers, plans, theses, outputs and quotas, and cannot be opened again.
 - New data of the offices never drops a lecturer from a class and never changes a submitted or approved plan.
+- An outcome of a programme that changed is kept beside the new one, so an approved matrix keeps its meaning and shows a notice.
+- A syllabus without a vice dean for training goes from the department head to the Dean. A department head who wrote a syllabus still submits and approves it as separate steps.
 - A lecturer outside the major of a course is a warning. A plan with a class without a lecturer cannot be submitted.
 
 ## Known gaps
@@ -51,7 +55,7 @@ Stop after each step so the result can be reviewed.
 - Research hours show `Chưa cấu hình` until the hours of each category and the share of the lead author are approved. There is no list of journals to check a category against.
 - Uploaded files are not scanned for viruses, and replaced files stay in the folder.
 - Notifications are stored but there is no screen to read them.
-- The offices have not confirmed the file format. The files have no majors, so the expertise check shows that it is missing.
+- The offices have not confirmed the file format. Majors are received, but no file says which major a course belongs to or which majors a lecturer may teach, so the expertise check shows that it is missing.
 - New files are only read when the backend starts.
 - There is no Excel export and no transfer to the SIS yet.
 - Leaving a profile while a form is open drops the text without a warning.

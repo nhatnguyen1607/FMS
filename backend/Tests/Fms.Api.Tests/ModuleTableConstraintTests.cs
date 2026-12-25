@@ -27,6 +27,12 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
         INSERT INTO research_outputs (id,declared_by,academic_year,category,title,doi_or_code,total_authors,evidence_file_id)
             VALUES (@output,@lecturer,2026,'SCOPUS','A paper','10.1/abc',2,@file);
         INSERT INTO research_authors (output_id,lecturer_id,author_role) VALUES (@output,@lecturer,'FIRST_CORR');
+        INSERT INTO programs (id,major_id,code,name,first_cohort) VALUES (@program,@major,'KTPM-2098','Programme',2098);
+        INSERT INTO program_courses (program_id,course_id,knowledge_block) VALUES (@program,@course,'Core');
+        INSERT INTO program_outcomes (id,program_id,code,content) VALUES (@plo,@program,'PLO1','First text');
+        INSERT INTO syllabuses (id,course_id,version_no,file_id,written_by) VALUES (@syllabus,@course,1,@file,@lecturer);
+        INSERT INTO course_outcomes (id,syllabus_id,position,code,content) VALUES (@clo,@syllabus,1,'CLO1','Text');
+        INSERT INTO outcome_links (course_outcome_id,program_outcome_id) VALUES (@clo,@plo);
         """;
 
     private const string NewAttempt = """
@@ -38,6 +44,9 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     private const string PassThesis = "UPDATE theses SET status='PASSED',final_score=8 WHERE id=@thesis;";
     private const string ApprovePlan =
         "UPDATE teaching_plans SET status='DEAN_APPROVED',reviewed_by=@other,reviewed_at=now() WHERE id=@plan;";
+
+    private const string ApproveSyllabus =
+        "UPDATE syllabuses SET status='APPROVED',approved_by=@other,approved_at=now() WHERE id=@syllabus;";
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -138,6 +147,25 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     public Task Invalid_research_rows_are_refused(string constraint, string sql) => AssertRefusedAsync(constraint, sql);
 
     [Theory]
+    [InlineData("programs_code_key", "INSERT INTO programs (major_id,code,name,first_cohort) VALUES (@major,'KTPM-2098','Copy',2099)")]
+    [InlineData("programs_cohort", """
+        INSERT INTO programs (major_id,code,name,first_cohort) VALUES (@major,'KTPM-B','Copy',2098); SET CONSTRAINTS ALL IMMEDIATE
+        """)]
+    [InlineData("programs_first_cohort_check", "UPDATE programs SET first_cohort=24 WHERE id=@program")]
+    [InlineData("program_courses_pkey", "INSERT INTO program_courses (program_id,course_id,knowledge_block) VALUES (@program,@course,'Other')")]
+    [InlineData("program_outcomes_code", "INSERT INTO program_outcomes (program_id,code,content) VALUES (@program,'PLO1','Second text')")]
+    [InlineData("outcome_links_program_outcome_id_fkey", "DELETE FROM program_outcomes WHERE id=@plo")]
+    [InlineData("syllabuses_version", "INSERT INTO syllabuses (course_id,version_no,file_id,written_by) VALUES (@course,1,@file,@lecturer)")]
+    [InlineData("syllabuses_open", "INSERT INTO syllabuses (course_id,version_no,file_id,change_note,written_by) VALUES (@course,2,@file,'x',@lecturer)")]
+    [InlineData("syllabuses_change", ApproveSyllabus + "INSERT INTO syllabuses (course_id,version_no,file_id,written_by) VALUES (@course,2,@file,@lecturer)")]
+    [InlineData("syllabuses_approved", "UPDATE syllabuses SET status='APPROVED' WHERE id=@syllabus")]
+    [InlineData("syllabuses_returned", "UPDATE syllabuses SET status='RETURNED' WHERE id=@syllabus")]
+    [InlineData("syllabuses_status_check", "UPDATE syllabuses SET status='OTHER' WHERE id=@syllabus")]
+    [InlineData("course_outcomes_code", "INSERT INTO course_outcomes (syllabus_id,position,code,content) VALUES (@syllabus,2,'clo1','Copy')")]
+    [InlineData("outcome_links_pkey", "INSERT INTO outcome_links (course_outcome_id,program_outcome_id) VALUES (@clo,@plo)")]
+    public Task Invalid_curriculum_and_syllabus_rows_are_refused(string constraint, string sql) => AssertRefusedAsync(constraint, sql);
+
+    [Theory]
     [InlineData("theses_one_not_failed", NewAttempt)]
     [InlineData("theses_one_not_failed", PassThesis + NewAttempt)]
     [InlineData("theses_once_per_semester", FailThesis + """
@@ -166,6 +194,8 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     [InlineData(ApprovePlan + "UPDATE teaching_plans SET status='DRAFT',review_note='A lecturer is on leave' WHERE id=@plan")]
     [InlineData("UPDATE teaching_plans SET status='REJECTED',reviewed_by=@other,reviewed_at=now(),review_note='Too many hours' WHERE id=@plan")]
     [InlineData("INSERT INTO teaching_assignments (section_id,lecturer_id,teaching_role) VALUES (@section,@other,'ASSIST')")]
+    [InlineData(ApproveSyllabus + "INSERT INTO syllabuses (course_id,version_no,file_id,change_note,written_by) VALUES (@course,2,@file,'x',@lecturer)")]
+    [InlineData("UPDATE program_outcomes SET retired_at=now(); INSERT INTO program_outcomes (program_id,code,content) VALUES (@program,'PLO1','Second text')")]
     [InlineData("""
         UPDATE lecturer_workloads SET teaching_quota=1,research_quota=1,reduction_hours=0,teaching_hours=1,thesis_hours=1,
             research_hours=1,overtime_hours=0,approved_by=@other,approved_at=now(),faculty_id=@faculty WHERE user_id=@lecturer
@@ -203,7 +233,7 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     private Dictionary<string, Guid> CreateIds()
     {
         string[] created = ["semester", "next_semester", "major", "course", "student", "file", "plan", "section", "council",
-            "thesis", "output", "missing"];
+            "thesis", "output", "program", "plo", "syllabus", "clo", "missing"];
         var ids = created.ToDictionary(name => name, _ => Guid.NewGuid());
         ids.Add("faculty", database.OwnFaculty);
         ids.Add("department", database.OwnDepartment);

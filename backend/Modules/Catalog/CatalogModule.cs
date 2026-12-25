@@ -12,7 +12,9 @@ public static class CatalogModule
     {
         services.AddSingleton<SemesterStore>();
         services.AddSingleton<CourseStore>();
+        services.AddSingleton<ProgramStore>();
         services.AddSingleton<CatalogReceiver>();
+        services.AddSingleton<CurriculumReceiver>();
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>
@@ -22,5 +24,6 @@ public static class CatalogModule
     {
         routes.MapSemesters();
         routes.MapCourses();
+        routes.MapPrograms();
     }
 }

@@ -26,6 +26,9 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Assert.Equal(new DateOnly(2030, 8, 19), data.Semesters[0].StartsOn);
         Assert.Equal((null, "TS"), (data.Lecturers[0].AcademicRank, data.Lecturers[0].Degree));
         Assert.Equal([new SchoolSession(1, 1, 3, "A101"), new SchoolSession(7, 4, 5, "A102")], data.Sections[0].Sessions);
+        Assert.Equal(new SchoolProgram("programs.csv dòng 2", "P1", "N1", "Chương trình Một", 2029), Assert.Single(data.Programs));
+        Assert.Equal([(short?)1, null], data.ProgramCourses.Select(course => course.PlannedSemester));
+        Assert.Equal(["PLO1", "PLO2"], data.ProgramOutcomes.Select(outcome => outcome.Code));
         Assert.Equal(new SchoolQuota("quotas.csv dòng 2", "G1", 2030, 270, 590, 40.5m), Assert.Single(data.Quotas));
     }
 
@@ -54,6 +57,12 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
     [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,270,,0", "research_quota phải là số giờ")]
     [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,270,590,271", "không được lớn hơn teaching_quota")]
     [InlineData("quotas.csv", "staff_code,academic_year,teaching_quota,research_quota,reduction_hours\nG1,2030,1,1,1\nG1,2030,1,1,1", "staff_code đã có")]
+    [InlineData("majors.csv", "code,faculty_code,name\nN1,K1,", "name cần từ 2 đến 150 ký tự")]
+    [InlineData("programs.csv", "code,major_code,name,first_cohort\nP1,N1,Tên,K24", "first_cohort phải là số từ 2000 đến 2100")]
+    [InlineData("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP1,C1,Khối,0", "planned_semester phải là số")]
+    [InlineData("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP1,C1,Khối,\nP1,C1,Khối,", "course_code đã có")]
+    [InlineData("program_outcomes.csv", "program_code,code,content\nP1,PLO1,Một\nP1,PLO1,Hai", "dòng 3: code đã có")]
+    [InlineData("program_outcomes.csv", "program_code,code,content\nP1,PLO1,", "content cần từ 1 đến 1000 ký tự")]
     public async Task A_wrong_file_is_refused_with_its_place(string file, string content, string expected)
     {
         Write(file, content);
@@ -94,11 +103,11 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
                 (SELECT string_agg(degree,',') FROM lecturer_profiles),(SELECT string_agg(coalesce(email,student_code),',' ORDER BY student_code) FROM students),(SELECT count(*) FROM received_sections),
                 (SELECT count(*) FROM assignments))
             """;
-        Assert.Equal("1 B1 C1 G1 TS s1@example.com,S2 1 0", await ReadAsync<string>(temporary, state));
+        Assert.Equal("1 B1 C1,C2 G1 TS s1@example.com,S2 1 0", await ReadAsync<string>(temporary, state));
 
         const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL";
         var recorded = await ReadAsync<string>(temporary, history);
-        Assert.Equal("course.received,department.received,faculty.received,lecturer.titles_received,semester.received,student.received,student.received,user.received,workload.quota_received", recorded);
+        Assert.Equal("course.received,course.received,department.received,faculty.received,lecturer.titles_received,major.received,program.courses_received,program.outcomes_received,program.received,semester.received,student.received,student.received,user.received,workload.quota_received", recorded);
         await StartAsync(temporary);
         Assert.Equal(recorded, await ReadAsync<string>(temporary, history));
     }
@@ -131,6 +140,12 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
     [InlineData("departments.csv", "code,faculty_code,name\nB1,K9,Bộ môn Một")]
     [InlineData("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,a@example.com,Tên Người,B9,,")]
     [InlineData("students.csv", "code,faculty_code,full_name,email\nS1,K9,Sinh Viên,")]
+    [InlineData("majors.csv", "code,faculty_code,name\nN1,K9,Ngành Một")]
+    [InlineData("programs.csv", "code,major_code,name,first_cohort\nP1,N9,Chương trình,2029")]
+    [InlineData("programs.csv", "code,major_code,name,first_cohort\nP1,N1,Chương trình,2029\nP2,N1,Chương trình,2029")]
+    [InlineData("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP1,C9,Khối,")]
+    [InlineData("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP9,C1,Khối,")]
+    [InlineData("program_outcomes.csv", "program_code,code,content\nP9,PLO1,Một")]
     [InlineData("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C9,40,VI,CLC")]
     public async Task One_unknown_code_saves_nothing_and_FMS_still_starts(string file, string content)
     {
@@ -229,6 +244,67 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Assert.Equal("280.00 590.00 0.00", await ReadAsync<string>(temporary, state));
     }
 
+    [Fact]
+    public async Task Changed_and_missing_outcomes_are_retired_and_an_approved_matrix_keeps_them()
+    {
+        const string columns = "program_code,code,content\n";
+        const string outcomes = "SELECT string_agg(concat_ws(' ',code,content,CASE WHEN retired_at IS NOT NULL THEN 'cũ' END),', ' ORDER BY code,created_at,content) FROM program_outcomes";
+        const string matrix = "SELECT string_agg(o.code||' '||o.content,', ' ORDER BY o.code) FROM outcome_links l JOIN program_outcomes o ON o.id=l.program_outcome_id";
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        await RunAsync(temporary, """
+            INSERT INTO files (file_name,content_type,size_bytes,storage_key,uploaded_by) SELECT 'a.pdf','application/pdf',1,'k',id FROM users;
+            INSERT INTO syllabuses (course_id,version_no,file_id,status,written_by,approved_by,approved_at)
+                SELECT c.id,1,f.id,'APPROVED',u.id,u.id,now() FROM courses c,files f,users u WHERE c.code='C1';
+            INSERT INTO course_outcomes (syllabus_id,position,code,content) SELECT id,1,'CLO1','x' FROM syllabuses;
+            INSERT INTO outcome_links SELECT c.id,o.id FROM course_outcomes c,program_outcomes o;
+            """);
+
+        Write("program_outcomes.csv", columns + "P1,PLO1,Một đã sửa\nP1,PLO3,Ba");
+        await StartAsync(temporary);
+        Assert.Equal("PLO1 Một cũ, PLO1 Một đã sửa, PLO2 Hai cũ, PLO3 Ba", await ReadAsync<string>(temporary, outcomes));
+        Assert.Equal("PLO1 Một, PLO2 Hai", await ReadAsync<string>(temporary, matrix));
+
+        Write("program_outcomes.csv", columns + "P1,PLO1,Một\nP1,PLO2,Hai");
+        await StartAsync(temporary);
+        Assert.Equal("PLO1 Một, PLO1 Một đã sửa cũ, PLO2 Hai, PLO3 Ba cũ", await ReadAsync<string>(temporary, outcomes));
+        Assert.Equal("PLO1 Một, PLO2 Hai", await ReadAsync<string>(temporary, matrix));
+    }
+
+    [Fact]
+    public async Task The_courses_of_a_programme_are_replaced_and_a_programme_that_was_not_sent_stays()
+    {
+        const string state = "SELECT string_agg(concat_ws(' ',p.code,c.code,pc.knowledge_block,pc.planned_semester),', ' ORDER BY p.code,c.code) FROM program_courses pc JOIN programs p ON p.id=pc.program_id JOIN courses c ON c.id=pc.course_id";
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        Write("programs.csv", "code,major_code,name,first_cohort\nP2,N1,Chương trình Hai,2030");
+        Write("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP2,C1,Khối mới,2");
+        await StartAsync(temporary);
+        Assert.Equal("P1 C1 Cơ sở ngành 1, P1 C2 Chuyên ngành, P2 C1 Khối mới 2", await ReadAsync<string>(temporary, state));
+        Write("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP1,C2,Tự chọn,5");
+        await StartAsync(temporary);
+        Assert.Equal("P1 C2 Tự chọn 5, P2 C1 Khối mới 2", await ReadAsync<string>(temporary, state));
+    }
+
+    [Fact]
+    public async Task Majors_and_programmes_do_not_move_and_a_mistake_changes_nothing()
+    {
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        await StartAsync(temporary);
+        Write("faculties.csv", "code,name\nK1,Khoa Một\nK2,Khoa Hai");
+        Write("majors.csv", "code,faculty_code,name\nN1,K2,Ngành Một");
+        await StartAsync(temporary);
+        Assert.Equal(0L, await ReadAsync<long>(temporary, "SELECT count(*) FROM faculties WHERE code='K2'"));
+
+        Write("majors.csv", "code,faculty_code,name\nN1,K1,Ngành Một\nN2,K1,Ngành Hai");
+        Write("programs.csv", "code,major_code,name,first_cohort\nP1,N2,Chương trình Một,2029");
+        await StartAsync(temporary);
+        Assert.Equal("N1", await ReadAsync<string>(temporary, "SELECT string_agg(code,',') FROM majors"));
+    }
+
     private static string FindBackend()
     {
         var place = new DirectoryInfo(AppContext.BaseDirectory);
@@ -241,12 +317,16 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         Write("faculties.csv", "code,name\nK1,Khoa Một");
         Write("departments.csv", "code,faculty_code,name\nB1,K1,Bộ môn Một");
         Write("semesters.csv", "code,starts_on,ends_on\n20301,2030-08-19,2031-01-19");
-        Write("courses.csv", "code,department_code,name,credits\nC1,B1,Môn học,3");
+        Write("courses.csv", "code,department_code,name,credits\nC1,B1,Môn học,3\nC2,B1,Môn hai,2");
         Write("lecturers.csv", "staff_code,email,full_name,department_code,academic_rank,degree\nG1,A@example.com,Tên Người,B1,,TS");
         Write("students.csv", "code,faculty_code,full_name,email\nS1,K1,Sinh Viên,S1@example.com\nS2,K1,Không Email,");
         Write("sections.csv", "semester_code,class_code,course_code,student_count,language,class_type\n20301,L1,C1,40,VI,STANDARD");
         Write("sessions.csv", "semester_code,class_code,weekday,first_period,last_period,room\n20301,L1,CN,4,5,A102\n20301,L1,T2,1,3,A101");
         Write("quotas.csv", "staff_code;academic_year;teaching_quota;research_quota;reduction_hours\nG1;2030;270;590;40,5");
+        Write("majors.csv", "code,faculty_code,name\nN1,K1,Ngành Một");
+        Write("programs.csv", "code,major_code,name,first_cohort\nP1,N1,Chương trình Một,2029");
+        Write("program_courses.csv", "program_code,course_code,knowledge_block,planned_semester\nP1,C1,Cơ sở ngành,1\nP1,C2,Chuyên ngành,");
+        Write("program_outcomes.csv", "program_code,code,content\nP1,PLO1,Một\nP1,PLO2,Hai");
     }
 
     private void Write(string file, string content) => File.WriteAllText(Path.Combine(folder.FullName, file), content);
