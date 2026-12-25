@@ -106,7 +106,7 @@ function Warnings({ section, removed, missingReason, busy, onExplain }: {
 }) {
   if (!removed && !hasWarning(section)) return <span className="workspace-muted">—</span>;
   const { lecturer } = section;
-  return <div className="section-warnings">
+  return <div className="badge-list">
     {removed && <StatusBadge tone="danger">Phòng Đào tạo đã bỏ lớp</StatusBadge>}
     {lecturer?.clash && <>
       <StatusBadge tone="danger">Trùng lịch</StatusBadge>

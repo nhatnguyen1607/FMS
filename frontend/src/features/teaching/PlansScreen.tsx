@@ -8,6 +8,9 @@ import { DepartmentFilter, FacultyFilter, FilterBar } from '../../shared/ListFil
 import { Pager } from '../../shared/Pager';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
+import { SemesterFilter } from '../../shared/SemesterFilter';
+import { currentSemester, formatDay, semesterName, todayText } from '../../shared/semesters';
+import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
@@ -17,9 +20,8 @@ import { emptyPlansQuery, plansPath } from './plans-query';
 import type { PlansQuery } from './plans-query';
 import { teachingAddress } from './teaching-address';
 import { planStatuses } from './teaching-api';
-import type { CourseOptions, PlanPage, PlanStatus, PlanSummary, PlanTotals, Semester } from './teaching-api';
-import { PlanHours, PlanStatusBadge, SemesterFilter } from './TeachingParts';
-import { currentSemester, formatDay, semesterName, todayText } from './timetable';
+import type { CourseOptions, PlanPage, PlanStatus, PlanSummary, PlanTotals } from './teaching-api';
+import { PlanHours, PlanStatusBadge } from './TeachingParts';
 
 const plansNoun = 'bản phân công';
 
@@ -68,7 +70,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
       </FilterBar>
       {active.role === 'Secretary' && semesters.data.length > 0 && (opening
         ? <OpenTermForm semesters={semesters.data} initialId={query.semesterId || current?.id || ''} busy={action.busy} onSubmit={openTerm} onCancel={() => setOpening(false)} />
-        : <div className="teaching-actions">
+        : <div className="workspace-actions">
           <button className="workspace-button workspace-primary" type="button" onClick={() => setOpening(true)}><Icon name="calendar" size={18} />Mở kỳ phân công</button>
         </div>)}
     </>}
@@ -127,7 +129,7 @@ function PlansTable({ plans, showFaculty, onOpen }: { plans: PlanSummary[]; show
       </tr></thead>
       <tbody>{plans.map(({ plan, totals }) => <tr key={plan.id}>
         <th scope="row">
-          <span className="plan-name"><span className="entity-icon"><Icon name="branches" size={19} /></span>
+          <span className="record-name"><span className="entity-icon"><Icon name="branches" size={19} /></span>
             <AppLink href={teachingAddress({ area: 'plans', planId: plan.id })} onFollow={() => onOpen(plan.id)}>{plan.departmentName}</AppLink></span>
         </th>
         {showFaculty && <td data-label="Khoa">{plan.facultyName}</td>}
@@ -144,7 +146,7 @@ function PlansTable({ plans, showFaculty, onOpen }: { plans: PlanSummary[]; show
 
 function PlanWarnings({ totals: { warnings, schoolChanges } }: { totals: PlanTotals }) {
   if (warnings === 0 && schoolChanges === 0) return <span className="workspace-muted">Không có</span>;
-  return <div className="section-warnings">
+  return <div className="badge-list">
     {warnings > 0 && <StatusBadge tone="warning">{formatNumber(warnings)} cảnh báo</StatusBadge>}
     {schoolChanges > 0 && <StatusBadge tone="warning">{formatNumber(schoolChanges)} lớp đổi dữ liệu</StatusBadge>}
   </div>;

@@ -1,0 +1,25 @@
+export type Semester = { id: string; code: string; academicYear: number; startsOn: string; endsOn: string };
+
+/** For example `20261` becomes "Học kỳ 1, 2026–2027". */
+export function semesterName(code: string): string {
+  const year = Number(code.slice(0, 4));
+  return `Học kỳ ${code.slice(4)}, ${year}–${year + 1}`;
+}
+
+export function formatDay(day: string): string {
+  return day.split('-').reverse().join('/');
+}
+
+/** The latest semester that has started, or the first one when none has. */
+export function currentSemester(semesters: readonly Semester[], today: string): Semester | undefined {
+  const byStart = [...semesters].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  return byStart.filter(semester => semester.startsOn <= today).at(-1) ?? byStart[0];
+}
+
+export function todayText(): string {
+  return new Date().toLocaleDateString('sv-SE');
+}
+
+export function formatTime(time: string): string {
+  return new Date(time).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}

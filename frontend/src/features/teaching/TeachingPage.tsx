@@ -55,7 +55,7 @@ export function TeachingPage({ session, view, navigation, navigationLabel, onExi
           <p>{subtitle}</p>
         </div>
         {view.area === 'plans' && view.planId !== null
-          && <AppLink className="workspace-button teaching-back" href={plansAddress} onFollow={() => onOpen({ area: 'plans', planId: null })}>Về danh sách</AppLink>}
+          && <AppLink className="workspace-button workspace-back" href={plansAddress} onFollow={() => onOpen({ area: 'plans', planId: null })}>Về danh sách</AppLink>}
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'courses' && <CoursesScreen active={active} />}

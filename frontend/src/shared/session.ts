@@ -17,6 +17,8 @@ export type Assignment = {
   portfolio: Portfolio | null;
 };
 
+export type ActiveRole = Pick<Assignment, 'role' | 'portfolio'>;
+
 export type Session = {
   id: string;
   name: string;
@@ -24,6 +26,11 @@ export type Session = {
   assignments: Assignment[];
   activeAssignment: Assignment;
 };
+
+/** Teaching and theses belong to the training portfolio, so the Vice Dean for research has none of these screens. */
+export function isResearchViceDean({ role, portfolio }: ActiveRole): boolean {
+  return role === 'ViceDean' && portfolio !== 'training';
+}
 
 export function formatAssignmentScope(assignment: Assignment): string {
   const baseScope = assignment.facultyName ?? 'Toàn trường';

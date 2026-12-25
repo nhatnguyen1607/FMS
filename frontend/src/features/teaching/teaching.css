@@ -1,22 +1,12 @@
-.teaching-back { white-space: nowrap; }
-.teaching-actions { display: flex; justify-content: flex-end; margin-bottom: var(--space-base); }
-.teaching-open-term, .plan-head, .plan-school-changes, .load-comparison, .teaching .stat-cards { margin-bottom: var(--workspace-gap); }
+.teaching-open-term, .plan-school-changes, .load-comparison, .teaching .stat-cards { margin-bottom: var(--workspace-gap); }
 .teaching-open-term .workspace-hint { align-self: center; }
 .teaching .workspace-table .workspace-button { min-height: 36px; padding: 6px 12px; white-space: nowrap; }
 .lecturer-picker .workspace-messages:empty { display: none; }
 .teaching .workspace-table td { overflow-wrap: anywhere; }
 .teaching .workspace-table .workspace-num { overflow-wrap: normal; }
 
-.teaching-notice { padding: 10px 12px; border: 1px solid; border-radius: 6px; line-height: 1.5; overflow-wrap: anywhere; }
-.teaching-notice.tone-warning { color: var(--color-warning-text); background: var(--color-warning-surface); border-color: var(--color-warning-border); }
-.teaching-notice.tone-danger { color: var(--color-danger); background: var(--color-danger-surface); border-color: var(--color-danger-border); }
-.teaching-notice.tone-success { color: var(--color-success-text); background: var(--color-success-surface); border-color: var(--color-success-border); }
-.teaching-notice .workspace-muted { color: inherit; }
 .plan-school-changes ul { margin: 6px 0 0; padding-left: 20px; }
 
-.plan-name { display: flex; align-items: center; gap: 10px; min-width: 200px; }
-.plan-name a { font-weight: 600; text-decoration: none; }
-.plan-name a:hover { text-decoration: underline; }
 .assigned-share { display: inline-flex; align-items: center; gap: 10px; }
 .assigned-share-text { min-width: 3.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .assigned-share progress { appearance: none; width: 96px; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--color-tint); accent-color: var(--color-primary); }
@@ -25,13 +15,6 @@
 .assigned-share progress::-moz-progress-bar { background: var(--color-primary); }
 .assigned-share.is-complete progress::-webkit-progress-value { background: var(--color-success); }
 .assigned-share.is-complete progress::-moz-progress-bar { background: var(--color-success); }
-
-.plan-head { display: grid; gap: var(--space-base); padding: 20px; border-left: 6px solid var(--color-primary-dark); }
-.plan-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-tight) 12px; }
-.plan-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-base); }
-.plan-facts dt { color: var(--color-text-muted); font-weight: 500; }
-.plan-facts dd { margin-top: 2px; font-weight: 600; overflow-wrap: anywhere; }
-.plan-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-tight) 12px; margin-bottom: var(--workspace-gap); }
 
 .load-comparison tr.is-current { background: var(--color-info-surface); }
 .load-bar { display: flex; align-items: center; gap: 12px; }
@@ -56,7 +39,6 @@
 .section-lecturer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .section-lecturer .workspace-button { flex: 0 0 auto; white-space: nowrap; }
 .section-unassigned { color: var(--color-warning-text); font-weight: 600; white-space: nowrap; }
-.section-warnings { display: grid; justify-items: start; gap: 6px; }
 .section-reason { color: var(--color-text-muted); }
 .workspace-table .section-open-row > td { padding: 0; border-top: 1px solid var(--color-line); background: var(--color-page); }
 .workspace-table .section-open-row:hover { background: transparent; }
@@ -69,12 +51,6 @@
 .candidate-name span { display: block; color: var(--color-text-muted); }
 .candidate-hours, .candidate-clash { grid-column: 1 / -1; }
 .candidate-clash { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-
-.teaching-dialog { width: min(520px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface); box-shadow: 0 18px 48px color-mix(in srgb, var(--color-primary-dark) 28%, transparent); }
-.teaching-dialog[open] { display: grid; gap: var(--space-base); }
-.teaching-dialog::backdrop { background: color-mix(in srgb, var(--color-primary-dark) 55%, transparent); }
-.teaching-dialog .workspace-form { padding: 0; }
-.teaching-dialog textarea { line-height: 1.6; resize: vertical; }
 
 .my-teaching { display: grid; gap: var(--workspace-gap); }
 .my-teaching .stat-cards { margin-bottom: 0; }
@@ -98,22 +74,12 @@
 }
 
 @media (max-width: 900px) {
-  .plan-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .plan-name { min-width: 0; }
   .sections-table tbody + tbody { border-top: 1px solid var(--color-line); }
-  .teaching td[data-label] > .status-badge { justify-self: start; }
-  .teaching .workspace-stack-table .workspace-num { text-align: left; }
   .sections-table tbody .section-open-row { display: block; padding: 0; }
   .section-lecturer { flex-wrap: wrap; justify-content: flex-start; }
 }
 
 @media (max-width: 640px) {
-  .teaching-actions .workspace-button { width: 100%; }
-  .plan-head { padding: var(--space-base); }
   .teaching .stat-cards-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .teaching .stat-card { padding: 12px 12px 12px 18px; }
-  /* The two decisions stay under the thumb while the Dean reads the plan. */
-  .plan-steps.is-review { position: fixed; inset: auto 0 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); background: var(--color-surface); }
-  .plan-steps.is-review .workspace-button { min-height: 48px; }
-  .teaching:has(.is-review) .workspace-main { padding-bottom: 104px; }
 }
