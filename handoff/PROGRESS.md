@@ -11,17 +11,19 @@ Update this file in the same commit as the work it describes.
 - Every change to faculties, departments, roles and people writes one row to `audit_logs` in the same transaction.
 - `Auth:FirstAdminEmail` gives a new database its first Admin IT.
 - Lecturers module: a list with filters by faculty, department, academic rank and degree, and a profile with research interests, education and certificates. Every change is recorded in the history.
-- Tables of the teaching, thesis, research and workload modules, with constraint tests. Theses, research and workloads have no API or screen yet.
+- Tables of the teaching, thesis, research and workload modules, with constraint tests. Research and workloads have no API or screen yet.
 - Teaching assignment: the Secretary opens a term with the classes of the training office; the department head assigns lecturers and submits; the Dean approves, rejects or reopens. Clashes are refused across departments, a load above 150% needs a reason. Lecturers see their own timetable.
 - Faculties, departments, semesters, courses, classes with timetables and lecturers with rank and degree are received at start from CSV files. The format and the reload rules are in `backend/README.md`.
+- Graduation theses: registration, four milestones with common dates, PDF drafts, the 20% limit, reviewers, councils approved by the Dean, scores with history, a fail with a reason and a retake in a later semester. Students are received from `students.csv`.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Theses, research, then quotas and yearly hours. Each starts with a short approved brief of its screens and permissions.
-2. The dashboard, then connections to outside systems.
+1. Research declarations, then quotas and yearly hours. Their brief is approved.
+2. One design for curriculum and student research, before any code. Both need new tables.
+3. The dashboard, then connections to outside systems.
 
 ## Decisions
 
@@ -32,12 +34,17 @@ Stop after each step so the result can be reviewed.
 - Database, backend and frontend start separately.
 - The offices of the school own faculties, departments, semesters, courses, classes, timetables, ranks and degrees. FMS only shows them; the faculty still assigns lecturers and approves. The files are replaced by the APIs of the school when those are available.
 - Only Admin IT grants and revokes roles.
+- Only the Dean approves thesis councils. The Secretary records a fail with a reason. The final score is never typed in; it stays empty until weights and a pass mark are approved.
+- Quotas come from a file of the personnel office. The Secretary enters coefficients and limits, the Dean approves them. Research hours never make up for missing teaching hours.
 - New data of the offices never drops a lecturer from a class and never changes a submitted or approved plan.
 - A lecturer outside the major of a course is a warning. A plan with a class without a lecturer cannot be submitted.
 
 ## Known gaps
 
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the school approves its coefficients and quotas. There is no screen to enter them. The formula for converted hours also needs to be confirmed.
+- A thesis cannot become `PASSED` yet and supervisors have no limit, because weights, the pass mark and the limit are not approved and there is no screen for them.
+- UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
+- Uploaded drafts are not scanned for viruses, and replaced drafts stay in the folder.
 - Notifications are stored but there is no screen to read them.
 - The offices have not confirmed the file format. The files have no majors, so the expertise check shows that it is missing.
 - New files are only read when the backend starts.

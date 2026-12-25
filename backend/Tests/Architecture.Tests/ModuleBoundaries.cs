@@ -59,10 +59,10 @@ public sealed class ModuleBoundaries
     [InlineData(Accounts, Shared, Faculties)]
     [InlineData(Lecturers, Shared)]
     [InlineData(Catalog, Shared)]
-    [InlineData(Files)]
+    [InlineData(Files, Shared)]
     [InlineData(Notifications, Shared)]
     [InlineData(Teaching, Shared, Lecturers)]
-    [InlineData(Theses)]
+    [InlineData(Theses, Shared, Files, Lecturers)]
     [InlineData(Research)]
     [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research)]
     [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers,

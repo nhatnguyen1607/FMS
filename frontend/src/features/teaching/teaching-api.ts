@@ -1,12 +1,10 @@
+import { reviewStatuses } from '../../shared/review-statuses';
 import { formatNumber } from '../../shared/format-number';
 import type { Page } from '../../shared/list-query';
 import type { BadgeTone } from '../../shared/StatusBadge';
 
 export const planStatuses = {
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
-  DEPT_PROPOSED: { label: 'Chờ duyệt', tone: 'info' },
-  DEAN_APPROVED: { label: 'Đã duyệt', tone: 'success' },
-  REJECTED: { label: 'Bị từ chối', tone: 'danger' },
+  ...reviewStatuses,
   SYNCED_SIS: { label: 'Đã chuyển SIS', tone: 'success' },
 } as const satisfies Record<string, { label: string; tone: BadgeTone }>;
 
@@ -23,8 +21,6 @@ export type PlanStatus = keyof typeof planStatuses;
 export type Language = keyof typeof languageLabels;
 export type ClassType = keyof typeof classTypeLabels;
 export type MajorFit = keyof typeof majorFits;
-
-export type Semester = { id: string; code: string; academicYear: number; startsOn: string; endsOn: string };
 
 export type Course = {
   id: string; code: string; name: string; credits: number;

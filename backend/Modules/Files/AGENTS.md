@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Records of uploaded files. The content itself is not in the database. Only the tables exist so far. There is no API or screen yet.
+Keeps uploaded files. The table holds the record, the folder in `Files:Folder` the content.
 
 ## Data
 
@@ -11,16 +11,20 @@ Records of uploaded files. The content itself is not in the database. Only the t
 
 ## Permissions
 
-Not defined yet. They come with the approved brief of the module.
+The module has no endpoints. The module that owns the record a file belongs to checks the permission before it saves or opens the file.
 
 ## Interfaces
 
-- Offers: none.
+- Offers: `IFileStore`, which saves a file inside the transaction of the caller and opens it again.
 - Uses: none.
 
 ## Business rules
 
+- Only PDF, at most 20 MB. The start and the end of the content are checked, not only the name.
+- The stored name is random. The name that the person sent is only shown, never used as a path.
+- The folder is outside the web root. Without a folder an upload is refused.
 - A file row never changes. A new upload is a new row.
+- `NewFile` deletes the content unless `Keep` is called after the commit.
 
 ## Checks
 

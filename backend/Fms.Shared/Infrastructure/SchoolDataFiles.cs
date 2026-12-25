@@ -27,6 +27,7 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         ["semesters.csv"] = ["code", "starts_on", "ends_on"],
         ["courses.csv"] = ["code", "department_code", "name", "credits"],
         ["lecturers.csv"] = ["staff_code", "email", "full_name", "department_code", "academic_rank", "degree"],
+        ["students.csv"] = ["code", "faculty_code", "full_name", "email"],
         ["sections.csv"] = ["semester_code", "class_code", "course_code", "student_count", "language", "class_type"],
         ["sessions.csv"] = ["semester_code", "class_code", "weekday", "first_period", "last_period", "room"],
     };
@@ -58,6 +59,7 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
             [.. tables["semesters.csv"].Select(row => ReadSemester(row, reader))],
             [.. tables["courses.csv"].Select(row => ReadCourse(row, reader))],
             [.. tables["lecturers.csv"].Select(row => ReadLecturer(row, reader))],
+            [.. tables["students.csv"].Select(row => ReadStudent(row, reader))],
             ReadSections(tables["sections.csv"], tables["sessions.csv"], reader));
         CheckRepeats(data, problems);
         SchoolDataException.ThrowIfAny(problems);
@@ -82,14 +84,14 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         new(row.Origin, read.Text(row, "code", 1, 20), read.Text(row, "department_code", 1, 20), read.Text(row, "name", 2, 200),
             read.Number(row, "credits", 1, LargestCredits));
 
-    private static SchoolLecturer ReadLecturer(CsvRow row, RowReader read)
-    {
-        var email = row["email"].ToLowerInvariant();
-        read.Require(MailAddress.TryCreate(email, out var address) && address.Address == email, row, "email không hợp lệ");
-        return new(row.Origin, read.Text(row, "staff_code", 1, 50), email, read.Text(row, "full_name", 2, 150),
+    private static SchoolLecturer ReadLecturer(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "staff_code", 1, 50), read.Email(row, "email"), read.Text(row, "full_name", 2, 150),
             read.Text(row, "department_code", 1, 20), read.OptionalChoice(row, "academic_rank", "GS", "PGS"),
             read.OptionalChoice(row, "degree", "TSKH", "TS", "THS", "CN"));
-    }
+
+    private static SchoolStudent ReadStudent(CsvRow row, RowReader read) =>
+        new(row.Origin, read.Text(row, "code", 1, 20), read.Text(row, "faculty_code", 1, 20), read.Text(row, "full_name", 2, 150),
+            row["email"].Length == 0 ? null : read.Email(row, "email"));
 
     private static List<SchoolSection> ReadSections(List<CsvRow> sections, List<CsvRow> sessions, RowReader read)
     {
@@ -132,6 +134,8 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         Check("code", data.Courses, row => row.Code, row => row.Origin);
         Check("staff_code", data.Lecturers, row => row.StaffCode, row => row.Origin);
         Check("email", data.Lecturers, row => row.Email, row => row.Origin);
+        Check("code", data.Students, row => row.Code, row => row.Origin);
+        Check("email", data.Students, row => row.Email ?? "", row => row.Origin);
         Check("class_code", data.Sections, row => $"{row.SemesterCode}/{row.ClassCode}", row => row.Origin);
 
         void Check<T>(string column, IEnumerable<T> rows, Func<T, string> key, Func<T, string> origin) =>
@@ -154,6 +158,13 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         {
             Require(InputText.HasLength(row[column], shortest, longest), row, $"{column} cần từ {shortest} đến {longest} ký tự");
             return row[column];
+        }
+
+        internal string Email(CsvRow row, string column)
+        {
+            var email = row[column].ToLowerInvariant();
+            Require(MailAddress.TryCreate(email, out var address) && address.Address == email, row, $"{column} không hợp lệ");
+            return email;
         }
 
         internal short Number(CsvRow row, string column, short smallest, int largest)

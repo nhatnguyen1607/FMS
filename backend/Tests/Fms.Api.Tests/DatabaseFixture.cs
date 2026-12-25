@@ -19,6 +19,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private TemporaryDatabase? database;
     private ApiFactory? api;
 
+    internal DirectoryInfo FilesFolder { get; } = Directory.CreateTempSubdirectory("fms-files-");
     internal bool IsAvailable => !string.IsNullOrWhiteSpace(server);
     internal Guid OwnFaculty { get; private set; }
     internal Guid OtherFaculty { get; private set; }
@@ -38,7 +39,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             return;
         }
         database = await CreateDatabaseAsync();
-        api = new ApiFactory(database.ConnectionString);
+        api = new ApiFactory(database.ConnectionString, filesFolder: FilesFolder.FullName);
 
         await using var command = Source.CreateCommand("SELECT id FROM faculties ORDER BY name LIMIT 2");
         await using (var reader = await command.ExecuteReaderAsync())
@@ -69,6 +70,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         foreach (var user in users.Values) user.Browser.Dispose();
         if (api is not null) await api.DisposeAsync();
         if (database is not null) await database.DisposeAsync();
+        FilesFolder.Delete(recursive: true);
     }
 
     internal HttpClient CreateBrowser() => api!.CreateBrowser();

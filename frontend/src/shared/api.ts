@@ -7,11 +7,18 @@ const errorMessages: Record<number, string> = {
   429: 'Có quá nhiều lần thử. Hãy đợi một phút rồi thử lại.',
 };
 
+/** The browser adds the content type of a form itself, because it holds the boundary between the parts. */
+function readContent(body: unknown): { headers: Record<string, string>; body?: BodyInit } {
+  if (body === undefined) return { headers: {} };
+  return body instanceof FormData ? { headers: {}, body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
 export async function appRequest<T>(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const content = readContent(body);
   const response = await fetch(path, {
     method, signal, cache: 'no-store',
-    headers: { 'X-FMS-Request': '1', ...(body !== undefined && { 'Content-Type': 'application/json' }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { 'X-FMS-Request': '1', ...content.headers },
+    body: content.body,
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { detail?: string } | null;

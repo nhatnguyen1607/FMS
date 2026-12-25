@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { formatNumber } from '../../shared/format-number';
+import { ConfirmDialog, ReasonDialog } from '../../shared/Dialogs';
+import { formatNumber, notConfigured } from '../../shared/format-number';
 import type { Role } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
+import { formatTime, semesterName } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
 import { useAction } from '../../shared/use-action';
@@ -9,8 +11,8 @@ import { LoadComparison } from './LoadComparison';
 import { SectionsPanel } from './SectionsPanel';
 import { describeSubmitObstacle, needsReason } from './teaching-api';
 import type { Plan, PlanDetail, PlanTotals, SchoolChange, Section } from './teaching-api';
-import { ConfirmDialog, PlanStatusBadge, ReasonDialog } from './TeachingParts';
-import { describeSchoolChange, notConfigured, semesterName } from './timetable';
+import { PlanStatusBadge } from './TeachingParts';
+import { describeSchoolChange } from './timetable';
 
 type Step = 'submit' | 'approve' | 'reject' | 'reopen';
 
@@ -68,7 +70,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
     <PlanHead plan={plan} />
     {schoolChanges.length > 0 && <SchoolChangeNotice plan={plan} changes={schoolChanges} />}
     <PlanNumbers totals={totals} />
-    {(can.submit || can.review || can.reopen) && <div className={`plan-steps${can.review ? ' is-review' : ''}`} role="group" aria-label="Xử lý bản phân công">
+    {(can.submit || can.review || can.reopen) && <div className={`record-steps${can.review ? ' is-review' : ''}`} role="group" aria-label="Xử lý bản phân công">
       {can.submit && <>
         <button className="workspace-button workspace-primary" type="button" disabled={busy || submitObstacle !== null}
           onClick={() => setStep('submit')}>Gửi Trưởng khoa</button>
@@ -85,7 +87,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
 
     {toExplain && <ReasonDialog key={toExplain.id} heading="Giải trình vượt 150% định mức" label="Lý do" confirmLabel="Lưu giải trình" busy={busy}
       initialReason={toExplain.lecturer?.overloadReason ?? ''} onConfirm={reason => explain(toExplain, reason)} onClose={closeReason}>
-      <p className="teaching-notice tone-warning"><strong>{toExplain.lecturer?.name}</strong> vượt 150% định mức giờ giảng của năm học. Cần nhập lý do trước khi gửi Trưởng khoa.</p>
+      <p className="workspace-notice tone-warning"><strong>{toExplain.lecturer?.name}</strong> vượt 150% định mức giờ giảng của năm học. Cần nhập lý do trước khi gửi Trưởng khoa.</p>
     </ReasonDialog>}
     {step === 'submit' && <ConfirmDialog heading="Gửi Trưởng khoa duyệt" confirmLabel="Gửi" busy={busy} onClose={() => setStep(null)}
       onConfirm={() => move('submit', 'Đã gửi bản phân công cho Trưởng khoa.')}>
@@ -106,26 +108,23 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   </>;
 }
 
-const formatTime = (time: string) =>
-  new Date(time).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
 function PlanHead({ plan }: { plan: Plan }) {
   const reviewed = plan.reviewedAt && { by: plan.reviewerName, at: formatTime(plan.reviewedAt) };
-  return <section className="workspace-panel plan-head" aria-label="Thông tin bản phân công">
-    <div className="plan-head-title">
+  return <section className="workspace-panel record-head" aria-label="Thông tin bản phân công">
+    <div className="record-head-title">
       <h2>{plan.departmentName}</h2>
       <PlanStatusBadge status={plan.status} />
     </div>
-    <dl className="plan-facts">
+    <dl className="record-facts">
       <div><dt>Khoa</dt><dd>{plan.facultyName}</dd></div>
       <div><dt>Học kỳ</dt><dd>{semesterName(plan.semesterCode)}</dd></div>
       <div><dt>Người trình</dt><dd>{plan.submitterName ?? <span className="workspace-muted">Chưa gửi</span>}</dd></div>
       <div><dt>Ngày gửi</dt><dd>{plan.submittedAt ? formatTime(plan.submittedAt) : <span className="workspace-muted">Chưa gửi</span>}</dd></div>
     </dl>
-    {plan.reviewNote && reviewed && <p className={`teaching-notice tone-${plan.status === 'REJECTED' ? 'danger' : 'warning'}`}>
+    {plan.reviewNote && reviewed && <p className={`workspace-notice tone-${plan.status === 'REJECTED' ? 'danger' : 'warning'}`}>
       <strong>{plan.status === 'REJECTED' ? 'Lý do từ chối' : 'Lý do mở lại'}:</strong> {plan.reviewNote} <span className="workspace-muted">({reviewed.by}, {reviewed.at})</span>
     </p>}
-    {plan.status === 'DEAN_APPROVED' && reviewed && <p className="teaching-notice tone-success">{reviewed.by} đã duyệt lúc {reviewed.at}.</p>}
+    {plan.status === 'DEAN_APPROVED' && reviewed && <p className="workspace-notice tone-success">{reviewed.by} đã duyệt lúc {reviewed.at}.</p>}
   </section>;
 }
 
@@ -138,7 +137,7 @@ const schoolChangeAdvice: Record<Plan['status'], string> = {
 };
 
 function SchoolChangeNotice({ plan, changes }: { plan: Plan; changes: SchoolChange[] }) {
-  return <section className="teaching-notice tone-warning plan-school-changes" aria-label="Thay đổi từ Phòng Đào tạo">
+  return <section className="workspace-notice tone-warning plan-school-changes" aria-label="Thay đổi từ Phòng Đào tạo">
     <p><strong>Phòng Đào tạo đã đổi dữ liệu của {formatNumber(changes.length)} lớp.</strong> {schoolChangeAdvice[plan.status]}</p>
     <ul>{changes.map(change => <li key={change.classCode}><strong>{change.classCode}</strong>, {describeSchoolChange(change)}</li>)}</ul>
   </section>;

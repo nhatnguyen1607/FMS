@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { formatNumber } from '../../shared/format-number';
+import { formatNumber, notConfigured } from '../../shared/format-number';
+import { SemesterFilter } from '../../shared/SemesterFilter';
+import { currentSemester, todayText } from '../../shared/semesters';
+import type { Semester } from '../../shared/semesters';
 import { FilterBar } from '../../shared/ListFilters';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
-import type { OwnSection, OwnTeaching, Semester } from './teaching-api';
-import { Hours, PlanStatusBadge, SemesterFilter } from './TeachingParts';
-import { currentSemester, describePeriods, notConfigured, todayText, weekdayName, weekdays } from './timetable';
+import type { OwnSection, OwnTeaching } from './teaching-api';
+import { Hours, PlanStatusBadge } from './TeachingParts';
+import { describePeriods, weekdayName, weekdays } from './timetable';
 
 export function MyTeachingScreen() {
   const semesters = useServerData<Semester[]>('/semesters');
