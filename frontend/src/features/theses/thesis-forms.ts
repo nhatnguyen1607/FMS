@@ -19,15 +19,6 @@ export function checkDates(dates: readonly string[]): string {
 
 export const emptyDates: readonly string[] = ['', '', '', ''];
 
-const largestFile = 20 * 1024 * 1024;
-
-/** The server looks at the content too. This only saves waiting for an upload that is refused. */
-export function checkDraftFile(file: Pick<File, 'name' | 'size'> | null): string {
-  if (!file) return 'Hãy chọn một tệp PDF.';
-  if (!file.name.toLowerCase().endsWith('.pdf')) return 'Bản thảo phải là tệp PDF.';
-  return file.size > largestFile ? 'Tệp lớn hơn 20 MB. Hãy giảm dung lượng rồi chọn lại.' : '';
-}
-
 export type MemberRow = { lecturerId: string; role: CouncilRole };
 
 export function checkCouncil(name: string, members: readonly MemberRow[]): string {

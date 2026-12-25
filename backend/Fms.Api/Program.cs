@@ -53,6 +53,7 @@ if (hasDatabase)
     builder.Services.AddTeaching();
     builder.Services.AddFiles();
     builder.Services.AddTheses();
+    builder.Services.AddResearch();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
@@ -82,6 +83,7 @@ if (hasDatabase)
     app.MapCatalog();
     app.MapTeaching();
     app.MapTheses();
+    app.MapResearch();
 }
 
 app.Run();

@@ -1,3 +1,5 @@
+using Fms.Shared.Http;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Theses.Models;
 using Npgsql;
@@ -44,7 +46,7 @@ internal sealed class CouncilStore(ThesisChanges changes)
         CancellationToken ct)
     {
         await using var change = await changes.StartAsync(actor, ct);
-        if (await LockAsync(change, councilId, scope) is not { } council) return Refusal.MissingCouncil;
+        if (await LockAsync(change, councilId, scope) is not { } council) return Missing.Council;
         if (!scope.Leads(council.DepartmentId)) return Refusal.NotAllowed;
         if (!CouncilStatus.CanBeEdited(council.Status)) return new(409, "Hội đồng đã gửi duyệt nên không sửa được.");
         if (version.Read != council.Version) return Refusal.Outdated;
@@ -91,7 +93,7 @@ internal sealed class CouncilStore(ThesisChanges changes)
         Func<Change, Guid, Task<Refusal?>>? check = null)
     {
         await using var change = await changes.StartAsync(actor, ct);
-        if (await LockAsync(change, councilId, scope) is not { } council) return Refusal.MissingCouncil;
+        if (await LockAsync(change, councilId, scope) is not { } council) return Missing.Council;
         if (!(move.Reviewed ? scope.CanReview : scope.Leads(council.DepartmentId))) return Refusal.NotAllowed;
         if (!move.From(council.Status)) return Moved;
         if (version.Read != council.Version) return Refusal.Outdated;
@@ -117,8 +119,8 @@ internal sealed class CouncilStore(ThesisChanges changes)
             """);
         command.Parameters.AddWithValue("id", councilId);
         command.Parameters.AddWithValue("status", move.To);
-        ThesesSql.AddId(command, "reviewer", move.Reviewed ? change.ActorId : null);
-        ThesesSql.AddText(command, "note", move.Note);
+        Sql.AddId(command, "reviewer", move.Reviewed ? change.ActorId : null);
+        Sql.AddText(command, "note", move.Note);
         await command.ExecuteNonQueryAsync(change.Ct);
     }
 
@@ -131,7 +133,7 @@ internal sealed class CouncilStore(ThesisChanges changes)
             """);
         command.Parameters.AddWithValue("id", councilId);
         ThesesSql.AddScope(command, scope);
-        return (await ThesesSql.ReadAllAsync(command, reader => new LockedCouncil(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2),
+        return (await Sql.ReadAllAsync(command, reader => new LockedCouncil(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2),
             reader.GetGuid(3), reader.GetGuid(4), reader.GetFieldValue<DateTimeOffset>(5)), change.Ct)).SingleOrDefault();
     }
 
@@ -209,11 +211,11 @@ internal sealed class CouncilStore(ThesisChanges changes)
                     WHERE t.council_id=@id AND t.reviewer_id IS NULL)
             """);
         command.Parameters.AddWithValue("id", councilId);
-        return (await ThesesSql.ReadAllAsync(command, reader =>
+        return (await Sql.ReadAllAsync(command, reader =>
             !reader.GetBoolean(0) ? new Refusal(409, "Hội đồng cần có thư ký để nhập điểm.")
             : !reader.GetBoolean(1) ? new Refusal(409, "Hội đồng chưa có khóa luận nào.")
-            : ThesesSql.ReadText(reader, 2) is { } closed ? new Refusal(409, $"Hội đồng có khóa luận đã kết thúc của sinh viên {closed}.")
-            : ThesesSql.ReadText(reader, 3) is { } unread ? new Refusal(409, $"Chưa chọn giảng viên phản biện cho sinh viên {unread}.")
+            : Sql.ReadText(reader, 2) is { } closed ? new Refusal(409, $"Hội đồng có khóa luận đã kết thúc của sinh viên {closed}.")
+            : Sql.ReadText(reader, 3) is { } unread ? new Refusal(409, $"Chưa chọn giảng viên phản biện cho sinh viên {unread}.")
             : null, change.Ct)).Single();
     }
 
@@ -231,8 +233,8 @@ internal sealed class CouncilStore(ThesisChanges changes)
             SELECT name,defends_at,room,ARRAY(SELECT id FROM theses WHERE council_id=c.id ORDER BY id) FROM thesis_councils c WHERE id=@id
             """);
         command.Parameters.AddWithValue("id", councilId);
-        return (await ThesesSql.ReadAllAsync(command, reader => new CouncilContent(reader.GetString(0),
-            ThesesSql.ReadValue<DateTimeOffset>(reader, 1), ThesesSql.ReadText(reader, 2),
+        return (await Sql.ReadAllAsync(command, reader => new CouncilContent(reader.GetString(0),
+            Sql.ReadValue<DateTimeOffset>(reader, 1), Sql.ReadText(reader, 2),
             [.. members.Select(member => new MemberContent(member.Id, member.Role))], reader.GetFieldValue<Guid[]>(3)), change.Ct)).Single();
     }
 
@@ -241,6 +243,6 @@ internal sealed class CouncilStore(ThesisChanges changes)
         command.Parameters.AddWithValue("name", content.Name);
         command.Parameters.AddWithValue("defends_at", NpgsqlTypes.NpgsqlDbType.TimestampTz,
             (object?)content.DefendsAt?.ToUniversalTime() ?? DBNull.Value);
-        ThesesSql.AddText(command, "room", content.Room);
+        Sql.AddText(command, "room", content.Room);
     }
 }

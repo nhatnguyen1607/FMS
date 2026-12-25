@@ -1,4 +1,6 @@
 using Fms.Files.Interfaces;
+using Fms.Shared.Http;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Theses.Models;
 using Npgsql;

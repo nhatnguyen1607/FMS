@@ -23,7 +23,7 @@ export function MilestoneSteps({ detail, busy, onStep }: { detail: ThesisDetail;
   const details: Record<number, ReactNode> = {
     1: can.approveOutline && button('outline', 'Duyệt đề cương', true),
     2: <>
-      {milestones[1].fileName && <a className="draft-link" href={`${api}/theses/${thesis.id}/draft`}><Icon name="book" size={17} />{milestones[1].fileName}</a>}
+      {milestones[1].fileName && <a className="file-link" href={`${api}/theses/${thesis.id}/draft`}><Icon name="book" size={17} />{milestones[1].fileName}</a>}
       {can.submitDraft && button('draft', milestones[1].fileName ? 'Nộp bản thảo khác' : 'Nộp bản thảo', isCurrent(2) || mustCorrect)}
     </>,
     3: <>

@@ -5,6 +5,7 @@ import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
+import { ResearchPage } from '../features/research/ResearchPage';
 import { TeachingPage } from '../features/teaching/TeachingPage';
 import { ThesesPage } from '../features/theses/ThesesPage';
 import { Icon } from '../shared/Icons';
@@ -40,6 +41,8 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'my-teaching') return 'Lịch dạy của tôi';
   if (view.area === 'theses') return view.id === null ? 'Khóa luận tốt nghiệp' : 'Chi tiết khóa luận';
   if (view.area === 'councils') return 'Hội đồng bảo vệ';
+  if (view.area === 'my-research') return 'Nghiên cứu của tôi';
+  if (view.area === 'outputs') return view.id === null ? 'Kê khai nghiên cứu' : 'Chi tiết công trình';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -191,6 +194,7 @@ export function App() {
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 

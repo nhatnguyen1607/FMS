@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkCouncil, checkDates, checkDraftFile, dateTimeValue, decimalText, readDecimal } from './thesis-forms';
+import { checkCouncil, checkDates, dateTimeValue, decimalText, readDecimal } from './thesis-forms';
 
 test('reads numbers with a comma or a point and refuses the rest', () => {
   expect(['8', '8,5', ' 7.25 ', '10', '0'].map(text => readDecimal(text, 10))).toEqual([8, 8.5, 7.25, 10, 0]);
@@ -12,13 +12,6 @@ test('asks for four dates that never go back', () => {
   expect(checkDates(['2026-09-01', '', '', ''])).toContain('đủ');
   expect(checkDates(['2026-09-01', '2026-08-31', '2026-11-01', '2026-12-01'])).toContain('sớm hơn');
   expect(checkDates(['2026-09-01', '2026-09-01', '2026-11-01', '2026-12-01'])).toBe('');
-});
-
-test('refuses a draft that the server would refuse', () => {
-  expect(checkDraftFile(null)).not.toBe('');
-  expect(checkDraftFile({ name: 'a.docx', size: 10 })).toContain('PDF');
-  expect(checkDraftFile({ name: 'a.pdf', size: 20 * 1024 * 1024 + 1 })).toContain('20 MB');
-  expect(checkDraftFile({ name: 'A.PDF', size: 20 * 1024 * 1024 })).toBe('');
 });
 
 test('allows one chair, one secretary and one role for each lecturer', () => {

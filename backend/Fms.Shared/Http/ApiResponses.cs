@@ -11,6 +11,12 @@ public static class ApiResponses
     public static IResult MissingHeader() => Error(400, "Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại.");
     public static IResult Forbidden() => Error(403, "Bạn không có quyền thực hiện thao tác này.");
 
+    public static IResult Answer(Refusal? refusal) =>
+        refusal is null ? Results.NoContent() : Error(refusal.Status, refusal.Message);
+
+    public static IResult AnswerNew((Guid? Id, Refusal? Refusal) result) =>
+        result.Refusal is null ? Results.Ok(new { result.Id }) : Answer(result.Refusal);
+
     public static Actor GetActor(HttpContext http) => new(http.Features.Get<ICurrentUser>()?.Id, GetCallerAddress(http));
 
     public static IPAddress? GetCallerAddress(HttpContext http) =>

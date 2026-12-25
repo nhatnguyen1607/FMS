@@ -3,7 +3,17 @@ export type Semester = { id: string; code: string; academicYear: number; startsO
 /** For example `20261` becomes "Học kỳ 1, 2026–2027". */
 export function semesterName(code: string): string {
   const year = Number(code.slice(0, 4));
-  return `Học kỳ ${code.slice(4)}, ${year}–${year + 1}`;
+  return `Học kỳ ${code.slice(4)}, ${academicYearName(year)}`;
+}
+
+/** An academic year is named by the year it starts in. */
+export function academicYearName(year: number): string {
+  return `${year}–${year + 1}`;
+}
+
+/** The academic years that have a semester, the newest first. */
+export function academicYears(semesters: readonly Semester[]): number[] {
+  return [...new Set(semesters.map(semester => semester.academicYear))].sort((a, b) => b - a);
 }
 
 export function formatDay(day: string): string {

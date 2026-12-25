@@ -1,3 +1,5 @@
+using Fms.Shared.Http;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Theses.Models;
 using Npgsql;
@@ -18,7 +20,7 @@ internal sealed class ThesisChanges(NpgsqlDataSource database, IAuditLog audit, 
         Func<Change, LockedThesis, Task<Refusal?>> save, CancellationToken ct, VersionCheck? version = null)
     {
         await using var change = await StartAsync(actor, ct);
-        if (await LockAsync(change, thesisId, scope) is not { } thesis) return Refusal.MissingThesis;
+        if (await LockAsync(change, thesisId, scope) is not { } thesis) return Missing.Thesis;
         if (check(scope, thesis.Facts) is { } refusal) return refusal;
         if (version is not null && version.Read != thesis.Version) return Refusal.Outdated;
         if (await save(change, thesis) is { } problem) return problem;
@@ -56,22 +58,22 @@ internal sealed class ThesisChanges(NpgsqlDataSource database, IAuditLog audit, 
             """);
         command.Parameters.AddWithValue("id", thesisId);
         ThesesSql.AddScope(command, scope);
-        return (await ThesesSql.ReadAllAsync(command, ReadThesis, change.Ct)).SingleOrDefault();
+        return (await Sql.ReadAllAsync(command, ReadThesis, change.Ct)).SingleOrDefault();
     }
 
     private static LockedThesis ReadThesis(NpgsqlDataReader reader) => new(ReadFacts(reader, 0), reader.GetGuid(10), reader.GetGuid(11),
         reader.GetInt16(12), reader.GetFieldValue<DateTimeOffset>(13), reader.GetString(14), reader.GetString(15),
-        ThesesSql.ReadValue<decimal>(reader, 16), ReadScores(reader, 17));
+        Sql.ReadValue<decimal>(reader, 16), ReadScores(reader, 17));
 
     /// <summary>Reads ten columns in the order of the record.</summary>
     internal static ThesisFacts ReadFacts(NpgsqlDataReader reader, int first) => new(reader.GetGuid(first), reader.GetString(first + 1),
-        reader.GetInt32(first + 2), reader.GetGuid(first + 3), reader.GetGuid(first + 4), ThesesSql.ReadValue<Guid>(reader, first + 5),
-        ThesesSql.ReadValue<Guid>(reader, first + 6), ThesesSql.ReadText(reader, first + 7), ThesesSql.ReadValue<Guid>(reader, first + 8),
+        reader.GetInt32(first + 2), reader.GetGuid(first + 3), reader.GetGuid(first + 4), Sql.ReadValue<Guid>(reader, first + 5),
+        Sql.ReadValue<Guid>(reader, first + 6), Sql.ReadText(reader, first + 7), Sql.ReadValue<Guid>(reader, first + 8),
         reader.GetBoolean(first + 9));
 
-    internal static Scores ReadScores(NpgsqlDataReader reader, int first) => new(ThesesSql.ReadValue<decimal>(reader, first),
-        ThesesSql.ReadValue<decimal>(reader, first + 1), ThesesSql.ReadValue<decimal>(reader, first + 2),
-        ThesesSql.ReadValue<decimal>(reader, first + 3));
+    internal static Scores ReadScores(NpgsqlDataReader reader, int first) => new(Sql.ReadValue<decimal>(reader, first),
+        Sql.ReadValue<decimal>(reader, first + 1), Sql.ReadValue<decimal>(reader, first + 2),
+        Sql.ReadValue<decimal>(reader, first + 3));
 
     /// <summary>A change of a milestone also counts as a change of the thesis, so the next person sees that the page is old.</summary>
     private static async Task TouchAsync(Change change, Guid thesisId)
@@ -81,6 +83,3 @@ internal sealed class ThesisChanges(NpgsqlDataSource database, IAuditLog audit, 
         await command.ExecuteNonQueryAsync(change.Ct);
     }
 }
-
-/// <summary>The version of the record that the person had on screen. Null when the request did not send one.</summary>
-internal sealed record VersionCheck(DateTimeOffset? Read);
