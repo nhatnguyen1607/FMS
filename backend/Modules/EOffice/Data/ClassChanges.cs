@@ -1,3 +1,4 @@
+using Fms.EOffice.Interfaces;
 using Fms.EOffice.Models;
 using Fms.Shared.Http;
 using Fms.Shared.Infrastructure;
@@ -6,7 +7,7 @@ using Npgsql;
 
 namespace Fms.EOffice.Data;
 
-internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClashes clashes)
+internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClashes clashes, IClassDay days)
 {
     private const string Columns = """
         c.semester_id,t.code,c.class_code,c.old_date,c.old_first_period,c.old_last_period,
@@ -16,14 +17,14 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
     internal async Task<(ClassChange? Move, Refusal? Refusal)> CheckAsync(Change change, Guid author, Guid? id,
         ProposedClassChange input)
     {
-        var classes = await timetable.ReadAsync(author, input.SemesterId, change.Ct);
+        var classes = await timetable.ReadAsync(change.Connection, change.Transaction, author, input.SemesterId, change.Ct);
         var taught = classes.FirstOrDefault(item => item.ClassCode == input.ClassCode);
         if (taught is null) return (null, new(400, "Hãy chọn một lớp bạn đang dạy."));
 
         await using var dates = change.CreateCommand(RequestSql.SemesterById);
         var semester = (await RequestSql.ReadSemesterAsync(dates, input.SemesterId, change.Ct))!;
         var session = input.OldDate is { } day && semester.Includes(day)
-            ? taught.Sessions.FirstOrDefault(session => session.Weekday == Weekday(day) && session.FirstPeriod == input.OldFirstPeriod)
+            ? taught.Sessions.FirstOrDefault(session => session.Weekday == VietnamDate.Weekday(day) && session.FirstPeriod == input.OldFirstPeriod)
             : null;
         if (session is null || session.LastPeriod > 20)
             return (null, new(400, "Ngày học cũ không khớp với thời khóa biểu của lớp."));
@@ -36,7 +37,7 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
 
         var move = new ClassChange(input.SemesterId, semester.Code, taught.ClassCode, input.OldDate!.Value, (short)session.FirstPeriod,
             (short)session.LastPeriod, newDate, first, last, input.NewRoom);
-        if (move.OldDate == newDate && move.OldFirstPeriod == first && move.OldLastPeriod == last && session.Room == move.NewRoom)
+        if (move.OldDate == newDate && move.OldFirstPeriod == first && move.OldLastPeriod == last && RoomCode.IsSame(session.Room, move.NewRoom))
             return (null, new(400, "Lịch mới phải khác lịch cũ."));
 
         await change.LockTextAsync($"request-session:{move.SemesterId}:{move.ClassCode}:{move.OldDate:O}:{move.OldFirstPeriod}");
@@ -48,7 +49,7 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
     internal async Task<Refusal?> CheckAgainAsync(Change change, Guid id)
     {
         var move = (await FindAsync(change.Connection, change.Transaction, id, change.Ct))!;
-        var sessions = await timetable.FindSessionsAsync(move.SemesterId, Weekday(move.OldDate), move.OldFirstPeriod, move.OldFirstPeriod, change.Ct);
+        var sessions = await timetable.FindSessionsAsync(change.Connection, change.Transaction, move.SemesterId, VietnamDate.Weekday(move.OldDate), move.OldFirstPeriod, move.OldFirstPeriod, change.Ct);
         if (!sessions.Any(item => item.Class.ClassCode == move.ClassCode && item.Session.FirstPeriod == move.OldFirstPeriod))
             return new(409, "Thời khóa biểu của lớp đã đổi sau khi gửi đơn nên buổi học cũ không còn. Hãy từ chối để người tạo gửi đơn mới.");
         return await CheckTimeAsync(change, id, move);
@@ -57,7 +58,7 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
     /// <summary>Changes onto the same day wait for each other, so two of them never take the same time.</summary>
     private async Task<Refusal?> CheckTimeAsync(Change change, Guid? id, ClassChange move)
     {
-        await change.LockTextAsync($"request-day:{move.NewDate:O}");
+        await days.HoldAsync(change, move.NewDate);
         return (await clashes.FindAsync(change.Connection, change.Transaction, id, move, change.Ct)).Refusal;
     }
 
@@ -113,6 +114,4 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
         command.Parameters.AddWithValue("oldFirst", move.OldFirstPeriod);
         return (bool)(await command.ExecuteScalarAsync(change.Ct))!;
     }
-
-    internal static int Weekday(DateOnly day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
 }

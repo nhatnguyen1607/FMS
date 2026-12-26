@@ -24,13 +24,14 @@ Update this file in the same commit as the work it describes.
 - Excel export of lecturers, a teaching plan, theses, research outputs, syllabuses and yearly hours, with the filters of the list (a plan is always complete) and at most 5,000 rows. FMS writes the files itself, without a package.
 - Tables of E-Office, laboratories, advising, student research and conferences, with constraint tests. Admin IT can give a Vice Dean the facilities portfolio.
 - E-Office: leave, travel, class changes and purchases go from the department head to the Dean, internship letters from the Secretary to the Dean. Approving uses the signed-in Google account and stores the person, the time and the IP address. A step that waits more than 48 hours is marked. The Dean can delegate the approval to a Vice Dean for a period, which ends early when the Dean loses that role. Every step sends messages and is recorded in the history.
+- Laboratories: Admin IT keeps the rooms and their equipment. Lecturers, department heads and the Secretary book a room; the Secretary or the Vice Dean for facilities approves, never the person who booked. A booking is compared with the timetable, approved class changes and other bookings when it is made, edited and approved, and a class change is compared with the bookings. Damage reports go to the Secretary, who records the result and the condition of the equipment.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Laboratories, then advising, student research and conferences, one complete module at a time.
+1. Advising, student research and conferences, one complete module at a time.
 2. The dashboard, then connections to outside systems.
 
 ## Decisions
@@ -56,7 +57,7 @@ Stop after each step so the result can be reviewed.
 ## Known gaps
 
 - Approving a request is not a digital signature. FMS sends no message when 48 hours pass, only a mark and a filter. It does not print internship letters.
-- An approved class change does not change the timetable, and it is checked against classes, lecturers and rooms of the whole school. Student groups, thesis councils and lab bookings are not compared: FMS has no list of students per class, no clock time of periods and no Lab module yet.
+- An approved class change does not change the timetable, and it is checked against classes, lecturers and rooms of the whole school. Student groups and thesis councils are not compared: FMS has no list of students per class and no clock time of periods.
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the faculty approves its coefficients and the personnel office sends quotas. The formula for converted hours also needs to be confirmed.
 - The real supervision limit, thesis weights and pass mark are not known yet. The Secretary has to enter them.
 - A year cannot be closed before FMS received semesters 1 and 2. FMS cannot tell whether the training office sent every class of a semester.

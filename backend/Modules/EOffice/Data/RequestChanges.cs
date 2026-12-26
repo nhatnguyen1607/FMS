@@ -28,7 +28,7 @@ internal sealed class RequestChanges(NpgsqlDataSource database, IAuditLog audit,
         var record = await RequestSql.FindAsync(change.Connection, change.Transaction, id, scope, delegation is not null, ct);
         if (record is null) return RequestRules.Missing;
         if (rule.Permission(record.Facts, scope) is { } denied) return denied;
-        if (version.Read != record.Version) return Refusal.Outdated;
+        if (version.Check(record.Version) is { } stale) return stale;
         if (rule.State(record.Facts, scope) is { } refusal) return refusal;
         if (await write(change, record) is { } failure) return failure;
         await using (var touch = change.CreateCommand("UPDATE requests SET updated_at=clock_timestamp() WHERE id=@id"))

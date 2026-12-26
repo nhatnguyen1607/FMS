@@ -2,25 +2,38 @@
 
 ## Purpose
 
-Bookings of laboratories, their equipment and damage reports (FR-6.2). Only the tables exist so far.
+Bookings of laboratories, their equipment and damage reports (FR-6.2).
 
 ## Data
 
 - Owns: `lab_rooms`, `lab_equipment`, `lab_bookings` and `equipment_reports`.
-- Reads: `users`, `faculties` and `departments`.
+- Reads: `users`, `assignments`, `faculties`, `departments` and the timetable through `IClassDay`.
 
 ## Permissions
 
-Document 04 decides. They come with the API of the module.
+| Active role | Bookings | Reports |
+| --- | --- | --- |
+| Lecturer | Reads own bookings, books with the department sent by the school | Reads own reports, reports equipment |
+| DepartmentHead | Reads own and department bookings, books for the department | Reads own reports, reports equipment |
+| Secretary | Reads faculty bookings, books, edits, cancels and decides | Reads faculty reports, reports and handles equipment |
+| ViceDean for facilities | Reads and decides faculty bookings | Reads faculty reports and reports equipment |
+| Dean | Faculty read access | Reads faculty reports and reports equipment |
+| Admin IT | School read access | School read access |
+
+These roles read their faculty's rooms, equipment and schedule. Admin IT reads and manages them throughout the school. A Vice Dean in another portfolio receives 403. An approver cannot decide their own booking. Room schedules show the purpose of an approved booking only to people who can read that booking.
 
 ## Interfaces
 
-- Offers: none.
-- Uses: none.
+- Uses `IClassDay` from E-Office and shared audit, notifications, and current user interfaces.
+- Implements `IRoomBookings` for E-Office and `IRecordNames` for rooms, equipment, bookings and reports.
 
 ## Business rules
 
-- The database refuses two approved bookings of one room that share a period. Waiting bookings may overlap.
+- Room codes ignore case and spaces. Equipment codes ignore case. A room keeps its code and faculty. A room with equipment or bookings cannot be deleted.
+- Booking changes use version checks and lock rows. Creation, editing and approval hold the room and day locks before checking clashes. Approved classes and bookings refuse the change. Waiting records only warn and do not name people. The exclusion constraint is the final guard for approved bookings.
+- Stopping a room locks the same room row and refuses when today's or a future booking is pending or approved.
+- Reports can be made for stopped rooms. Starting and finishing a report update the equipment condition in the same transaction. Equipment with a report cannot be deleted.
+- History entries and messages are saved in the same transaction as the change. The actor receives no message.
 
 ## Checks
 

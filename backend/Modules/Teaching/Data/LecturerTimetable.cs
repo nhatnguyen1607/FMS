@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Fms.Teaching.Data;
 
-internal sealed class LecturerTimetable(NpgsqlDataSource database) : ILecturerTimetable
+internal sealed class LecturerTimetable : ILecturerTimetable
 {
     private const string ApprovedPlan = $"p.status IN ('{PlanStatus.Approved}','{PlanStatus.Synced}')";
 
@@ -39,9 +39,10 @@ internal sealed class LecturerTimetable(NpgsqlDataSource database) : ILecturerTi
         ) taught
         """;
 
-    public async Task<IReadOnlyList<TaughtClass>> ReadAsync(Guid lecturerId, Guid semesterId, CancellationToken ct)
+    public async Task<IReadOnlyList<TaughtClass>> ReadAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid lecturerId, Guid semesterId, CancellationToken ct)
     {
-        await using var command = database.CreateCommand($"""
+        await using var command = new NpgsqlCommand($"""
             WITH {Classes}
             SELECT x.class_code,c.name,w.weekday,w."firstPeriod",w."lastPeriod",w.room
             FROM classes x JOIN courses c ON c.id=x.course_id
@@ -51,7 +52,7 @@ internal sealed class LecturerTimetable(NpgsqlDataSource database) : ILecturerTi
                 JOIN teaching_plans p ON p.id=s.plan_id
                 WHERE a.lecturer_id=@lecturer AND s.class_code=x.class_code AND p.semester_id=@semester AND {ApprovedPlan})
             ORDER BY x.class_code,w.weekday,w."firstPeriod"
-            """);
+            """, connection, transaction);
         command.Parameters.AddWithValue("lecturer", lecturerId);
         command.Parameters.AddWithValue("semester", semesterId);
         var rows = await Sql.ReadAllAsync(command, row => (Code: row.GetString(0), Name: row.GetString(1),
@@ -61,24 +62,25 @@ internal sealed class LecturerTimetable(NpgsqlDataSource database) : ILecturerTi
             .ToArray();
     }
 
-    public async Task<SchoolClass?> FindClassAsync(string classCode, Guid semesterId, CancellationToken ct)
+    public async Task<SchoolClass?> FindClassAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        string classCode, Guid semesterId, CancellationToken ct)
     {
-        await using var command = database.CreateCommand($"WITH {Classes} SELECT {ClassColumns} WHERE x.class_code=@class");
+        await using var command = new NpgsqlCommand($"WITH {Classes} SELECT {ClassColumns} WHERE x.class_code=@class", connection, transaction);
         command.Parameters.AddWithValue("class", classCode);
         command.Parameters.AddWithValue("semester", semesterId);
         return (await Sql.ReadAllAsync(command, row => ReadClass(row, 0), ct)).SingleOrDefault();
     }
 
-    public async Task<IReadOnlyList<SchoolSession>> FindSessionsAsync(Guid semesterId, int weekday, int firstPeriod, int lastPeriod,
-        CancellationToken ct)
+    public async Task<IReadOnlyList<SchoolSession>> FindSessionsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid semesterId, int weekday, int firstPeriod, int lastPeriod, CancellationToken ct)
     {
-        await using var command = database.CreateCommand($"""
+        await using var command = new NpgsqlCommand($"""
             WITH {Classes}
             SELECT w.weekday,w."firstPeriod",w."lastPeriod",w.room,{ClassColumns}
             CROSS JOIN LATERAL {WeeklySessions}
             WHERE w.weekday=@weekday AND w."firstPeriod"<=@last AND w."lastPeriod">=@first
             ORDER BY w."firstPeriod",x.class_code
-            """);
+            """, connection, transaction);
         command.Parameters.AddWithValue("semester", semesterId);
         command.Parameters.AddWithValue("weekday", weekday);
         command.Parameters.AddWithValue("first", firstPeriod);

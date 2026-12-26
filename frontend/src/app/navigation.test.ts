@@ -24,6 +24,7 @@ describe('menuFor', () => {
       ['Nghiên cứu', 'Kê khai nghiên cứu'],
       ['Định mức giờ', 'Hệ số và định mức'],
       ['E-Office', 'Đơn từ'],
+      ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
       ['Nhân sự', roleLabels.Lecturer],
       ['Người dùng', 'Người dùng và quyền', 'Lịch sử thao tác'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
@@ -38,6 +39,7 @@ describe('menuFor', () => {
       ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi'],
       ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', 'Ủy quyền duyệt đơn'],
+      ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
@@ -51,18 +53,19 @@ describe('menuFor', () => {
       ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi'],
       ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', ...(role === 'DepartmentHead' ? ['Đơn của tôi'] : [])],
+      ...(role === 'DepartmentHead' ? [['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng']] : []),
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
     ]);
   });
 
-  test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, requests, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+  test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, requests, labs, profile and account', () => {
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
-    expect(labels('Secretary', 'Lecturer')[5]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Secretary', 'Lecturer')[6]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
 
@@ -88,7 +91,8 @@ describe('views and addresses', () => {
     '/theses', `/theses/${ownId}`, '/thesis-councils', `/thesis-councils/${ownId}`,
     '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/faculty-rules', '/workloads', '/my-workload',
     '/programs', `/programs/${ownId}`, '/syllabuses', `/syllabuses/${ownId}`,
-    '/requests', `/requests/${ownId}`, '/my-requests', '/delegations'])('%s opens the same address again', address => {
+    '/requests', `/requests/${ownId}`, '/my-requests', '/delegations',
+    '/labs', `/labs/${ownId}`, '/lab-bookings', `/lab-bookings/${ownId}`, '/equipment-reports', `/equipment-reports/${ownId}`])('%s opens the same address again', address => {
     expect(addressOf(readView(address, null))).toBe(address);
   });
 
@@ -186,6 +190,19 @@ describe('views and addresses', () => {
     expect(screenOf({ area: 'requests', id: otherId }, person('Dean'))).toBe('requests');
   });
 
+  test('labs screens open for facilities ViceDean and stay closed for other portfolios', () => {
+    const facilities = { role: 'ViceDean', portfolio: 'facilities' } as const;
+    for (const address of ['/labs', `/labs/${ownId}`, '/lab-bookings', `/lab-bookings/${ownId}`, '/equipment-reports']) {
+      expect(addressOf(resolveView(facilities, readView(address, null)))).toBe(address);
+      expect(resolveView(activeAs('ViceDean'), readView(address, null))).toEqual({ area: 'account' });
+      expect(resolveView({ role: 'ViceDean', portfolio: 'research' }, readView(address, null))).toEqual({ area: 'account' });
+    }
+    expect(menuFor({ id: ownId, activeAssignment: facilities, assignments: [{ role: 'ViceDean' }] })
+      .some(group => group.label === 'Phòng Lab')).toBe(true);
+    expect(menuFor({ id: ownId, activeAssignment: activeAs('ViceDean'), assignments: [{ role: 'ViceDean' }] })
+      .some(group => group.label === 'Phòng Lab')).toBe(false);
+  });
+
   test('marks the own profile and the list in the menu', () => {
     expect(screenOf(viewOf('my-profile', { id: ownId }), person('Dean'))).toBe('my-profile');
     expect(screenOf({ area: 'lecturers', lecturerId: otherId }, person('Dean'))).toBe('lecturers');
@@ -211,6 +228,10 @@ describe('resolveNotificationLink', () => {
     ['lecturer_workloads', '/my-workload'],
     ['requests', `/requests/${otherId}`],
     ['delegations', '/requests'],
+    ['lab_rooms', `/labs/${otherId}`],
+    ['lab_equipment', `/labs/${otherId}`],
+    ['lab_bookings', `/lab-bookings/${otherId}`],
+    ['equipment_reports', `/equipment-reports/${otherId}`],
   ])('maps %s to %s for a Dean', (recordType, expectedHref) => {
     const link = resolveNotificationLink(session('Dean'), recordType, otherId, 'Bản ghi');
     expect(link).toMatchObject({ kind: 'open', href: expectedHref });

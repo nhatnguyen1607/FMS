@@ -8,6 +8,9 @@ import type { EOfficeView } from '../features/eoffice/eoffice-address';
 import { canSeeHistory } from '../features/history/history-access';
 import { historyAddress, readHistoryAddress } from '../features/history/history-address';
 import type { HistoryView } from '../features/history/history-address';
+import { canSeeLabs } from '../features/labs/labs-access';
+import { labsAddress, readLabsAddress } from '../features/labs/labs-address';
+import type { LabsView } from '../features/labs/labs-address';
 import { canListLecturers, hasLecturerProfile } from '../features/lecturers/lecturer-access';
 import { lecturerAddress, readLecturerAddress } from '../features/lecturers/lecturer-address';
 import { notificationsAddress, readNotificationsAddress } from '../features/notifications/notifications-address';
@@ -29,7 +32,7 @@ import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
+export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -45,6 +48,7 @@ export type RequestedView =
   | WorkloadsView
   | CurriculumView
   | EOfficeView
+  | LabsView
   | NotificationsView
   | HistoryView
   | { area: 'account' };
@@ -80,6 +84,9 @@ const myWorkload: MenuItem = { screen: 'my-workload', label: 'Giờ của tôi',
 const requests: MenuItem = { screen: 'requests', label: 'Đơn từ', icon: 'document' };
 const myRequests: MenuItem = { screen: 'my-requests', label: 'Đơn của tôi', icon: 'card' };
 const delegations: MenuItem = { screen: 'delegations', label: 'Ủy quyền duyệt đơn', icon: 'shield' };
+const labs: MenuItem = { screen: 'labs', label: 'Phòng và thiết bị', icon: 'research' };
+const labBookings: MenuItem = { screen: 'lab-bookings', label: 'Lịch đặt phòng', icon: 'calendar' };
+const equipmentReports: MenuItem = { screen: 'equipment-reports', label: 'Phiếu báo hỏng', icon: 'alert' };
 const notifications: MenuItem = { screen: 'notifications', label: 'Thông báo', icon: 'bell' };
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
@@ -109,6 +116,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
         ...(canManageDelegations(activeAssignment) ? [delegations] : []),
       ],
     },
+    { label: 'Phòng Lab', items: canSeeLabs(activeAssignment) ? [labs, labBookings, equipmentReports] : [] },
     { label: 'Nhân sự', items: [...(canListLecturers(role) ? [lecturers] : []), ...(hasLecturerProfile(assignments) ? [myProfile] : [])] },
     { label: 'Người dùng', items: [...[people].filter(isAllowed), ...(canSeeHistory(role) ? [history] : [])] },
     { label: 'Tài khoản', items: [notifications, account] },
@@ -142,6 +150,8 @@ export function readView(pathname: string, historyState: unknown): RequestedView
   if (curriculum) return curriculum;
   const eoffice = readEOfficeAddress(pathname);
   if (eoffice) return eoffice;
+  const lab = readLabsAddress(pathname);
+  if (lab) return lab;
   return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
 }
 
@@ -164,6 +174,7 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if (requested.area === 'requests' && (requested.id !== null || canSeeRequests(active))) return requested;
   if (requested.area === 'my-requests' && canSeeOwnRequests(active)) return requested;
   if (requested.area === 'delegations' && canManageDelegations(active)) return requested;
+  if ((requested.area === 'labs' || requested.area === 'lab-bookings' || requested.area === 'equipment-reports') && canSeeLabs(active)) return requested;
   const tab = resolveAdminTab(role, requested.area === 'administration' ? requested.tab : null);
   return tab ? { area: 'administration', tab } : { area: 'account' };
 }
@@ -178,6 +189,7 @@ export function addressOf(view: RequestedView): string {
   if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return workloadsAddress(view);
   if (view.area === 'programs' || view.area === 'syllabuses') return curriculumAddress(view);
   if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return eofficeAddress(view);
+  if (view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports') return labsAddress(view);
   return view.area === 'theses' || view.area === 'councils' ? thesisAddress(view) : teachingAddress(view);
 }
 
@@ -190,6 +202,7 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
   if (screen === 'outputs') return { area: 'outputs', id: null };
   if (screen === 'programs' || screen === 'syllabuses') return { area: screen, id: null };
   if (screen === 'requests') return { area: 'requests', id: null };
+  if (screen === 'labs' || screen === 'lab-bookings' || screen === 'equipment-reports') return { area: screen, id: null };
   if (screen === 'my-requests' || screen === 'delegations') return { area: screen };
   if (screen === 'faculty-rules' || screen === 'workloads' || screen === 'my-workload') return { area: screen };
   if (screen === 'courses' || screen === 'my-teaching' || screen === 'my-research') return { area: screen };
@@ -216,6 +229,9 @@ export function notificationTarget(recordType: string, openId: string): Requeste
   if (recordType === 'lecturer_workloads') return { area: 'my-workload' };
   if (recordType === 'requests') return { area: 'requests', id: openId };
   if (recordType === 'delegations') return { area: 'requests', id: null };
+  if (recordType === 'lab_rooms' || recordType === 'lab_equipment') return { area: 'labs', id: openId };
+  if (recordType === 'lab_bookings') return { area: 'lab-bookings', id: openId };
+  if (recordType === 'equipment_reports') return { area: 'equipment-reports', id: openId };
   return null;
 }
 

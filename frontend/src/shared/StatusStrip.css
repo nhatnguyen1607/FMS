@@ -1,4 +1,5 @@
 .status-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: var(--workspace-gap); }
+.status-strip.without-alerts { grid-template-columns: minmax(0, 1fr); }
 .status-strip ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .status-strip button { border: 0; color: var(--color-text); background: transparent; font-size: .875rem; text-align: left; transition: background-color 160ms ease; }
 .status-strip button:hover { background: var(--color-info-surface); }

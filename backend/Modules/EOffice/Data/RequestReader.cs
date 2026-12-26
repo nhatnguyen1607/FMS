@@ -35,7 +35,7 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
     {
         var report = item.Status is RequestStatus.Draft or RequestStatus.Pending
             ? await clashes.FindAsync(connection, transaction, item.Id, move, ct) : ClashReport.None;
-        var courseName = (await timetable.FindClassAsync(move.ClassCode, move.SemesterId, ct))?.CourseName;
+        var courseName = (await timetable.FindClassAsync(connection, transaction, move.ClassCode, move.SemesterId, ct))?.CourseName;
         return new { courseName, report.Certain, report.Waiting };
     }
 
@@ -110,6 +110,6 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         await using var command = new NpgsqlCommand(RequestSql.SemesterById, connection, transaction);
         var semester = await RequestSql.ReadSemesterAsync(command, semesterId, ct);
         if (semester is null) return (null, new(400, "Hãy chọn một học kỳ."));
-        return (new { semester.StartsOn, semester.EndsOn, classes = await timetable.ReadAsync(lecturer, semesterId, ct) }, null);
+        return (new { semester.StartsOn, semester.EndsOn, classes = await timetable.ReadAsync(connection, transaction, lecturer, semesterId, ct) }, null);
     }
 }

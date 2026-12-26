@@ -155,6 +155,26 @@ Yêu cầu thay đổi đơn đã có gửi kèm `version`. Nếu đơn vừa đ
 
 FMS ghi người duyệt, thời điểm và địa chỉ IP vào lịch sử. Đơn được duyệt không tự đổi thời khóa biểu. Phòng Đào tạo cập nhật thời khóa biểu.
 
+## API phòng Lab
+
+Địa chỉ gốc là `/api/v1/labs`. Yêu cầu thay đổi dữ liệu gửi header `X-FMS-Request: 1`. Phạm vi xem và quyền theo vai trò nằm trong `backend/Modules/Labs/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /rooms`, `GET /rooms/options`, `GET /rooms/{id}` | Lọc và phân trang phòng (`broken=true` chỉ lấy phòng có thiết bị hỏng), chọn phòng đang dùng, xem thiết bị và số phiếu chưa xử lý xong |
+| `GET /rooms/{id}/schedule` | Xem lịch bảy ngày từ `from`, mặc định từ thứ Hai tuần này |
+| `POST /rooms`, `PUT`, `DELETE /rooms/{id}` | Thêm, sửa, xóa phòng |
+| `POST /rooms/{id}/equipment`, `PUT`, `DELETE /equipment/{id}` | Thêm, sửa, xóa thiết bị |
+| `GET /bookings`, `GET /bookings/{id}` | Lọc và phân trang lịch đặt, xem chi tiết và cảnh báo trùng lịch |
+| `POST /bookings`, `PUT /bookings/{id}` | Đặt phòng, sửa lịch đang chờ duyệt |
+| `POST /bookings/{id}/approve`, `reject`, `cancel` | Duyệt, từ chối kèm lý do, hủy lịch |
+| `GET /reports`, `POST /reports` | Lọc và phân trang phiếu (`id` chỉ lấy một phiếu), báo thiết bị hỏng |
+| `POST /reports/{id}/start`, `finish` | Bắt đầu và hoàn tất xử lý, cập nhật tình trạng thiết bị |
+
+Khi thay đổi bản ghi, gửi `version` đã đọc. Khi xóa phòng hoặc thiết bị, gửi `version` trên URL. Nếu bản ghi vừa được sửa, API trả về 409.
+
+FMS kiểm tra cả thời khóa biểu, đơn đổi lịch đã duyệt và lịch đặt phòng đã duyệt khi đặt, sửa hoặc duyệt lịch. Đơn đổi lịch và lịch đặt đang chờ chỉ hiện cảnh báo. Lịch phòng chỉ hiện mục đích của lịch đặt đã duyệt cho người có quyền xem lịch đặt đó. Mỗi thay đổi được ghi vào lịch sử.
+
 ## Thông báo, lịch sử và xuất Excel
 
 Địa chỉ gốc là `/api/v1`. Người dùng chỉ xem và đánh dấu thông báo của chính mình, kể cả khi đổi vai trò.

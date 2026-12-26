@@ -12,6 +12,8 @@ import {
   describeRecordType,
   describeRole,
   describeStatus,
+  equipmentConditionNames,
+  labRoomStateNames,
   languageLabels,
   hiddenCodeText,
   milestoneNames,
@@ -166,6 +168,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   }
   if (typeof value === 'boolean') {
     if (key === 'passes') return [value ? 'Đạt' : 'Chưa đạt'];
+    if (key === 'inUse') return [value ? labRoomStateNames.inUse : labRoomStateNames.stopped];
     return [value ? 'Có' : 'Không'];
   }
   if (typeof value === 'number') {
@@ -180,6 +183,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (uuidPattern.test(value)) return [names[value] ?? names[value.toLowerCase()] ?? (key === 'fileId' ? missingFileText : missingRecordText)];
   if (hashPattern.test(value)) return [hiddenCodeText];
   if (key === 'status') return [describeStatus(value, recordType)];
+  if (key === 'condition') return [equipmentConditionNames[value] ?? value];
   if (key === 'role') return [describeRole(value)];
   if (key === 'portfolio') return [portfolioTextLabels[value] ?? value];
   if (key === 'academicRank') return [academicRankLabels[value] ?? value];

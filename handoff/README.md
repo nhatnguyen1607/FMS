@@ -19,6 +19,6 @@ Tasks and reports stay on this computer because the repository is public and the
 2. The worker is told only: `Read AGENTS.md, then do handoff/tasks/<number>-<name>.md.`
 3. The worker edits the allowed files, runs the checks and reports.
 4. The coordinator reruns the checks and reads the diff. Important changes also get a review by a second worker, who does not edit files.
-5. The coordinator commits, one commit per task, and updates `PROGRESS.md`.
+5. The coordinator commits and updates `PROGRESS.md`. Every pull request has exactly one commit. Fold local commits together, bring the branch onto the latest `main` and run every check of CI, then push once, when the work is final and approved. If a change is needed before merging, amend that commit and update only the branch of that pull request. Never rewrite `main` or a merged or shared branch.
 
 Tasks that touch the same file run one after another.
