@@ -13,11 +13,18 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
     /// <summary>The same DOI or the same title in one academic year is one output (UC-03 E1).</summary>
     internal const string IsSameWork = "o.academic_year=@same_year AND (lower(o.title)=lower(@same_title) OR lower(o.doi_or_code)=lower(@same_doi))";
 
+    private const string WaitingSince = $"""
+        CASE {ResearchSql.Status} WHEN '{OutputStatus.Pending}' THEN o.updated_at WHEN '{OutputStatus.Verified}' THEN o.verified_at END
+        """;
+
     private static readonly string Matching = $"""
         FROM research_outputs o JOIN users declarer ON declarer.id=o.declared_by
         LEFT JOIN faculties f ON f.id={ResearchSql.OutputFaculty}
         WHERE {ResearchSql.InScope} AND (NOT @mine OR {ResearchSql.IsAuthor("author.lecturer_id=@me")})
-        AND (@year IS NULL OR o.academic_year=@year) AND (@category IS NULL OR o.category=@category)
+        AND (@year IS NULL OR o.academic_year=@year) AND (@category IS NULL OR o.category=@category
+            OR (@category='INDEXED' AND o.category IN ('ISI_Q12','ISI_Q34','SCOPUS')))
+        AND (NOT @waiting OR (f.id=@scope_faculty AND NOT {ResearchSql.IsAuthor("author.lecturer_id=@me")}
+            AND ((@verify AND {ResearchSql.Status}='{OutputStatus.Pending}') OR (@approve AND {ResearchSql.Status}='{OutputStatus.Verified}'))))
         AND (@faculty IS NULL OR {ResearchSql.IsAuthor($"{HomeFaculty.Of("author.lecturer_id")}=@faculty")})
         AND (@department IS NULL OR {ResearchSql.IsAuthor(ResearchSql.BelongsTo("author.lecturer_id", "@department"))})
         AND (@search IS NULL OR o.title ILIKE @search OR o.doi_or_code ILIKE @search
@@ -28,10 +35,10 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         o.id,{ResearchSql.Status},{ResearchSql.ContentColumns},declarer.id,declarer.full_name,f.id,f.name,
         ARRAY(SELECT u.full_name FROM research_authors author JOIN users u ON u.id=author.lecturer_id
             WHERE author.output_id=o.id ORDER BY author.created_at,u.id),
-        (SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id AND author.lecturer_id=@me),o.created_at
+        (SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id AND author.lecturer_id=@me),o.created_at,{WaitingSince}
         """;
 
-    private const int SummaryWidth = 15;
+    private const int SummaryWidth = 16;
 
     internal async Task<OutputPage> FindAsync(OutputFilter filter, ResearchScope scope, CancellationToken ct)
     {
@@ -40,10 +47,14 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         await using var command = new NpgsqlCommand($"""
             SELECT {string.Join(',', OutputStatus.All.Select(status => $"count(*) FILTER (WHERE {ResearchSql.Status}='{status}')::int"))} {Matching};
             SELECT count(*)::int {listed};
-            SELECT {SummaryColumns} {listed} ORDER BY o.academic_year DESC,o.created_at DESC,o.id LIMIT @size OFFSET @skip
+            SELECT {SummaryColumns} {listed}
+            ORDER BY CASE WHEN @waiting THEN {WaitingSince} END,o.academic_year DESC,o.created_at DESC,o.id LIMIT @size OFFSET @skip
             """, connection);
         ResearchSql.AddScope(command, scope);
         Sql.AddSearch(command, filter.Search);
+        command.Parameters.AddWithValue("waiting", filter.Waiting);
+        command.Parameters.AddWithValue("verify", scope.CanVerify);
+        command.Parameters.AddWithValue("approve", scope.CanApprove);
         command.Parameters.AddWithValue("mine", filter.OnlyOwn);
         command.Parameters.AddWithValue("year", NpgsqlDbType.Smallint, (object?)filter.AcademicYear ?? DBNull.Value);
         Sql.AddText(command, "category", filter.Category);
@@ -177,5 +188,5 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
 
     private static OutputSummary ReadSummary(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1),
         ResearchSql.ReadContent(reader, 2), new(reader.GetGuid(8), reader.GetString(9)), Sql.ReadValue<Guid>(reader, 10), Sql.ReadText(reader, 11),
-        reader.GetFieldValue<string[]>(12), Sql.ReadText(reader, 13), reader.GetFieldValue<DateTimeOffset>(14));
+        reader.GetFieldValue<string[]>(12), Sql.ReadText(reader, 13), reader.GetFieldValue<DateTimeOffset>(14), Sql.ReadValue<DateTimeOffset>(reader, 15));
 }

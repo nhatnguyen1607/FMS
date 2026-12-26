@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -8,7 +8,7 @@ import { CouncilScreen } from './CouncilScreen';
 import { CouncilsScreen } from './CouncilsScreen';
 import { emptyCouncilsQuery, emptyThesesQuery } from './theses-query';
 import { ThesesScreen } from './ThesesScreen';
-import { thesisAddress } from './thesis-address';
+import { councilsAddress, thesesAddress, thesisAddress } from './thesis-address';
 import type { ThesisView } from './thesis-address';
 import { ThesisScreen } from './ThesisScreen';
 import './theses.css';
@@ -35,8 +35,8 @@ export function ThesesPage({ session, view, navigation, navigationLabel, onExit,
   onOpen: (view: ThesisView) => void;
 }) {
   // Kept here so the filters are still set after a look at one record.
-  const [thesesQuery, setThesesQuery] = useState(emptyThesesQuery);
-  const [councilsQuery, setCouncilsQuery] = useState(emptyCouncilsQuery);
+  const [thesesQuery, setThesesQuery] = useAddressQuery(thesesAddress, emptyThesesQuery);
+  const [councilsQuery, setCouncilsQuery] = useAddressQuery(councilsAddress, emptyCouncilsQuery);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);
   const list: ThesisView = { area: view.area, id: null };

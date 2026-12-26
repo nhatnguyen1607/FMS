@@ -18,6 +18,7 @@ import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import { YearFilter } from '../../shared/YearFilter';
 import { ProjectForm } from './ProjectForm';
 import {
+  canDecideProjects,
   canFilterByFaculty,
   canFilterProjectsByDepartment,
   canFilterProjectsByMine,
@@ -79,28 +80,28 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
           label: 'Chờ duyệt',
           amount: data.counts.waiting,
           pressed: query.state === 'WAITING' && query.overdue === '',
-          onChoose: () => change(toggleProjectGroup(query, { state: 'WAITING' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { state: 'WAITING' }), waiting: '' }),
         },
         {
           key: 'IN_PROGRESS',
           label: studentResearchStateLabels.IN_PROGRESS,
           amount: data.counts.inProgress,
           pressed: query.state === 'IN_PROGRESS' && query.overdue === '',
-          onChoose: () => change(toggleProjectGroup(query, { state: 'IN_PROGRESS' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { state: 'IN_PROGRESS' }), waiting: '' }),
         },
         {
           key: 'SUBMITTED',
           label: studentResearchStateLabels.SUBMITTED,
           amount: data.counts.submitted,
           pressed: query.state === 'SUBMITTED' && query.overdue === '',
-          onChoose: () => change(toggleProjectGroup(query, { state: 'SUBMITTED' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { state: 'SUBMITTED' }), waiting: '' }),
         },
         {
           key: 'FINISHED',
           label: 'Đã nghiệm thu',
           amount: data.counts.finished,
           pressed: query.state === 'FINISHED' && query.overdue === '',
-          onChoose: () => change(toggleProjectGroup(query, { state: 'FINISHED' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { state: 'FINISHED' }), waiting: '' }),
         },
       ]}
       alerts={[
@@ -111,7 +112,7 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
           label: 'Quá hạn',
           amount: data.counts.overdue,
           pressed: query.overdue === 'true',
-          onChoose: () => change(toggleProjectGroup(query, { overdue: 'true' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { overdue: 'true' }), waiting: '' }),
         },
         {
           key: 'RETURNED',
@@ -120,7 +121,7 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
           label: studentResearchStateLabels.RETURNED,
           amount: data.counts.returned,
           pressed: query.state === 'RETURNED' && query.overdue === '',
-          onChoose: () => change(toggleProjectGroup(query, { state: 'RETURNED' })),
+          onChoose: () => change({ ...toggleProjectGroup(query, { state: 'RETURNED' }), waiting: '' }),
         },
       ]} />}
 
@@ -141,6 +142,15 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
               checked={query.mine === 'true'}
               onChange={event => change({ mine: event.target.checked ? 'true' : '' })} />
             <span>Chỉ đề tài của tôi</span>
+          </label>
+        )}
+        {(canDecideProjects(active) || query.waiting === 'true') && (
+          <label className="workspace-check">
+            <input
+              type="checkbox"
+              checked={query.waiting === 'true'}
+              onChange={event => change(event.target.checked ? { waiting: 'true', state: '', overdue: '' } : { waiting: '' })} />
+            <span>Chờ tôi xử lý</span>
           </label>
         )}
       </FilterBar>

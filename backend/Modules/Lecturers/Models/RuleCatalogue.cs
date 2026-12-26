@@ -21,6 +21,7 @@ internal static class RuleCatalogue
         new(RuleCodes.LanguagePrefix + "VI", RuleDefinition.Coefficient, 0, 10),
         new(RuleCodes.LanguagePrefix + "EN", RuleDefinition.Coefficient, 0, 10),
         new(RuleCodes.ThesisHours, RuleDefinition.Coefficient, 0, 1000),
+        new(RuleCodes.IndexedPaperTarget, RuleDefinition.Limit, 1, 10000, IsWhole: true),
         new(RuleCodes.SupervisedTheses, RuleDefinition.Limit, 1, 1000, IsWhole: true),
         .. WeightCodes.Select(code => new RuleDefinition(code, RuleDefinition.Coefficient, 0, 100)),
         new(RuleCodes.PassMark, RuleDefinition.Limit, 0, 10),

@@ -7,6 +7,7 @@ public static class RuleCodes
     public const string ClassSize = "K_SIZE";
     public const string LanguagePrefix = "K_LANG_";
     public const string ThesisHours = "THESIS_HOURS";
+    public const string IndexedPaperTarget = "INDEXED_PAPER_TARGET";
     public const string SupervisedTheses = "SUPERVISED_THESES";
     public const string SupervisorWeight = "THESIS_WEIGHT_SUPERVISOR";
     public const string ReviewerWeight = "THESIS_WEIGHT_REVIEWER";

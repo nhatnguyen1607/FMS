@@ -20,7 +20,7 @@ internal sealed record SyllabusContent(string? ChangeNote, IReadOnlyList<CourseO
 
 /// <summary>Status is the one of the open version, otherwise APPROVED or NONE. IsOutdated is about the approved version.</summary>
 internal sealed record CourseSummary(Guid Id, string Code, string Name, string DepartmentName, string FacultyName, string Status,
-    int? ApprovedVersion, DateTimeOffset? ApprovedAt, bool IsOutdated);
+    int? ApprovedVersion, DateTimeOffset? ApprovedAt, bool IsOutdated, DateTimeOffset? WaitingSince);
 
 internal sealed record CoursePage(IReadOnlyList<CourseSummary> Items, int Total, int Page, int PageSize, IReadOnlyDictionary<string, int> Counts);
 

@@ -30,6 +30,8 @@ Versions of the detailed syllabus of a course, its outcomes (CLO) and the matrix
 
 ## Business rules
 
+- Review lists sort by the time the open version reached its current step. Other states have no `waitingSince`.
+
 - The status goes `DRAFT`, `HEAD_REVIEW`, `VICE_DEAN_REVIEW`, `DEAN_REVIEW`, `APPROVED`. `RETURNED` needs a reason, and the version starts again at the department head.
 - A faculty without an active vice dean for training skips that step. This is looked up when it matters, so a syllabus never waits for somebody who has left.
 - Everybody decides at their own step, also about a syllabus they wrote. No step is left out.

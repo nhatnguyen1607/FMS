@@ -32,6 +32,8 @@ Missing hours are only sent to the lecturer, the head of their department and th
 
 ## Business rules
 
+- Proposed and overdue lists use the last submission in history, oldest first. Overdue means still proposed after 48 hours.
+
 - A plan is submitted and reviewed as a whole. Its status goes `DRAFT`, `DEPT_PROPOSED`, `DEAN_APPROVED`, `SYNCED_SIS` (document 02, section 2.2) or `REJECTED` (document 04, UC-01 E3).
 - A rejection needs a reason. So does a Dean who reopens an approved plan, which returns to `DRAFT`.
 - Only a `DRAFT` or `REJECTED` plan can be edited. Every change starts with `PlanLock`.

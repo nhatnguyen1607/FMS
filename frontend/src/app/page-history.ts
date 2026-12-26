@@ -5,6 +5,10 @@ function readPosition(): number | null {
   return typeof saved === 'number' ? saved : null;
 }
 
+export function isAtCurrentPosition(): boolean {
+  return readPosition() === position;
+}
+
 /** Numbers the page that was loaded, so a refused step back or forward can be undone. */
 export function startPageHistory() {
   position = readPosition() ?? window.history.length - 1;

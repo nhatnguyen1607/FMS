@@ -73,6 +73,8 @@ export type StudentClassSummary = {
 export type ClassesCounts = {
   withAdviser: number;
   withoutAdviser: number;
+  warned: number | null;
+  warnedClasses: number | null;
 };
 
 export type ClassesPage = Page<StudentClassSummary> & {

@@ -13,7 +13,7 @@ internal sealed class ReportReader(LabPage lists)
             AND (@search IS NULL OR p.description ILIKE @search OR p.outcome ILIKE @search OR e.code ILIKE @search
                 OR e.name ILIKE @search OR r.code ILIKE @search OR r.name ILIKE @search OR author.full_name ILIKE @search)
         """;
-    private const string Filtered = "(@status IS NULL OR p.status=@status)";
+    private const string Filtered = "(@status IS NULL OR p.status=@status OR (@status='OPEN' AND p.status IN ('NEW','IN_PROGRESS')))";
 
     internal Task<object> ListAsync(LabFilter filter, LabScope scope, CancellationToken ct) =>
         lists.ReadAsync(filter, scope, $"""
@@ -22,7 +22,8 @@ internal sealed class ReportReader(LabPage lists)
             """, $"""
             SELECT p.id,e.id,e.code,e.name,e.condition,r.id,r.code,r.name,p.description,p.status,
                 author.id,author.full_name,handler.id,handler.full_name,p.outcome,p.created_at,p.updated_at
-            {From} AND {Filtered} ORDER BY (p.status='DONE'),p.created_at DESC,p.id LIMIT @size OFFSET @offset
+            {From} AND {Filtered}
+            ORDER BY CASE WHEN @status='OPEN' THEN p.created_at END,(p.status='DONE'),p.created_at DESC,p.id LIMIT @size OFFSET @offset
             """, row => new { @new = row.GetInt64(1), inProgress = row.GetInt64(2), done = row.GetInt64(3) },
             row => ReadItem(row, scope), ct);
 

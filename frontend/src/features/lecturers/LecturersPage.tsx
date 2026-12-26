@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -38,7 +38,7 @@ export function LecturersPage({ session, lecturerId, onOpen, navigation, navigat
   accountControls?: ReactNode;
 }) {
   // Kept here so the filters and the page are still set after a look at a profile.
-  const [query, setQuery] = useState(emptyLecturersQuery);
+  const [query, setQuery] = useAddressQuery(lecturersAddress, emptyLecturersQuery);
   const { role, facultyName } = session.activeAssignment;
   const { heading, subtitle } = describeScreen(session, lecturerId);
 

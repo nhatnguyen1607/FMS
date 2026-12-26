@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -36,8 +36,8 @@ export function StudentResearchPage({ session, view, navigation, navigationLabel
   accountControls?: ReactNode;
   onOpen: (view: StudentResearchView) => void;
 }) {
-  const [projectsQuery, setProjectsQuery] = useState(emptyProjectsQuery);
-  const [conferencesQuery, setConferencesQuery] = useState(emptyConferencesQuery);
+  const [projectsQuery, setProjectsQuery] = useAddressQuery(studentResearchAddress({ area: 'student-projects', id: null }), emptyProjectsQuery);
+  const [conferencesQuery, setConferencesQuery] = useAddressQuery(studentResearchAddress({ area: 'conferences', id: null }), emptyConferencesQuery);
 
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active.facultyName);

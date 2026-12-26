@@ -16,11 +16,11 @@ import { YearFilter } from '../../shared/YearFilter';
 import { DeclareForm } from './DeclareForm';
 import { OutputStrip } from './OutputStrip';
 import { OutputsTable, OwnOutputsTable } from './OutputTables';
-import { canExportOutputs } from './research-access';
+import { canDecideOutputs, canExportOutputs } from './research-access';
 import { categories } from './research-api';
 import type { Department, OutputPage } from './research-api';
 import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
-import type { OutputsQuery } from './research-query';
+import type { CategoryFilter, OutputsQuery } from './research-query';
 import type { OpenView } from './ResearchParts';
 
 const noun = 'công trình';
@@ -59,7 +59,7 @@ export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: Li
 
   return <>
     <ScreenMessages action={action} sources={[semesters, faculties, departments, outputs]} />
-    {outputs.data && <OutputStrip counts={outputs.data.counts} status={query.status} onChoose={status => change({ status })} />}
+    {outputs.data && <OutputStrip counts={outputs.data.counts} status={query.status} onChoose={status => change({ status, waiting: '' })} />}
     <FilterBar label="Bộ lọc công trình" total={outputs.data?.total} noun={noun} active={hasActiveFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm công trình" placeholder={isOwnList ? 'Tên công trình hoặc DOI' : 'Tên, DOI hoặc giảng viên'} value={searchText} onChange={setSearchText} />
       <YearFilter years={years} value={query.academicYear} allLabel="Tất cả năm học" onChange={academicYear => change({ academicYear })} />
@@ -67,11 +67,21 @@ export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: Li
       {choosesDepartment && <DepartmentFilter departments={departments.data ?? []} facultyId={isAdmin ? query.facultyId : active.facultyId}
         value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
       <label>Loại công trình
-        <select value={query.category} onChange={event => change({ category: event.target.value as OutputsQuery['category'] })}>
+        <select value={query.category} onChange={event => change({ category: event.target.value as CategoryFilter })}>
           <option value="">Tất cả các loại</option>
+          <option value="INDEXED">ISI và Scopus</option>
           {Object.entries(categories).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
         </select>
       </label>
+      {((!isOwnList && canDecideOutputs(active)) || query.waiting === 'true') && (
+        <label className="workspace-check">
+          <input
+            type="checkbox"
+            checked={query.waiting === 'true'}
+            onChange={event => change(event.target.checked ? { waiting: 'true', status: '' } : { waiting: '' })} />
+          <span>Chờ tôi xử lý</span>
+        </label>
+      )}
     </FilterBar>
     {!isOwnList && canExportOutputs(active.role) && <div className="workspace-actions">
       <ExportButton path={outputsExportPath(query)} fallbackName="nghien-cuu.xlsx" />

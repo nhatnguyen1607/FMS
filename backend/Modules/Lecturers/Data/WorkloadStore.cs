@@ -19,7 +19,7 @@ internal sealed class WorkloadStore(NpgsqlDataSource database, WorkloadReader re
         if (await ClosedYears.FindAsync(change.Connection, academicYear, facultyId, [], ct)) return new(409, IClosedYears.Problem);
 
         var workloads = await reader.ReadFacultyAsync(change.Connection, facultyId, academicYear, ct);
-        var problems = await reader.FindProblemsAsync(change.Connection, facultyId, academicYear, workloads, ct);
+        var (problems, _) = await reader.FindProblemsAsync(change.Connection, facultyId, academicYear, workloads, ct);
         if (problems.Count > 0) return new(409, $"Chưa chốt được năm học. {string.Join(" ", problems)}");
 
         foreach (var workload in workloads)

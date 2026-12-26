@@ -14,8 +14,12 @@ internal static class OverviewEndpoints
     internal static void MapOverview(this RouteGroupBuilder api)
     {
         api.MapGet("/classes", (HttpContext http, ClassReader store, CancellationToken ct) =>
-            ReadAsync(http, AdvisingRules.Allowed, async scope => ClassFilter.Read(http.Request.Query) is { } filter
-                ? Detail(await store.ListAsync(scope, filter, ct)) : BadFilter()));
+            ReadAsync(http, AdvisingRules.Allowed, async scope =>
+            {
+                if (ClassFilter.Read(http.Request.Query) is not { } filter) return BadFilter();
+                if (filter.Warned && !AdvisingRules.Warnings(scope)) return Forbidden();
+                return Detail(await store.ListAsync(scope, filter, ct));
+            }));
         api.MapGet("/classes/options", (HttpContext http, ClassReader store, CancellationToken ct) =>
             ReadAsync(http, AdvisingRules.Allowed, async scope => Results.Ok(await store.OptionsAsync(scope, ct))));
         api.MapGet("/classes/{id:guid}", (HttpContext http, Guid id, ClassReader store, CancellationToken ct) =>

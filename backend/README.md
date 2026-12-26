@@ -34,6 +34,18 @@ Người được tạo theo cách này tạm lấy email làm tên. Tên Google
 
 `GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20).
 
+## Bộ lọc cho trang tổng quan
+
+Các danh sách giữ phạm vi của vai trò đang chọn. `total` là số dòng khớp trước khi phân trang. Gửi cờ bằng `true` hoặc bỏ qua.
+
+- Phân công và hội đồng trả `submittedAt` theo lần gửi mới nhất và `overdue` khi còn chờ quá 48 giờ. Lọc theo trạng thái chờ hoặc `overdue=true` đưa hồ sơ chờ lâu nhất lên đầu. Đơn từ quá hạn tính từ lúc nhận bước hiện tại. Khóa luận lọc `late=true` xếp theo hạn gần nhất đã trễ, ngày cũ trước.
+- Đề cương lọc theo bước duyệt xếp theo `waitingSince`. Công trình, đề tài sinh viên và hội thảo nhận `waiting=true` cho việc người xem được xử lý, xếp theo thời gian bắt đầu chờ từ sớm đến muộn. Ngoài bước chờ, `waitingSince` là null. Công trình nhận `category=INDEXED` để gộp ISI và Scopus.
+- Lịch đặt phòng lọc `waiting=true` và báo hỏng lọc `status=OPEN` (mới hoặc đang xử lý) xếp theo thời điểm tạo, cũ trước.
+- Phổ điểm lọc `highFailure=true` xếp theo tỷ lệ trượt giảm dần. Lớp lọc `warned=true` xếp theo số sinh viên bị cảnh báo giảm dần. `counts.warned` đếm sinh viên, `counts.warnedClasses` đếm lớp. Admin IT nhận null cho cả hai và lỗi 403 khi dùng bộ lọc.
+- Giờ cả năm có `counts.missingHours` cộng số giờ thiếu đã biết trước khi lọc trạng thái. Chỉ Trưởng khoa được dùng `overloaded=true` để xem người vượt 150% định mức đã giảm, tỷ lệ cao trước. Trưởng Bộ môn nhận null ở `counts.overloaded` và lỗi 403 nếu dùng bộ lọc.
+- Trưởng khoa nhận thêm `departments` và `faculty` cho cả năm, độc lập với bộ lọc. Giờ dạy gồm cả giờ khóa luận. Từng tỷ lệ dùng tổng giờ chia tổng định mức của những người đủ số liệu. `incomplete` đếm người thiếu số liệu. Khi chưa duyệt hệ số hoặc tổng định mức bằng 0, giờ, định mức và tỷ lệ đều là null.
+- Giáo vụ Khoa nhập chỉ tiêu bài ISI và Scopus `INDEXED_PAPER_TARGET` từ 1 đến 10000, chỉ nhận số nguyên. Trưởng khoa duyệt lại khi thay đổi. Chỉ tiêu này không tính giờ và một mình nó không đủ để chốt năm.
+
 ## API giảng viên
 
 Module Lecturers giữ hồ sơ giảng viên: học hàm, học vị (nhận từ nhà trường, chỉ xem), hướng nghiên cứu, văn bằng và chứng chỉ. Giảng viên là người có ít nhất một vai trò Trưởng khoa, Phó Trưởng khoa, Trưởng Bộ môn hoặc Giảng viên. Địa chỉ gốc là `/api/v1/lecturers`. Yêu cầu thay đổi dữ liệu cần header `X-FMS-Request: 1`.

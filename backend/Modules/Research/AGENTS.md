@@ -54,6 +54,8 @@ Plans cannot be approved after the conference day. Proceedings can be replaced s
 
 ## Business rules
 
+- Use `category=INDEXED` for ISI and Scopus together. With `waiting=true`, show only outputs the caller may verify or approve and proposals they may decide or record, oldest step first. Keep this in sync with `OutputRules` and `Proposal.Decisions`.
+
 - The table has `PENDING`, `VERIFIED` and `REJECTED` (document 02, section 2.3). An approval is `approved_at` on a verified row; the API calls it `APPROVED`.
 - A return needs a reason. A corrected output is checked from the start.
 - The same DOI or the same title appears once in an academic year (UC-03 E1), whatever its category. The prefix of a DOI, capitals and extra spaces do not matter. A co-author joins the existing output.

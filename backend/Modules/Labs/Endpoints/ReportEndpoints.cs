@@ -10,7 +10,7 @@ namespace Fms.Labs.Endpoints;
 
 internal static class ReportEndpoints
 {
-    private static readonly string[] Statuses = ["NEW", "IN_PROGRESS", "DONE"];
+    private static readonly string[] Statuses = ["NEW", "IN_PROGRESS", "DONE", "OPEN"];
 
     internal static void MapReports(this RouteGroupBuilder api)
     {

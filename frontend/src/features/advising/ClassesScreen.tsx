@@ -55,23 +55,34 @@ export function ClassesScreen({ active, query, onQueryChange, onOpen }: {
   return <>
     <ScreenMessages action={{ notice: '', error: '' }} sources={[semesters, faculties, classes]} />
     {data && <StatusStrip
-      label="Số lớp sinh viên theo tình trạng cố vấn"
+      label="Số lớp sinh viên theo tình trạng"
       stations={[{
         key: 'withAdviser',
         label: 'Có cố vấn',
         amount: data.counts.withAdviser,
         pressed: query.withoutAdviser === 'false',
-        onChoose: () => change({ withoutAdviser: toggleClassesAdviser(query, 'false') }),
+        onChoose: () => change({ withoutAdviser: toggleClassesAdviser(query, 'false'), warned: '' }),
       }]}
-      alerts={[{
-        key: 'withoutAdviser',
-        icon: 'alert',
-        tone: 'warning',
-        label: 'Chưa có cố vấn',
-        amount: data.counts.withoutAdviser,
-        pressed: query.withoutAdviser === 'true',
-        onChoose: () => change({ withoutAdviser: toggleClassesAdviser(query, 'true') }),
-      }]} />}
+      alerts={[
+        {
+          key: 'withoutAdviser',
+          icon: 'alert',
+          tone: 'warning',
+          label: 'Chưa có cố vấn',
+          amount: data.counts.withoutAdviser,
+          pressed: query.withoutAdviser === 'true',
+          onChoose: () => change({ withoutAdviser: toggleClassesAdviser(query, 'true'), warned: '' }),
+        },
+        ...(maySeeWarnings ? [{
+          key: 'warned',
+          icon: 'alert' as const,
+          tone: 'danger' as const,
+          label: 'Có sinh viên bị cảnh báo',
+          amount: data.counts.warnedClasses ?? 0,
+          pressed: query.warned === 'true',
+          onChoose: () => change(query.warned === 'true' ? { warned: '' } : { withoutAdviser: '', warned: 'true' }),
+        }] : []),
+      ]} />}
     <FilterBar label="Bộ lọc lớp sinh viên" total={data?.total} noun={noun} active={filtered} onClear={clearFilters}>
       <SearchFilter label="Tìm lớp" placeholder="Mã lớp hoặc tên cố vấn" value={searchText} onChange={setSearchText} />
       <SemesterFilter

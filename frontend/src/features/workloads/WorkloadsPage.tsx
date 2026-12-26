@@ -1,11 +1,12 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { MyWorkloadScreen } from './MyWorkloadScreen';
 import { RulesScreen } from './RulesScreen';
 import { emptyWorkloadsQuery } from './workloads-api';
+import { workloadsAddress } from './workloads-address';
 import type { WorkloadsView } from './workloads-address';
 import { WorkloadsScreen } from './WorkloadsScreen';
 import './workloads.css';
@@ -28,7 +29,7 @@ export function WorkloadsPage({ session, view, navigation, navigationLabel, onEx
   sessionError: string;
   accountControls?: ReactNode;
 }) {
-  const [query, setQuery] = useState(emptyWorkloadsQuery);
+  const [query, setQuery] = useAddressQuery(workloadsAddress({ area: 'workloads' }), emptyWorkloadsQuery);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);
 

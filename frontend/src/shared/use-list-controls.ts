@@ -8,6 +8,12 @@ const typingDelay = 300;
 /** Text that is applied to the list shortly after the last key. `onApply` must keep its identity between renders. */
 export function useSearchText(applied: string, onApply: (text: string) => void) {
   const [text, setText] = useState(applied);
+  const [lastApplied, setLastApplied] = useState(applied);
+
+  if (applied !== lastApplied) {
+    setLastApplied(applied);
+    setText(applied);
+  }
 
   useEffect(() => {
     if (text === applied) return;

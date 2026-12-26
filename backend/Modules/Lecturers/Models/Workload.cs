@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Fms.Lecturers.Interfaces;
 
 namespace Fms.Lecturers.Models;
@@ -21,10 +22,15 @@ internal sealed record Closing(DateTimeOffset At, string By);
 internal sealed record Workload(WorkloadPerson Person, Quota Quota, Hours Hours, IReadOnlyList<string> MissingForTeaching,
     IReadOnlyList<string> MissingForResearch, Closing? Closing)
 {
-    private decimal? Balance => Hours.Teaching + Hours.Thesis - (Quota.Teaching - Quota.Reduction);
+    internal decimal? TeachingHours => Hours.Teaching + Hours.Thesis;
+    internal decimal? TeachingQuota => Quota.Teaching - Quota.Reduction;
+    internal bool Overloaded => TeachingLimit.Exceeded(TeachingHours, TeachingQuota);
+    internal decimal? Share => TeachingQuota == 0 ? decimal.MaxValue : TeachingHours / TeachingQuota;
+    private decimal? Balance => TeachingHours - TeachingQuota;
 
     internal decimal? Overtime => Balance is { } balance ? Math.Max(0, balance) : null;
     internal decimal? MissingHours => Balance is { } balance ? Math.Max(0, -balance) : null;
+    internal string State => WorkloadState.Of(IsComplete, MissingHours);
     internal bool IsComplete => Quota.IsComplete && Balance is not null && Hours.Research is not null;
 
     internal static Workload Calculate(WorkloadPerson person, Quota quota, ILookup<WorkloadPart, WorkloadItem> items)
@@ -62,19 +68,23 @@ internal sealed record WorkloadRow(WorkloadPerson Person, string State, decimal?
     WorkloadNumbers? Numbers)
 {
     internal static WorkloadRow For(Workload workload, WorkloadScope scope) => scope.SeesNumbers
-        ? new(workload.Person, WorkloadState.Of(workload.IsComplete, workload.MissingHours), workload.MissingHours,
+        ? new(workload.Person, workload.State, workload.MissingHours,
             [.. workload.MissingForTeaching.Union(workload.MissingForResearch)], WorkloadNumbers.From(workload))
         : new(workload.Person, WorkloadState.Of(true, workload.MissingHours), workload.MissingHours,
             workload.MissingHours is null ? workload.MissingForTeaching : [], null);
 }
 
-internal sealed record WorkloadCounts(int Incomplete, int Below, int Met);
+internal sealed record WorkloadCounts(int Incomplete, int Below, int Met, int? Overloaded, decimal MissingHours);
 
 /// <summary>The problems say why the year cannot be closed yet.</summary>
 internal sealed record YearState(DateTimeOffset? ClosedAt, string? ClosedBy, IReadOnlyList<string> Problems);
 
 /// <summary>Only the Dean closes a year, so others get no year state.</summary>
-internal sealed record WorkloadPage(List<WorkloadRow> Items, int Total, int Page, int PageSize, WorkloadCounts Counts, YearState? Year);
+internal sealed record WorkloadPage(List<WorkloadRow> Items, int Total, int Page, int PageSize, WorkloadCounts Counts, YearState? Year,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    DepartmentHours[]? Departments,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    DepartmentHours? Faculty);
 
 internal sealed record OwnItem(string Part, Guid RecordId, string Title, string Detail, decimal? Hours, IReadOnlyList<string> Missing);
 

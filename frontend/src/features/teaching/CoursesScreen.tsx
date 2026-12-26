@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { changeFilters, hasActiveFilters, listPath } from '../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
@@ -7,6 +8,7 @@ import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
+import { coursesAddress } from './teaching-address';
 import type { CourseOptions, CoursePage } from './teaching-api';
 
 const emptyQuery = { search: '', facultyId: '', departmentId: '', page: 1 };
@@ -14,15 +16,15 @@ const coursesNoun = 'học phần';
 
 export function CoursesScreen({ active }: { active: Assignment }) {
   const isAdmin = active.role === 'Admin';
-  const [query, setQuery] = useState(emptyQuery);
+  const [query, setQuery] = useAddressQuery(coursesAddress, emptyQuery);
   const { page, ...filters } = query;
   const courses = useServerData<CoursePage>(listPath('/courses', filters, page));
   const options = useServerData<CourseOptions>('/courses/options');
   const faculties = useServerData<{ id: string; name: string }[]>(isAdmin ? '/faculties' : null);
 
-  const applySearch = useCallback((search: string) => setQuery(current => changeFilters(current, { search })), []);
+  const applySearch = useCallback((search: string) => setQuery(current => changeFilters(current, { search })), [setQuery]);
   const [searchText, setSearchText] = useSearchText(query.search, applySearch);
-  const showPage = useCallback((next: number) => setQuery(current => ({ ...current, page: next })), []);
+  const showPage = useCallback((next: number) => setQuery(current => ({ ...current, page: next })), [setQuery]);
   useLastPage(courses, page, showPage);
   const change = (changes: Partial<typeof filters>) => setQuery(current => changeFilters(current, changes));
 

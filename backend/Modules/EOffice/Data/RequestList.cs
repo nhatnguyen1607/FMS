@@ -43,7 +43,7 @@ internal sealed class RequestList(NpgsqlDataSource database)
 
         await using var page = new NpgsqlCommand($"""
             SELECT {RequestSql.Item} {From} AND ({Filtered})
-            ORDER BY ({RequestRules.MayDecide}) DESC,
+            ORDER BY CASE WHEN @overdue THEN s.received_at END, ({RequestRules.MayDecide}) DESC,
                 CASE WHEN {RequestRules.MayDecide} THEN s.received_at END, r.created_at DESC,r.id
             LIMIT @size OFFSET @offset
             """, connection, transaction);

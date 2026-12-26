@@ -1,8 +1,9 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
+import { notificationsAddress } from './notifications-address';
 import type { NotificationItem, NotificationTarget } from './notifications-api';
 import { emptyNotificationsQuery } from './notifications-query';
 import { NotificationsScreen } from './NotificationsScreen';
@@ -19,7 +20,7 @@ export function NotificationsPage({ session, navigation, navigationLabel, onExit
   resolveTarget: (item: Pick<NotificationItem, 'recordType' | 'openId' | 'recordName'>) => NotificationTarget;
   onUnreadChange: () => void;
 }) {
-  const [query, setQuery] = useState(emptyNotificationsQuery);
+  const [query, setQuery] = useAddressQuery(notificationsAddress, emptyNotificationsQuery);
   const active = session.activeAssignment;
 
   return <WorkspaceFrame

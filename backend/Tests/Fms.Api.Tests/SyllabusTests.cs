@@ -128,9 +128,13 @@ public sealed class SyllabusTests(DatabaseFixture database)
     {
         var scenario = await SyllabusScenario.CreateAsync(database);
         await scenario.AddCourseAsync(scenario.OtherDepartment);
-        await scenario.CreateDraftAsync();
+        var draft = await scenario.CreateDraftAsync();
         var all = await ResearchScenario.GetAsync(scenario.Dean, SyllabusesPath);
         Assert.Equal((2, 1, 1), (all.GetProperty("total").GetInt32(), all.GetProperty("counts").GetProperty("DRAFT").GetInt32(), all.GetProperty("counts").GetProperty("NONE").GetInt32()));
+        Assert.Equal(JsonValueKind.Null, (await FindAsync(scenario.Head, "status=DRAFT")).GetProperty("waitingSince").ValueKind);
+        Assert.Equal(Done, await scenario.StepAsync(scenario.Lecturer, draft, "submit"));
+        var pending = await FindAsync(scenario.Head, "status=HEAD_REVIEW");
+        Assert.Equal(JsonValueKind.String, pending.GetProperty("waitingSince").ValueKind);
         Assert.Equal("NONE", (await FindAsync(scenario.Dean, $"departmentId={scenario.OtherDepartment}")).GetProperty("status").GetString());
         Assert.Equal(1, (await ResearchScenario.GetAsync(scenario.Lecturer, SyllabusesPath)).GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.BadRequest, await ResearchScenario.StatusAsync(scenario.Dean, $"{SyllabusesPath}?status=OTHER"));

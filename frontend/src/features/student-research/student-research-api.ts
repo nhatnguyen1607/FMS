@@ -28,6 +28,7 @@ export type StudentProjectSummary = {
   state: ProjectState;
   overdue: boolean;
   mayDecide: boolean;
+  waitingSince: string | null;
 };
 
 export type StudentProjectCounts = {
@@ -88,6 +89,7 @@ export type ConferenceSummary = {
   state: ConferenceState;
   hasProceedings: boolean;
   mayDecide: boolean;
+  waitingSince: string | null;
 };
 
 export type ConferenceCounts = {

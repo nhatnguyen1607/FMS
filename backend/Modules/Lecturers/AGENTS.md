@@ -41,6 +41,8 @@ Quotas are only for the person and the Dean (NFR-SEC-01).
 
 ## Business rules
 
+- Only the Dean may filter by `overloaded=true` or see faculty and department rates. Sum known hours and reduced quotas before dividing. Unknown values are counted separately for teaching and research. The indexed paper target is a whole limit from 1 to 10000 and cannot qualify a year for closing.
+
 - `LecturerScope.For` decides who may look at other people. `LecturerDirectory.FindAccessAsync` decides everything about one profile; call it before every read or change.
 - Every query uses `VisibleRoles`, so roles and departments of other faculties are never shown, not even through a filter. Only the owner of a profile sees all of their own roles.
 - Outside the scope and not a lecturer give the same 404.

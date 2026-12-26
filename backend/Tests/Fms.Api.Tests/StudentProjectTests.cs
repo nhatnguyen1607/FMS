@@ -96,6 +96,12 @@ public sealed class StudentProjectTests(DatabaseFixture database)
         var later = await s.RegisterAsync("Xa", days: 5);
         var nearer = await s.RegisterAsync("Gần", days: 2);
         var query = $"{Projects}?academicYear=2026&departmentId={s.Department}&facultyId={s.Faculty}";
+        var waiting = await GetAsync(s.Dean, query + "&waiting=true");
+        Assert.Equal(2, waiting.GetProperty("total").GetInt32());
+        Assert.Equal([Key(later), Key(nearer)], waiting.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
+        Assert.All(waiting.GetProperty("items").EnumerateArray(), item => Assert.True(item.GetProperty("mayDecide").GetBoolean()));
+        Assert.Equal(0, (await GetAsync(s.Teacher, query + "&waiting=true")).GetProperty("total").GetInt32());
+        Assert.Equal(BadRequest, await StatusAsync(s.Dean, query + "&waiting=no"));
         var page = await GetAsync(s.Dean, query + "&state=WAITING&pageSize=1&page=2");
         Assert.Equal(2, page.GetProperty("total").GetInt32());
         Assert.Equal(Key(later), page.GetProperty("items")[0].GetProperty("id").GetGuid());
@@ -109,6 +115,8 @@ public sealed class StudentProjectTests(DatabaseFixture database)
         page = await GetAsync(s.Teacher, query + "&overdue=true&search=%25");
         Assert.True(Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("overdue").GetBoolean());
         Assert.Equal(Done, (await s.Upload(s.Teacher, late, "report")).Status);
+        var submitted = await GetAsync(s.Secretary, query + "&waiting=true");
+        Assert.Equal(Key(late), Assert.Single(submitted.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.False((await GetAsync(s.Teacher, late)).GetProperty("overdue").GetBoolean());
         foreach (var bad in new[] { "state=APPROVED", "page=0", "pageSize=101", "mine=yes", "departmentId=x", "academicYear=x", "overdue=no" })
             Assert.Equal(BadRequest, await StatusAsync(s.Dean, Projects + "?" + bad));

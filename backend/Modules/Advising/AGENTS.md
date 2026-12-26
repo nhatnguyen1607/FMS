@@ -21,6 +21,8 @@ Dean, Vice Dean for training and Secretary read their faculty. Department Heads 
 
 ## Business rules
 
+- The class filter `warned=true` sorts by warning count, highest first. Admin IT cannot use it and receives null warning totals. High failure lists sort by the unrounded rate.
+
 - The school sends adviser periods, results and warnings. FMS takes the full list of periods for each class included in the delivery and updates results and summaries by their keys.
 - Only students still studying count toward class size, warnings and counselling. Count each student counselled in that class in the selected semester once. Department Heads see warning counts for their classes. Admin IT sees no warnings.
 - Students who leave keep their results, awards and notes. Writers may correct an existing note but cannot select a former student for counselling.

@@ -28,13 +28,13 @@ Update this file in the same commit as the work it describes.
 - Advising: the offices send student classes, advisers, course results and semester summaries as files, which FMS only shows. The adviser of today writes class meetings and counselling notes and may correct their own; earlier texts stay readable in the notebook and the general history hides them. The Dean, the Vice Dean for training and the Secretary see the results of the faculty, an adviser those of their classes, and a department head only grade distributions without any single grade. Warning levels come from the training office; a department head sees only how many students of a class have one, Admin IT does not. Everybody who is studying is advised, warned or not. Whoever was expelled or has graduated stays readable but gets no new notes. The list of scholarships is shown as the responsible office decided it.
 - Student research: a supervisor registers a group of 1 to 20 students with one leader. The Vice Dean for research endorses and the Dean approves; without another such Vice Dean the Dean decides alone. The supervisor hands in the report, the Secretary records passed or failed with the minutes and may correct the result with a reason. Nobody decides about their own project.
 - Conferences: the Secretary writes the plan, the same two people approve it, and the proceedings are added from the day of the conference. Lecturers see approved conferences without the plan.
-- The first dashboard was removed. It is still in the Git history.
+- Dashboard: the first screen of every role shows summary numbers, what needs attention and what waits for that person. Each number opens the list it counts, with the same filters in the address. Requests can be approved or rejected there. The Secretary enters the yearly target of ISI and Scopus papers and the Dean approves it.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. The dashboard, then connections to outside systems.
+1. Connections to outside systems.
 
 ## Decisions
 

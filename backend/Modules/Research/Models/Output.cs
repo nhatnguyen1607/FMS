@@ -29,7 +29,7 @@ internal sealed record OutputContent(short AcademicYear, string Category, string
 
 /// <summary>OwnHours is filled in on the list of a person's own outputs, and null when a number is missing.</summary>
 internal sealed record OutputSummary(Guid Id, string Status, OutputContent Content, Person DeclaredBy, Guid? FacultyId, string? FacultyName,
-    string[] Authors, string? OwnRole, DateTimeOffset DeclaredAt, decimal? OwnHours = null);
+    string[] Authors, string? OwnRole, DateTimeOffset DeclaredAt, DateTimeOffset? WaitingSince, decimal? OwnHours = null);
 
 internal sealed record OutputCounts(int Pending, int Verified, int Approved, int Rejected);
 

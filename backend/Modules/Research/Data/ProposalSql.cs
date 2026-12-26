@@ -29,13 +29,13 @@ internal sealed record ProposalSql(string Table, string Owner, string Editor, st
 
     /// <summary>Has one place for the state, so lists, details and locked changes always agree.</summary>
     internal string Source => $"""
-        WITH proposals AS (
+        WITH vice_deans AS MATERIALIZED (SELECT user_id,faculty_id FROM assignments WHERE {ViceDeans} AND {Active}),
+        proposals AS (
             SELECT p.*,p.{Owner} AS owner_id,{Editor} AS editor_id,{VietnamDate.Today} AS today,{Date} AS event_day,
                 CASE WHEN p.status<>'PROPOSED' THEN {FinalState}
                     WHEN p.return_reason IS NOT NULL THEN 'RETURNED'
                     WHEN p.endorsed_at IS NULL AND EXISTS (
-                        SELECT 1 FROM assignments WHERE {ViceDeans} AND {Active}
-                            AND faculty_id=p.faculty_id AND user_id<>p.{Owner} AND user_id<>{Editor}) THEN 'ENDORSING'
+                        SELECT 1 FROM vice_deans v WHERE v.faculty_id=p.faculty_id AND v.user_id<>p.{Owner} AND v.user_id<>{Editor}) THEN 'ENDORSING'
                     ELSE 'APPROVING' END AS state
             FROM {Table} p WHERE {Visible})
         """;

@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -33,7 +33,7 @@ export function TeachingPage({ session, view, navigation, navigationLabel, onExi
   onOpen: (view: TeachingView) => void;
 }) {
   // Kept here so the filters are still set after a look at a plan.
-  const [plansQuery, setPlansQuery] = useState(emptyPlansQuery);
+  const [plansQuery, setPlansQuery] = useAddressQuery(plansAddress, emptyPlansQuery);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);
 

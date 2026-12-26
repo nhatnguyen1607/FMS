@@ -27,14 +27,23 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         var all = await ReadFacultyAsync(connection, scope.FacultyId, filter.AcademicYear, ct);
-        var rows = all.Where(workload => scope.DepartmentId is null || workload.Person.DepartmentId == scope.DepartmentId)
-            .Where(workload => filter.Matches(workload.Person)).Select(workload => WorkloadRow.For(workload, scope)).ToList();
-        var listed = rows.Where(row => filter.State is null || row.State == filter.State).ToList();
+        var people = all.Where(workload => scope.DepartmentId is null || workload.Person.DepartmentId == scope.DepartmentId)
+            .Where(workload => filter.Matches(workload.Person)).ToList();
+        var rows = people.Select(workload => WorkloadRow.For(workload, scope)).ToList();
+        var candidates = filter.Overloaded
+            ? people.Where(person => person.Overloaded).OrderByDescending(person => person.Share).Select(person => WorkloadRow.For(person, scope))
+            : rows;
+        var listed = candidates.Where(row => filter.State is null || row.State == filter.State).ToList();
         var counts = new WorkloadCounts(rows.Count(row => row.State == WorkloadState.Incomplete),
-            rows.Count(row => row.State == WorkloadState.Below), rows.Count(row => row.State == WorkloadState.Met));
+            rows.Count(row => row.State == WorkloadState.Below), rows.Count(row => row.State == WorkloadState.Met),
+            scope.SeesNumbers ? people.Count(person => person.Overloaded) : null, rows.Sum(row => row.MissingHours ?? 0));
         var skipped = (int)Math.Min((filter.Page - 1L) * filter.PageSize, int.MaxValue);
+        var (year, configured) = scope.SeesNumbers ? await ReadYearAsync(connection, scope.FacultyId, filter.AcademicYear, all, ct) : (null, false);
+        var departments = scope.SeesNumbers ? all.GroupBy(person => (person.Person.DepartmentId, person.Person.Department))
+            .Select(group => DepartmentHours.For(group, configured, group.Key.DepartmentId, group.Key.Department))
+            .OrderBy(group => group.Id is null).ThenBy(group => group.Name).ThenBy(group => group.Id).ToArray() : null;
         return new([.. listed.Skip(skipped).Take(filter.PageSize)], listed.Count, filter.Page, filter.PageSize, counts,
-            scope.SeesNumbers ? await ReadYearAsync(connection, scope.FacultyId, filter.AcademicYear, all, ct) : null);
+            year, departments, scope.SeesNumbers ? DepartmentHours.For(all, configured) : null);
     }
 
     internal async Task<OwnWorkload> ReadOwnAsync(Guid personId, short academicYear, CancellationToken ct)
@@ -44,7 +53,7 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
         command.Parameters.AddWithValue("person", personId);
         var (workloads, items) = await CalculateAsync(connection, command, academicYear, ct);
         var workload = workloads.Single();
-        return new(academicYear, WorkloadState.Of(workload.IsComplete, workload.MissingHours), workload.MissingHours,
+        return new(academicYear, workload.State, workload.MissingHours,
             [.. workload.MissingForTeaching.Union(workload.MissingForResearch)], WorkloadNumbers.From(workload), workload.Closing?.At,
             [.. items.Select(entry => new OwnItem(entry.Part.ToString().ToUpperInvariant(), entry.Item.RecordId, entry.Item.Title,
                 entry.Item.Detail, entry.Item.Hours, entry.Item.Missing))]);
@@ -61,7 +70,7 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
     }
 
     /// <summary>Why the year cannot be closed. Closing cannot be undone, so nothing may be missing or still open.</summary>
-    internal async Task<List<string>> FindProblemsAsync(NpgsqlConnection connection, Guid facultyId, short academicYear,
+    internal async Task<(List<string> Problems, bool Configured)> FindProblemsAsync(NpgsqlConnection connection, Guid facultyId, short academicYear,
         IReadOnlyCollection<Workload> workloads, CancellationToken ct)
     {
         var problems = new List<string>();
@@ -70,20 +79,23 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
         if (await FindRunningYearEndAsync(connection, academicYear, ct) is { } end)
             problems.Add($"Năm học kết thúc ngày {end:dd/MM/yyyy}.");
         if (workloads.Count == 0) problems.Add("Khoa chưa có giảng viên nào trong năm học này.");
-        if (!await HasApprovedRuleAsync(connection, facultyId, academicYear, ct)) problems.Add("Khoa chưa có hệ số nào được duyệt cho năm học này.");
+        var configured = await HasApprovedRuleAsync(connection, facultyId, academicYear, ct);
+        if (!configured) problems.Add("Khoa chưa có hệ số nào được duyệt cho năm học này.");
         var incomplete = workloads.Count(workload => !workload.IsComplete);
         if (incomplete > 0) problems.Add($"{incomplete} giảng viên còn thiếu số liệu.");
         foreach (var source in sources)
             if (await source.DescribeOpenWorkAsync(connection, facultyId, IdsOf(workloads), academicYear, ct) is { } open)
                 problems.Add(open);
-        return problems;
+        return (problems, configured);
     }
 
-    private async Task<YearState> ReadYearAsync(NpgsqlConnection connection, Guid facultyId, short academicYear, List<Workload> workloads,
-        CancellationToken ct) =>
-        workloads.FirstOrDefault()?.Closing is { } closing
-            ? new(closing.At, closing.By, [])
-            : new(null, null, await FindProblemsAsync(connection, facultyId, academicYear, workloads, ct));
+    private async Task<(YearState? Year, bool Configured)> ReadYearAsync(NpgsqlConnection connection, Guid facultyId, short academicYear, List<Workload> workloads,
+        CancellationToken ct)
+    {
+        if (workloads.FirstOrDefault()?.Closing is { } closing) return (new(closing.At, closing.By, []), true);
+        var (problems, configured) = await FindProblemsAsync(connection, facultyId, academicYear, workloads, ct);
+        return (new(null, null, problems), configured);
+    }
 
     private async Task<(List<Workload> Workloads, List<(WorkloadPart Part, WorkloadItem Item)> Items)> CalculateAsync(
         NpgsqlConnection connection, NpgsqlCommand people, short academicYear, CancellationToken ct)
@@ -121,7 +133,8 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
     private static async Task<bool> HasApprovedRuleAsync(NpgsqlConnection connection, Guid facultyId, short academicYear, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT EXISTS (SELECT 1 FROM faculty_rules WHERE faculty_id=@faculty AND academic_year=@year AND approved_at IS NOT NULL)", connection);
+            "SELECT EXISTS (SELECT 1 FROM faculty_rules WHERE faculty_id=@faculty AND academic_year=@year AND approved_at IS NOT NULL AND code<>@target)", connection);
+        command.Parameters.AddWithValue("target", RuleCodes.IndexedPaperTarget);
         command.Parameters.AddWithValue("faculty", facultyId);
         command.Parameters.AddWithValue("year", academicYear);
         return (bool)(await command.ExecuteScalarAsync(ct))!;

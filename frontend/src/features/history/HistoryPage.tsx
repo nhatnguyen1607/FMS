@@ -1,8 +1,9 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
+import { historyAddress } from './history-address';
 import type { HistoryItem } from './history-api';
 import { emptyHistoryQuery } from './history-query';
 import { HistoryScreen } from './HistoryScreen';
@@ -19,7 +20,7 @@ export function HistoryPage({ session, navigation, navigationLabel, onExit, exit
   accountControls?: ReactNode;
   resolveTarget?: (item: Pick<HistoryItem, 'recordType' | 'recordId' | 'recordName'>) => HistoryTarget | null;
 }) {
-  const [query, setQuery] = useState(emptyHistoryQuery);
+  const [query, setQuery] = useAddressQuery(historyAddress, emptyHistoryQuery);
   const { role } = session.activeAssignment;
 
   return <WorkspaceFrame

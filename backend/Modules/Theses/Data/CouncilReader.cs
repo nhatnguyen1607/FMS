@@ -7,20 +7,24 @@ namespace Fms.Theses.Data;
 /// <summary>Reads defence councils.</summary>
 internal sealed class CouncilReader(NpgsqlDataSource database)
 {
-    private const string Councils = $"""
+    private const string Overdue = $"(c.status='{CouncilStatus.Proposed}' AND coalesce(submission.created_at < {ReviewSql.Cutoff},false))";
+
+    private static readonly string Councils = $"""
         FROM thesis_councils c JOIN semesters sem ON sem.id=c.semester_id JOIN departments d ON d.id=c.department_id
         JOIN faculties f ON f.id=d.faculty_id LEFT JOIN users reviewer ON reviewer.id=c.reviewed_by
+        {ReviewSql.LatestSubmission("thesis_councils", "thesis_council.submitted", "c.id")}
         WHERE {ThesesSql.CouncilInScope}
         """;
 
-    private const string MatchingCouncils = $"""
+    private static readonly string MatchingCouncils = $"""
         {Councils} AND (@semester IS NULL OR c.semester_id=@semester) AND (@faculty IS NULL OR d.faculty_id=@faculty)
-        AND (@department IS NULL OR d.id=@department) AND (@status IS NULL OR c.status=@status)
+        AND (@department IS NULL OR d.id=@department) AND (@status IS NULL OR c.status=@status) AND (NOT @overdue OR {Overdue})
         """;
 
-    private const string SummaryColumns = """
+    private const string SummaryColumns = $"""
         c.id,c.name,c.status,sem.id,sem.code,d.id,d.name,f.name,c.defends_at,c.room,
-        (SELECT count(*)::int FROM thesis_council_members m WHERE m.council_id=c.id),(SELECT count(*)::int FROM theses t WHERE t.council_id=c.id)
+        (SELECT count(*)::int FROM thesis_council_members m WHERE m.council_id=c.id),(SELECT count(*)::int FROM theses t WHERE t.council_id=c.id),
+        submission.created_at,{Overdue}
         """;
 
     /// <summary>A thesis t of the department that passed the plagiarism check and has no council yet, or is already in @council.</summary>
@@ -40,13 +44,16 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
     {
         await using var command = database.CreateCommand($"""
             SELECT count(*)::int {MatchingCouncils};
-            SELECT {SummaryColumns} {MatchingCouncils} ORDER BY sem.code DESC,d.name,c.name,c.id LIMIT @size OFFSET @skip
+            SELECT {SummaryColumns} {MatchingCouncils}
+            ORDER BY CASE WHEN @overdue OR @status='{CouncilStatus.Proposed}' THEN submission.created_at END,
+                sem.code DESC,d.name,c.name,c.id LIMIT @size OFFSET @skip
             """);
         ThesesSql.AddScope(command, scope);
         Sql.AddId(command, "semester", filter.SemesterId);
         Sql.AddId(command, "faculty", filter.FacultyId);
         Sql.AddId(command, "department", filter.DepartmentId);
         Sql.AddText(command, "status", filter.Status);
+        command.Parameters.AddWithValue("overdue", filter.Overdue);
         command.Parameters.AddWithValue("size", filter.PageSize);
         command.Parameters.AddWithValue("skip", (filter.Page - 1L) * filter.PageSize);
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -69,10 +76,10 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
         var found = await Sql.ReadAllAsync(command, reader => new
         {
             Summary = ReadSummary(reader),
-            Version = reader.GetFieldValue<DateTimeOffset>(12),
-            Reviewer = Sql.ReadText(reader, 13),
-            ReviewedAt = Sql.ReadValue<DateTimeOffset>(reader, 14),
-            Note = Sql.ReadText(reader, 15),
+            Version = reader.GetFieldValue<DateTimeOffset>(14),
+            Reviewer = Sql.ReadText(reader, 15),
+            ReviewedAt = Sql.ReadValue<DateTimeOffset>(reader, 16),
+            Note = Sql.ReadText(reader, 17),
         }, ct);
         if (found.SingleOrDefault() is not { } council) return null;
 
@@ -105,7 +112,8 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
 
     private static CouncilSummary ReadSummary(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
         reader.GetGuid(3), reader.GetString(4), reader.GetGuid(5), reader.GetString(6), reader.GetString(7),
-        Sql.ReadValue<DateTimeOffset>(reader, 8), Sql.ReadText(reader, 9), reader.GetInt32(10), reader.GetInt32(11));
+        Sql.ReadValue<DateTimeOffset>(reader, 8), Sql.ReadText(reader, 9), reader.GetInt32(10), reader.GetInt32(11),
+        Sql.ReadValue<DateTimeOffset>(reader, 12), reader.GetBoolean(13));
 
     private static CouncilThesis ReadThesis(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
         reader.GetString(3), reader.GetString(4), reader.GetString(5), Sql.ReadText(reader, 6), reader.GetBoolean(7));

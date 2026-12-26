@@ -1,3 +1,4 @@
+using Fms.Shared.Infrastructure;
 using Fms.Teaching.Models;
 using Npgsql;
 using NpgsqlTypes;
@@ -7,23 +8,23 @@ namespace Fms.Teaching.Data;
 /// <summary>Reads plans, sections, suggestions and personal timetables.</summary>
 internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hours)
 {
-    private const string Plans = $"""
+    private const string Overdue = $"(p.status='{PlanStatus.Proposed}' AND coalesce(submission.created_at < {ReviewSql.Cutoff},false))";
+
+    private static readonly string Plans = $"""
         FROM teaching_plans p JOIN departments d ON d.id=p.department_id JOIN faculties f ON f.id=d.faculty_id
         JOIN semesters sem ON sem.id=p.semester_id LEFT JOIN users reviewer ON reviewer.id=p.reviewed_by
-        LEFT JOIN LATERAL (SELECT sender.full_name,l.created_at FROM audit_logs l JOIN users sender ON sender.id=l.user_id
-            WHERE l.record_type='teaching_plans' AND l.record_id=p.id AND l.action='teaching_plan.submitted'
-            ORDER BY l.created_at DESC LIMIT 1) submission ON true
+        {ReviewSql.LatestSubmission("teaching_plans", "teaching_plan.submitted", "p.id")}
         WHERE {TeachingSql.PlanInScope}
         """;
 
-    private const string MatchingPlans = $"""
+    private static readonly string MatchingPlans = $"""
         {Plans} AND (@semester IS NULL OR p.semester_id=@semester) AND (@faculty IS NULL OR d.faculty_id=@faculty)
-        AND (@department IS NULL OR d.id=@department) AND (@status IS NULL OR p.status=@status)
+        AND (@department IS NULL OR d.id=@department) AND (@status IS NULL OR p.status=@status) AND (NOT @overdue OR {Overdue})
         """;
 
-    private const string PlanColumns = """
+    private const string PlanColumns = $"""
         p.id,p.status,d.id,d.name,f.id,f.name,sem.id,sem.code,sem.academic_year,submission.full_name,submission.created_at,
-        reviewer.full_name,p.reviewed_at,p.review_note
+        reviewer.full_name,p.reviewed_at,p.review_note,{Overdue}
         """;
 
     private const string SectionColumns = $"""
@@ -96,13 +97,16 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
     {
         await using var command = new NpgsqlCommand($"""
             SELECT count(*)::int {MatchingPlans};
-            SELECT {PlanColumns} {MatchingPlans} ORDER BY sem.code DESC,f.name,d.name,p.id LIMIT @size OFFSET @skip
+            SELECT {PlanColumns} {MatchingPlans}
+            ORDER BY CASE WHEN @overdue OR @status='{PlanStatus.Proposed}' THEN submission.created_at END,
+                sem.code DESC,f.name,d.name,p.id LIMIT @size OFFSET @skip
             """, connection);
         TeachingSql.AddScope(command, scope);
         TeachingSql.AddId(command, "semester", filter.SemesterId);
         TeachingSql.AddId(command, "faculty", filter.FacultyId);
         TeachingSql.AddId(command, "department", filter.DepartmentId);
         command.Parameters.AddWithValue("status", NpgsqlDbType.Text, (object?)filter.Status ?? DBNull.Value);
+        command.Parameters.AddWithValue("overdue", filter.Overdue);
         command.Parameters.AddWithValue("size", filter.PageSize);
         command.Parameters.AddWithValue("skip", (filter.Page - 1L) * filter.PageSize);
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -239,7 +243,7 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
     private static PlanHeader ReadHeader(NpgsqlDataReader reader) =>
         new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3), reader.GetGuid(4), reader.GetString(5),
             reader.GetGuid(6), reader.GetString(7), reader.GetInt16(8), TeachingSql.ReadText(reader, 9), ReadTime(reader, 10),
-            TeachingSql.ReadText(reader, 11), ReadTime(reader, 12), TeachingSql.ReadText(reader, 13));
+            TeachingSql.ReadText(reader, 11), ReadTime(reader, 12), TeachingSql.ReadText(reader, 13), reader.GetBoolean(14));
 
     private static DateTime? ReadTime(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetDateTime(index);
 }

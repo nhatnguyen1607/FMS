@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -32,8 +33,8 @@ export function EOfficePage({ session, view, navigation, navigationLabel, onExit
   accountControls?: ReactNode;
   onOpen: (view: EOfficeView) => void;
 }) {
-  const [requestsQuery, setRequestsQuery] = useState(emptyRequestsQuery);
-  const [ownQuery, setOwnQuery] = useState(emptyRequestsQuery);
+  const [requestsQuery, setRequestsQuery] = useAddressQuery(eofficeAddress({ area: 'requests', id: null }), emptyRequestsQuery);
+  const [ownQuery, setOwnQuery] = useAddressQuery(eofficeAddress({ area: 'my-requests' }), emptyRequestsQuery);
   const [cameFromOwn, setCameFromOwn] = useState(false);
 
   const active = session.activeAssignment;

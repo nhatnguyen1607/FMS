@@ -37,3 +37,11 @@ export function canSeeUnapprovedConferences({ role, portfolio }: ActiveRole): bo
 export function canCreateConference({ role }: ActiveRole): boolean {
   return role === 'Secretary';
 }
+
+export function canDecideProjects({ role, portfolio }: ActiveRole): boolean {
+  return role === 'Dean' || role === 'Secretary' || (role === 'ViceDean' && portfolio === 'research');
+}
+
+export function canDecideConferences({ role, portfolio }: ActiveRole): boolean {
+  return role === 'Dean' || (role === 'ViceDean' && portfolio === 'research');
+}

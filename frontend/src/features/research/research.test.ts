@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nameNumber } from '../../shared/faculty-numbers';
 import { declarationBody, emptyDeclaration, findDeclarationProblem } from './declaration-form';
 import type { Declaration } from './declaration-form';
-import { canDeclare, canExportOutputs, canSeeOutputs } from './research-access';
+import { canDecideOutputs, canDeclare, canExportOutputs, canSeeOutputs } from './research-access';
 import { doiAddress } from './research-api';
 import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
 
@@ -43,12 +43,22 @@ test('people see and declare research by role and portfolio', () => {
   expect(canSeeOutputs({ role: 'Lecturer', portfolio: null })).toBe(false);
   expect(canDeclare({ role: 'Dean', portfolio: null })).toBe(true);
   expect(canDeclare({ role: 'Secretary', portfolio: null })).toBe(false);
+  expect(canDecideOutputs({ role: 'Secretary', portfolio: null })).toBe(true);
+  expect(canDecideOutputs({ role: 'Dean', portfolio: null })).toBe(true);
+  expect(canDecideOutputs({ role: 'ViceDean', portfolio: 'research' })).toBe(true);
+  expect(canDecideOutputs({ role: 'ViceDean', portfolio: 'training' })).toBe(false);
+  expect(canDecideOutputs({ role: 'DepartmentHead', portfolio: null })).toBe(false);
+  expect(canDecideOutputs({ role: 'Lecturer', portfolio: null })).toBe(false);
+  expect(canDecideOutputs({ role: 'Admin', portfolio: null })).toBe(false);
 });
 
 test('the own list asks for own outputs only', () => {
   expect(outputsPath(emptyOutputsQuery, true)).toBe('/research-outputs?mine=true&page=1&pageSize=20');
   expect(outputsPath({ ...emptyOutputsQuery, status: 'PENDING' }, false)).toBe('/research-outputs?status=PENDING&page=1&pageSize=20');
+  expect(outputsPath({ ...emptyOutputsQuery, category: 'INDEXED', waiting: 'true' }, false))
+    .toBe('/research-outputs?category=INDEXED&waiting=true&page=1&pageSize=20');
   expect(outputsExportPath({ ...emptyOutputsQuery, status: 'PENDING', page: 3 })).toBe('/research-outputs/export?status=PENDING');
+  expect(outputsExportPath({ ...emptyOutputsQuery, category: 'INDEXED', page: 2 })).toBe('/research-outputs/export?category=INDEXED');
   expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary', 'Lecturer'] as const).filter(canExportOutputs)).toEqual(['Dean']);
 });
 

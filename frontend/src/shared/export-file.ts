@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, explainLostConnection } from './api';
 
 const errorMessages: Record<number, string> = {
   401: 'Phiên đã hết hạn. Hãy đăng nhập lại.',
@@ -36,7 +36,7 @@ export async function downloadExcel(path: string, fallbackName: string, signal: 
     cache: 'no-store',
     headers: { 'X-FMS-Request': '1' },
     signal,
-  });
+  }).catch(explainLostConnection);
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { detail?: string } | null;
     const message = problem?.detail ?? errorMessages[response.status] ?? 'Không thể xuất tệp Excel. Vui lòng thử lại.';

@@ -21,6 +21,8 @@ internal sealed class SyllabusReader(NpgsqlDataSource database, IFileStore files
         (CASE WHEN s.id IS NOT NULL THEN {SyllabusSql.Status} WHEN approved.id IS NOT NULL THEN '{SyllabusStatus.Approved}' ELSE '{SyllabusStatus.None}' END)
         """;
 
+    private const string ReviewSteps = $"('{SyllabusStatus.HeadReview}','{SyllabusStatus.ViceDeanReview}','{SyllabusStatus.DeanReview}')";
+
     private const string IsOutdated = $"""
         EXISTS (SELECT 1 FROM course_outcomes own JOIN outcome_links link ON link.course_outcome_id=own.id
             JOIN program_outcomes o ON o.id=link.program_outcome_id WHERE own.syllabus_id=approved.id AND NOT {SyllabusSql.IsCurrentOutcome})
@@ -32,8 +34,9 @@ internal sealed class SyllabusReader(NpgsqlDataSource database, IFileStore files
         await using var command = database.CreateCommand($"""
             SELECT {string.Join(',', SyllabusStatus.All.Select(status => $"count(*) FILTER (WHERE {CourseStatus}='{status}')::int"))} {Matching};
             SELECT count(*)::int {listed};
-            SELECT c.id,c.code,c.name,d.name,f.name,{CourseStatus},approved.version_no,approved.approved_at,{IsOutdated}
-            {listed} ORDER BY c.code LIMIT @size OFFSET @skip
+            SELECT c.id,c.code,c.name,d.name,f.name,{CourseStatus},approved.version_no,approved.approved_at,{IsOutdated},
+                CASE WHEN s.status IN {ReviewSteps} THEN s.updated_at END
+            {listed} ORDER BY CASE WHEN @status IN {ReviewSteps} THEN s.updated_at END,c.code LIMIT @size OFFSET @skip
             """);
         SyllabusSql.AddScope(command, scope);
         Sql.AddSearch(command, filter.Search);
@@ -53,7 +56,7 @@ internal sealed class SyllabusReader(NpgsqlDataSource database, IFileStore files
         var courses = new List<CourseSummary>();
         while (await reader.ReadAsync(ct))
             courses.Add(new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5),
-                Sql.ReadValue<int>(reader, 6), Sql.ReadValue<DateTimeOffset>(reader, 7), reader.GetBoolean(8)));
+                Sql.ReadValue<int>(reader, 6), Sql.ReadValue<DateTimeOffset>(reader, 7), reader.GetBoolean(8), Sql.ReadValue<DateTimeOffset>(reader, 9)));
         return new(courses, total, filter.Page, filter.PageSize, counts);
     }
 

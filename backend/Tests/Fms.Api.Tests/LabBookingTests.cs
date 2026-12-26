@@ -7,6 +7,18 @@ namespace Fms.Api.Tests;
 public sealed class LabBookingTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Waiting_bookings_use_creation_time_instead_of_the_date_of_use()
+    {
+        using var lab = await CreateAsync(database);
+        var first = await lab.BookAsync(draft: lab.Draft(lab.Today.AddDays(3)));
+        var second = await lab.BookAsync();
+        var page = await GetAsync(lab.Secretary, Bookings + "?waiting=true");
+        Assert.Equal(2, page.GetProperty("total").GetInt32());
+        Assert.Equal([first, second], page.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
+        Assert.Equal(second, (await GetAsync(lab.Secretary, Bookings)).GetProperty("items")[0].GetProperty("id").GetGuid());
+    }
+
+    [Fact]
     public async Task Booking_visibility_role_actions_paging_and_messages_follow_the_active_assignment()
     {
         using var lab = await CreateAsync(database);

@@ -99,6 +99,11 @@ public sealed class GradeDistributionTests(DatabaseFixture database)
             Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(browser, path));
             Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(browser, list));
         }
+        var highest = await s.AddCourseAsync(s.Code + "ZZ");
+        await s.AddResultAsync(term, highest, s.StudentId, "D", 1, false);
+        var sorted = await GetAsync(s.Dean, list);
+        Assert.Equal(2, sorted.GetProperty("total").GetInt32());
+        Assert.Equal(highest, sorted.GetProperty("items")[0].GetProperty("course").GetProperty("id").GetGuid());
         var (_, otherHead) = await s.PersonAsync("DepartmentHead", department: await database.CreateDepartmentAsync(s.Faculty));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(otherHead, path));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(head, $"{BasePath}/departments"));

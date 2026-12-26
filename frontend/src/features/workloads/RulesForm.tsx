@@ -48,9 +48,9 @@ export function RulesForm({ sheet, action, onDone, onCancel }: {
   </form>;
 }
 
-function NumberField({ field: { code, unit }, value, onChange }: { field: RuleField; value: string; onChange: (value: string) => void }) {
+function NumberField({ field: { code, unit, whole }, value, onChange }: { field: RuleField; value: string; onChange: (value: string) => void }) {
   return <label>{nameNumber(code)}{unit && ` (${unit})`}
-    <input inputMode="decimal" autoComplete="off" value={value} onChange={event => onChange(event.target.value)} />
+    <input inputMode={whole ? 'numeric' : 'decimal'} autoComplete="off" value={value} onChange={event => onChange(event.target.value)} />
   </label>;
 }
 

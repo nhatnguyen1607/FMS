@@ -27,8 +27,18 @@ export type WorkloadRow = {
   /** Null for a department head, who may not see quotas. */
   numbers: WorkloadNumbers | null;
 };
+export type WorkloadPartSummary = { hours: number | null; quota: number | null; percent: number | null; incomplete: number };
+export type WorkloadDepartmentSummary = {
+  id: string | null; name: string | null; lecturers: number; short: number;
+  teaching: WorkloadPartSummary; research: WorkloadPartSummary;
+};
 export type YearState = { closedAt: string | null; closedBy: string | null; problems: string[] };
-export type WorkloadPage = Page<WorkloadRow> & { counts: { incomplete: number; below: number; met: number }; year: YearState | null };
+export type WorkloadPage = Page<WorkloadRow> & {
+  counts: { incomplete: number; below: number; met: number; overloaded: number | null; missingHours: number | null };
+  year: YearState | null;
+  departments: WorkloadDepartmentSummary[] | null;
+  faculty: WorkloadDepartmentSummary | null;
+};
 
 export type OwnItem = { part: WorkloadPart; recordId: string; title: string; detail: string; hours: number | null; missing: string[] };
 export type OwnWorkload = {
@@ -36,9 +46,9 @@ export type OwnWorkload = {
 };
 
 /** A null year means that the person has not chosen one yet, so the current year is shown. */
-export type WorkloadsQuery = { year: string | null; search: string; departmentId: string; state: '' | WorkloadState; page: number };
+export type WorkloadsQuery = { year: string | null; search: string; departmentId: string; state: '' | WorkloadState; overloaded: '' | 'true'; page: number };
 
-export const emptyWorkloadsQuery: WorkloadsQuery = { year: null, search: '', departmentId: '', state: '', page: 1 };
+export const emptyWorkloadsQuery: WorkloadsQuery = { year: null, search: '', departmentId: '', state: '', overloaded: '', page: 1 };
 
 /** Null as long as no year is known. */
 export function workloadsPath({ year, page, ...filters }: WorkloadsQuery, currentYear: string): string | null {
@@ -51,6 +61,6 @@ export function workloadsExportPath({ year, page, ...filters }: WorkloadsQuery, 
   return academicYear ? exportPath('/workloads/export', { academicYear, ...filters }) : null;
 }
 
-export function hasFilters({ search, departmentId, state }: WorkloadsQuery): boolean {
-  return search !== '' || departmentId !== '' || state !== '';
+export function hasFilters({ search, departmentId, state, overloaded }: WorkloadsQuery): boolean {
+  return search !== '' || departmentId !== '' || state !== '' || overloaded !== '';
 }
