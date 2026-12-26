@@ -28,7 +28,7 @@ internal static class ThesisProgressEndpoints
             ReadAsync(http, AnyRole, async scope =>
             {
                 if (await progress.OpenDraftAsync(id, scope, ct) is not { } draft) return Error(404, "Không tìm thấy bản thảo trong phạm vi của bạn.");
-                return PdfUpload.Send(http, draft);
+                return await PdfUpload.SendAsync(http, draft, "theses", id);
             }));
 
         api.MapPut("/plagiarism", (Guid id, PlagiarismInput input, HttpContext http, ProgressStore progress, CancellationToken ct) =>

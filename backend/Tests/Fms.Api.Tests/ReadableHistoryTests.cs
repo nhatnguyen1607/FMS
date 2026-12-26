@@ -52,7 +52,7 @@ public sealed partial class ReadableHistoryTests(DatabaseFixture database)
         using var answer = await scenario.Dean.GetAsync("/api/v1/lecturers/export", Cancel);
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var row = Assert.Single(await database.ReadHistoryAsync(scenario.DeanId));
-        Assert.Equal(("report.exported", "users", scenario.DeanId), (row.Action, row.RecordType, row.UserId));
+        Assert.Equal(("report.exported", "report_exports", scenario.DeanId), (row.Action, row.RecordType, row.UserId));
         Assert.Equal("Giảng viên", row.New!.Value.GetProperty("report").GetString());
         Assert.Equal("giang-vien.xlsx", row.New.Value.GetProperty("fileName").GetString());
         Assert.True(row.New.Value.GetProperty("rows").GetInt32() > 0);

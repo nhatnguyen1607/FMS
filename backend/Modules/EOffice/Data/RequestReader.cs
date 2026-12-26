@@ -64,7 +64,9 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var delegation = await DelegationSql.FindAsync(connection, transaction, scope, ct);
         var record = await RequestSql.FindAsync(connection, transaction, id, scope, delegation is not null, ct);
-        return record?.FileId is { } file ? await files.OpenAsync(file, ct) : null;
+        if (record?.FileId is not { } fileId || await files.OpenAsync(fileId, ct) is not { } file) return null;
+        // Admin IT reads the history, and what a draft holds is only for its author.
+        return record.Item.Status == RequestStatus.Draft ? file with { Id = null } : file;
     }
 
     internal async Task<object?> DepartmentsAsync(RequestScope scope, CancellationToken ct)

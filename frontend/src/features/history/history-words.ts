@@ -42,9 +42,18 @@ export const recordTypeLabels = {
   syllabuses: 'Đề cương học phần',
   requests: 'Đơn từ',
   delegations: 'Ủy quyền duyệt đơn',
+  report_exports: 'Báo cáo đã xuất',
+  files: 'Tệp đã tải',
+  sign_ins: 'Đăng nhập và đăng xuất',
 } as const;
 
 export type RecordType = keyof typeof recordTypeLabels;
+
+/** Sign-ins and downloads are many, so the list leaves them out until somebody asks for them. */
+export const everyTypeLabels = {
+  '': 'Tất cả thay đổi dữ liệu',
+  all: 'Tất cả, gồm đăng nhập và tải tệp',
+} as const;
 
 export const actionLabels: Record<string, string> = {
   'user.first_sign_in': 'Đăng nhập lần đầu',
@@ -116,6 +125,11 @@ export const actionLabels: Record<string, string> = {
   'request.withdrawn': 'Rút đơn từ',
   'delegation.created': 'Ủy quyền duyệt đơn',
   'delegation.ended': 'Kết thúc ủy quyền duyệt đơn',
+  'delegation.expired': 'Ghi nhận ủy quyền hết hạn',
+  'user.signed_in': 'Đăng nhập',
+  'user.signed_out': 'Đăng xuất',
+  'user.sign_in_refused': 'Bị từ chối đăng nhập',
+  'file.downloaded': 'Tải tệp PDF',
   'report.exported': 'Xuất báo cáo Excel',
 };
 
@@ -206,6 +220,16 @@ const fieldLabels: Record<string, string> = {
   report: 'Báo cáo',
   fileName: 'Tên tệp',
   rows: 'Số dòng',
+  recordType: 'Loại dữ liệu',
+  recordId: 'Tệp của',
+  refusal: 'Lý do từ chối',
+};
+
+export const refusalLabels: Record<string, string> = {
+  BLOCKED: 'Tài khoản đã bị khóa',
+  NO_ROLE: 'Tài khoản chưa được cấp quyền',
+  OTHER_GOOGLE_ACCOUNT: 'Email đã gắn với một tài khoản Google khác',
+  NOT_SCHOOL_ACCOUNT: 'Không phải tài khoản Google của Trường',
 };
 
 export const accountStatusLabels: Record<string, string> = {

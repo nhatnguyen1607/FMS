@@ -39,7 +39,7 @@ internal static class OutputEndpoints
 
         api.MapGet("/{id:guid}/evidence", (Guid id, HttpContext http, OutputReader outputs, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await outputs.OpenEvidenceAsync(id, scope, ct) is { } evidence
-                ? PdfUpload.Send(http, evidence)
+                ? await PdfUpload.SendAsync(http, evidence, "research_outputs", id)
                 : Error(404, "Không tìm thấy minh chứng trong phạm vi của bạn.")));
 
         api.MapGet("/departments", (HttpContext http, OutputReader outputs, CancellationToken ct) =>

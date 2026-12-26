@@ -195,7 +195,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         {
             "assignments", "course_sections", "courses", "departments", "faculties", "faculty_rules", "lecturer_profiles",
             "lecturer_qualifications", "lecturer_workloads", "majors", "program_outcomes", "programs", "research_outputs", "semesters", "students",
-            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations", "files",
+            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations", "files", "sign_ins", "report_exports",
         }.Order(StringComparer.Ordinal), types);
     }
 
@@ -206,7 +206,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         var types = database.Services.GetServices<IRecordNames>().SelectMany(source => source.RecordTypes).ToHashSet();
         var backend = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(backend.FullName, "Fms.slnx"))) backend = backend.Parent!;
-        var paths = Directory.GetFiles(Path.Combine(backend.FullName, "Modules"), "*.cs", SearchOption.AllDirectories)
+        var paths = new[] { "Modules", "Fms.Shared/Http" }
+            .SelectMany(folder => Directory.GetFiles(Path.Combine(backend.FullName, folder), "*.cs", SearchOption.AllDirectories))
             .Where(path => !Path.GetRelativePath(backend.FullName, path).Split(Path.DirectorySeparatorChar)
                 .Any(part => part is "bin" or "obj"));
         var sources = paths.ToDictionary(path => path, File.ReadAllText);
@@ -214,6 +215,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         [
             """\bchange\.(?:Record|Notify)Async\(\s*[^,]+,\s*(?<type>"[^"]+"|[\w.]+)\s*,""",
             """\b(?:audit\.Record|notifications\.Send)Async\([^,]+,[^,]+,\s*new\(\s*(?:new\([^)]*\)|[^,]+),[^,]+,\s*(?<type>"[^"]+"|[\w.]+)\s*,""",
+            """\bAccessHistory\.RecordAsync\(\s*http,\s*new\(\s*(?:new\((?:[^()]|\([^()]*\))*\)|[^,]+),[^,]+,\s*(?<type>"[^"]+")""",
             """\b(?:RecordAsync\(delivery|SavePlaceAsync\(delivery,\s*save),\s*"[^"]+",\s*(?<type>"[^"]+")""",
         ];
         var written = new HashSet<string>();
@@ -231,8 +233,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
                 }
             }
         }
-        // Outcomes and files have no entry of their own. Their names explain the values of other entries.
-        Assert.Equal(types.Except(["program_outcomes", "files"]).Order(StringComparer.Ordinal), written.Order(StringComparer.Ordinal));
+        // An outcome has no entry of its own. Its code explains the links of a syllabus.
+        Assert.Equal(types.Except(["program_outcomes"]).Order(StringComparer.Ordinal), written.Order(StringComparer.Ordinal));
     }
 
     private static string ResolveTable(string expression, string path, Dictionary<string, string> sources)

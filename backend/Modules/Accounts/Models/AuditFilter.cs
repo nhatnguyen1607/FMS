@@ -8,6 +8,9 @@ internal sealed record AuditQuery(string? Search, string? RecordType, string? So
 internal sealed record AuditFilter(string? Search, string? RecordType, string? Source, DateOnly? From, DateOnly? To,
     int Page, int PageSize)
 {
+    /// <summary>Without a type the many sign-ins and downloads are left out, so they do not bury the changes. This asks for them too.</summary>
+    internal const string EveryType = "all";
+
     internal static AuditFilter? Read(AuditQuery query)
     {
         var source = NullIfEmpty(query.Source);

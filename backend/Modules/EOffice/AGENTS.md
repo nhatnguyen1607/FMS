@@ -25,7 +25,7 @@ Requests approved online: leave, travel, class changes, internship letters and p
 ## Interfaces
 
 - Uses: `ILecturerTimetable` from Teaching, `IFileStore` from Files, and the shared current user, audit and notification interfaces.
-- Implements: `IRecordNames` for requests and delegations, and `IRoleRevocation` to end delegations.
+- Implements: `IRecordNames` for requests and delegations, `IRoleRevocation` to end delegations, and `ILateHistory` to record delegations that ran out, once, before the history is read.
 
 ## Business rules
 

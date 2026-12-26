@@ -15,7 +15,7 @@ The module has no endpoints. The module that owns the record a file belongs to c
 
 ## Interfaces
 
-- Offers: `IFileStore`, which saves a file inside the transaction of the caller and opens it again, and `PdfUpload`, which reads one PDF from a request and sends one back.
+- Offers: `IFileStore`, which saves a file inside the transaction of the caller and opens it again, and `PdfUpload`, which reads one PDF from a request and sends one back. Sending records who took the file and from which record. The history hides the name of a file from a draft request.
 - Uses: none.
 
 ## Business rules

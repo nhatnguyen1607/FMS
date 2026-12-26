@@ -9,6 +9,7 @@ import {
   degreeLabels,
   describeField,
   describeKind,
+  describeRecordType,
   describeRole,
   describeStatus,
   languageLabels,
@@ -17,6 +18,7 @@ import {
   missingFileText,
   missingRecordText,
   portfolioTextLabels,
+  refusalLabels,
   requestStatuses,
   technicalFields,
 } from './history-words';
@@ -183,6 +185,8 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (key === 'academicRank') return [academicRankLabels[value] ?? value];
   if (key === 'degree') return [degreeLabels[value] ?? value];
   if (key === 'kind') return [describeKind(value, recordType)];
+  if (key === 'recordType') return [describeRecordType(value)];
+  if (key === 'refusal') return [refusalLabels[value] ?? value];
   if (key === 'result') return [requestStatuses[value] ?? value];
   if (key === 'language') return [languageLabels[value] ?? value];
   if (key === 'classType') return [classTypeLabels[value] ?? value];

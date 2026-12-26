@@ -92,27 +92,11 @@ internal static class FmsAuthentication
             };
             options.Events.OnTicketReceived = async context =>
             {
-                var principal = context.Principal;
-                var subject = principal?.FindFirstValue("sub");
-                var email = principal?.FindFirstValue("email");
-                var domain = principal?.FindFirstValue("hd");
-                if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(email) || domain is null || !domains.Contains(domain) ||
-                    !bool.TryParse(principal?.FindFirstValue("email_verified"), out var verified) || !verified)
+                var decision = await GoogleSignIn.DecideAsync(context.HttpContext, context.Principal, domains);
+                if (decision.Session is not { } session)
                 {
                     context.HandleResponse();
-                    context.Response.Redirect("/login?error=sso");
-                    return;
-                }
-
-                var store = context.HttpContext.RequestServices.GetRequiredService<AccountStore>();
-                var ct = context.HttpContext.RequestAborted;
-                var identity = await store.SignInWithGoogleAsync(subject, email, principal?.FindFirstValue("name"),
-                    GetCallerAddress(context.HttpContext), ct);
-                var session = identity is { Blocked: false } ? await store.FindSessionAsync(identity.Id, null, ct) : null;
-                if (session is null)
-                {
-                    context.HandleResponse();
-                    context.Response.Redirect(identity?.Blocked == true ? "/login?error=blocked" : "/login?error=access");
+                    context.Response.Redirect($"/login?error={decision.Error}");
                     return;
                 }
                 context.Principal = CreatePrincipal(session);
@@ -148,7 +132,9 @@ internal static class FmsAuthentication
                 if (input.Code is null || !options.Samples.Any(sample => sample.Code == input.Code)) return Results.Unauthorized();
                 var session = await store.FindSampleSessionAsync(input.Code, ct);
                 if (session is null) return Error(401, "Tài khoản mẫu này đã bị khóa hoặc chưa có quyền.");
-                await http.SignInAsync(CookieScheme, CreatePrincipal(session));
+                var properties = new AuthenticationProperties();
+                properties.Items[SampleMark] = SampleMark;
+                await http.SignInAsync(CookieScheme, CreatePrincipal(session), properties);
                 return Results.Ok(session);
             }).RequireRateLimiting("login");
         }
@@ -183,10 +169,15 @@ internal static class FmsAuthentication
         api.MapPost("/logout", async (HttpContext http) =>
         {
             if (!IsAppRequest(http)) return Results.BadRequest();
+            var current = await http.AuthenticateAsync(CookieScheme);
+            if (current.Properties?.Items.ContainsKey(SampleMark) != true) await GoogleSignIn.RecordExitAsync(http);
             await http.SignOutAsync(CookieScheme);
             return Results.NoContent();
         }).RequireAuthorization();
     }
+
+    /// <summary>Marks the session of a sample account, whose sign-in and sign-out are not recorded.</summary>
+    private const string SampleMark = "fms.sample";
 
     internal static AccountSession GetSession(HttpContext http) => (AccountSession)http.Features.Get<ICurrentUser>()!;
 

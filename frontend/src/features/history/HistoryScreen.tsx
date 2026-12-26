@@ -9,16 +9,17 @@ import { useServerData } from '../../shared/server-data';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import type { HistoryItem, HistoryPage, HistorySource } from './history-api';
 import { diffValues } from './history-diff';
-import { describeDeed, describeRecord, describeSubject, systemName } from './history-sentence';
+import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import type { HistoryQuery } from './history-query';
+import type { HistoryQuery, TypeFilter } from './history-query';
 import {
   describeAction,
+  describeRecordType,
+  everyTypeLabels,
   hiddenValuesNotice,
   recordTypeLabels,
   sourceOptions,
 } from './history-words';
-import type { RecordType } from './history-words';
 
 const noun = 'lượt thao tác';
 
@@ -63,9 +64,8 @@ export function HistoryScreen({ query, onQueryChange }: {
       <FilterBar label="Bộ lọc lịch sử thao tác" total={data?.total} noun={noun} active={filtered} onClear={clearFilters}>
         <SearchFilter label="Tìm kiếm" placeholder="Người, tên hoặc mã" value={searchText} onChange={setSearchText} />
         <label>Loại dữ liệu
-          <select value={query.recordType} onChange={event => change({ recordType: event.target.value as '' | RecordType })}>
-            <option value="">Tất cả loại dữ liệu</option>
-            {Object.entries(recordTypeLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+          <select value={query.recordType} onChange={event => change({ recordType: event.target.value as TypeFilter })}>
+            {Object.entries({ ...everyTypeLabels, ...recordTypeLabels }).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
           </select>
         </label>
         <label>Nguồn
@@ -98,15 +98,15 @@ export function HistoryScreen({ query, onQueryChange }: {
                 <tr>
                   <td data-label="Thời gian" className="workspace-tabular history-time">{formatTime(item.at)}</td>
                   <td data-label="Thao tác" className="history-sentence">
-                    <span><strong>{item.person?.name ?? systemName}</strong> {describeDeed(item.action)}: <strong>{record}</strong></span>
+                    <span><strong>{describeActor(item)}</strong> {describeDeed(item.action)}{record && <>: <strong>{record}</strong></>}</span>
                   </td>
-                  <td data-label="Loại dữ liệu">{describeSubject(item)}</td>
+                  <td data-label="Loại dữ liệu">{describeRecordType(item.recordType)}</td>
                   <td data-label="Chi tiết">
                     <button
                       className="workspace-button workspace-quiet"
                       type="button"
                       aria-expanded={expanded}
-                      aria-label={`${expanded ? 'Ẩn' : 'Xem'} chi tiết: ${describeAction(item.action)}, ${record}, ${formatTime(item.at)}`}
+                      aria-label={`${expanded ? 'Ẩn' : 'Xem'} chi tiết: ${[describeAction(item.action), record].filter(Boolean).join(', ')}, ${formatTime(item.at)}`}
                       onClick={() => toggleRow(item.id)}>
                       {expanded ? 'Ẩn chi tiết' : 'Xem chi tiết'}
                     </button>
@@ -126,10 +126,10 @@ export function HistoryScreen({ query, onQueryChange }: {
 function HistoryDetailRow({ item, record }: { item: HistoryItem; record: string }) {
   return <tr className="history-detail-row"><td colSpan={4}>
     <dl className="history-facts">
-      <div><dt>Người thực hiện</dt><dd>{item.person?.name ?? systemName}{item.person?.email && <span className="history-person-email">{item.person.email}</span>}</dd></div>
+      <div><dt>Người thực hiện</dt><dd>{describeActor(item)}{item.person?.email && <span className="history-person-email">{item.person.email}</span>}</dd></div>
       <div><dt>Thời gian</dt><dd className="workspace-tabular">{formatTime(item.at)}</dd></div>
       <div><dt>Thao tác</dt><dd>{describeAction(item.action)}</dd></div>
-      <div><dt>{describeSubject(item)}</dt><dd>{record}</dd></div>
+      {record && <div><dt>{describeRecordType(item.recordType)}</dt><dd>{record}</dd></div>}
       {item.ipAddress && <div><dt>Địa chỉ IP</dt><dd className="workspace-tabular">{item.ipAddress}</dd></div>}
     </dl>
     <HistoryChanges item={item} />

@@ -1,3 +1,4 @@
+using Fms.Shared.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using static Fms.Shared.Http.ApiResponses;
@@ -10,8 +11,19 @@ public static class PdfUpload
     /// <summary>A little more than the largest file, for the rest of the form.</summary>
     private const long LargestUpload = 21 * 1024 * 1024;
 
-    public static IResult Send(HttpContext http, StoredFile file)
+    /// <summary>Records who took the file and from which record, then sends it.</summary>
+    public static async Task<IResult> SendAsync(HttpContext http, StoredFile file, string recordType, Guid recordId)
     {
+        try
+        {
+            await AccessHistory.RecordAsync(http, new(GetActor(http), "file.downloaded", "files", file.Id ?? recordId, null,
+                new { recordType, recordId }));
+        }
+        catch
+        {
+            await file.Content.DisposeAsync();
+            throw;
+        }
         http.Response.Headers.XContentTypeOptions = "nosniff";
         return Results.File(file.Content, file.ContentType, file.Name);
     }

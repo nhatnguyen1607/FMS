@@ -25,7 +25,7 @@ internal static class RequestReadEndpoints
 
         api.MapGet("/{id:guid}/file", (Guid id, HttpContext http, RequestReader requests, CancellationToken ct) =>
             ReadAsync(http, async scope => await requests.OpenFileAsync(id, scope, ct) is { } file
-                ? PdfUpload.Send(http, file) : Answer(RequestRules.Missing)));
+                ? await PdfUpload.SendAsync(http, file, RequestChanges.Table, id) : Answer(RequestRules.Missing)));
 
         api.MapGet("/departments", (HttpContext http, RequestReader requests, CancellationToken ct) =>
             ReadAsync(http, async scope => await requests.DepartmentsAsync(scope, ct) is { } items ? Results.Ok(items) : Forbidden()));

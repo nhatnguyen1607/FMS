@@ -87,6 +87,10 @@ public sealed class SampleAccountTests(DatabaseFixture database)
         }
         await using var second = CreateFactory(temporary);
         Assert.Equal(ids, await AssertStandardAsync(second));
+        using var browser = second.CreateBrowser();
+        using var signedIn = await browser.PostAsJsonAsync(SamplePath, new { code = "adminit" }, Cancel);
+        using var signedOut = await browser.PostAsync("/api/v1/auth/logout", null, Cancel);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NoContent), (signedIn.StatusCode, signedOut.StatusCode));
 
         await using var command = second.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
             SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM assignments), (SELECT count(*) FROM departments),

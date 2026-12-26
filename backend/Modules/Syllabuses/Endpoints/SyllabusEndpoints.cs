@@ -41,7 +41,7 @@ internal static class SyllabusEndpoints
 
         api.MapGet("/{id:guid}/file", (Guid id, HttpContext http, SyllabusReader syllabuses, CancellationToken ct) =>
             ReadAsync(http, async scope => await syllabuses.OpenFileAsync(id, scope, ct) is { } file
-                ? PdfUpload.Send(http, file)
+                ? await PdfUpload.SendAsync(http, file, "syllabuses", id)
                 : Answer(SyllabusRules.Missing)));
     }
 

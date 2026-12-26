@@ -3,7 +3,7 @@ import type { Role } from '../../shared/roles';
 import { canSeeHistory } from './history-access';
 import { readHistoryAddress } from './history-address';
 import { diffValues } from './history-diff';
-import { describeDeed, describeRecord, describeSubject } from './history-sentence';
+import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
 import { actionLabels, describeField, describeKind, describeStatus, hiddenValuesNotice, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
 
@@ -38,8 +38,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 21 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(21);
+  test('covers all 24 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(24);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -59,7 +59,8 @@ describe('words', () => {
       'research.verified', 'research.approved', 'research.returned',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
       'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
-      'delegation.created', 'delegation.ended', 'report.exported',
+      'delegation.created', 'delegation.ended', 'delegation.expired', 'report.exported',
+      'user.signed_in', 'user.signed_out', 'user.sign_in_refused', 'file.downloaded',
     ];
     for (const action of actions) {
       expect(actionLabels[action]).toBeTruthy();
@@ -195,8 +196,22 @@ describe('what people read', () => {
     expect(describeRecord({ ...entry, action: 'course_section.removed', recordType: 'course_sections', oldValue: { courseId, classCode: 'IT101-1' }, names: { [courseId]: 'Lập trình (IT101)' } }))
       .toBe('Lập trình (IT101) (IT101-1)');
     expect(describeRecord({ ...entry, action: 'request.edited' })).toBe('Dữ liệu đã xóa (đơn từ)');
-    expect(describeRecord({ ...entry, action: 'report.exported', recordType: 'users', recordName: 'Trần Thị B', newValue: { report: 'Khóa luận' } })).toBe('Khóa luận');
-    expect(describeSubject({ action: 'report.exported', recordType: 'users' })).toBe('Báo cáo');
-    expect(describeSubject({ action: 'account.blocked', recordType: 'users' })).toBe('Người dùng');
+    expect(describeRecord({ ...entry, action: 'report.exported', recordType: 'report_exports', recordName: 'Trần Thị B', newValue: { report: 'Khóa luận' } })).toBe('Khóa luận');
+  });
+
+  test('tells sign-ins, downloads and what the calendar ended', () => {
+    const person = { id: userId, name: 'Trần Thị B', email: null };
+    expect(describeActor({ action: 'request.approved', person, newValue: null })).toBe('Trần Thị B');
+    expect(describeActor({ action: 'user.sign_in_refused', person: null, newValue: { email: 'la@example.com', refusal: 'NOT_SCHOOL_ACCOUNT' } })).toBe('la@example.com');
+    expect(describeActor({ action: 'user.sign_in_refused', person: null, newValue: { email: null } })).toBe('Người chưa xác định');
+    expect(describeActor({ action: 'delegation.expired', person: null, newValue: null })).toBe('Hệ thống');
+    expect(describeActor({ action: 'course.received', person: null, newValue: null })).toBe('Phòng ban của Trường');
+    expect(describeRecord({ ...entry, action: 'user.signed_in', recordType: 'sign_ins', recordName: 'Trần Thị B' })).toBe('');
+    expect(describeRecord({ ...entry, action: 'user.sign_in_refused', recordType: 'sign_ins', newValue: { refusal: 'BLOCKED' } })).toBe('Tài khoản đã bị khóa');
+    const download = { ...entry, action: 'file.downloaded', recordType: 'files', newValue: { recordType: 'requests', recordId: courseId }, names: { [courseId]: 'Nghỉ phép (DT-000001)' } };
+    expect(describeRecord({ ...download, recordName: 'don.pdf (PDF, 1 KB)' })).toBe('don.pdf (PDF, 1 KB) của Nghỉ phép (DT-000001)');
+    expect(describeRecord(download)).toBe('Tệp của Nghỉ phép (DT-000001)');
+    expect(diffValues(null, download.newValue, download.names, 'files').map(diff => [diff.label, ...diff.after]))
+      .toEqual([['Loại dữ liệu', 'Đơn từ'], ['Tệp của', 'Nghỉ phép (DT-000001)']]);
   });
 });
