@@ -17,6 +17,7 @@ public static class EOfficeModule
         services.AddSingleton<RequestStore>();
         services.AddSingleton<RequestDecisions>();
         services.AddSingleton<DelegationStore>();
+        services.AddSingleton<IRoleRevocation, DelegationRevocation>();
         services.AddSingleton<IRecordNames, EOfficeRecordNames>();
     }
 

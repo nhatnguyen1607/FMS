@@ -15,6 +15,8 @@ Accounts owns the public tables `users`, `assignments` and `audit_logs`. The aud
 
 `UserFilter` checks the query parameters of `GET /users` and `UserDirectory` applies them. A Dean's filters must only match assignments and departments of the Dean's faculty.
 
+Revoking a role calls every `IRoleRevocation` in the same transaction, so a module can end what depended on that role.
+
 Read foundation tables through SQL joins. Use the Faculties module to create the sample department.
 
 Admin can page and filter audit history. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.

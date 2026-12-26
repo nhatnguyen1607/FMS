@@ -48,6 +48,7 @@ internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit
         await using var change = await Change.StartAsync(database, actor, audit, messages, ct);
         // Two inserts at once would wait for each other in the exclusion constraint until PostgreSQL stops one of them.
         await change.LockTextAsync($"delegations:{scope.Faculty}");
+        if (!await HoldDeanRoleAsync(change, scope)) return (null, Refusal.NotAllowed);
         await using var date = change.CreateCommand($"SELECT {VietnamDate.Today}");
         var today = (DateOnly)(await date.ExecuteScalarAsync(ct))!;
         if (input.StartsOn is not { } start || input.EndsOn is not { } end || start < today || end < start)
@@ -89,15 +90,30 @@ internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit
         var delegation = (await Sql.ReadAllAsync(read, ReadItem, ct)).SingleOrDefault();
         if (delegation is null) return new(404, "Không tìm thấy ủy quyền trong phạm vi của bạn.");
         if (delegation.State == "ENDED") return new(409, "Ủy quyền đã kết thúc.");
+        await EndAsync(change, id, [delegation.ViceDean.Id]);
+        await change.CommitAsync();
+        return null;
+    }
+
+    internal static async Task EndAsync(Change change, Guid id, IEnumerable<Guid> people)
+    {
         await using var command = change.CreateCommand("""
             UPDATE delegations SET ended_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=@id RETURNING ended_at
             """);
         command.Parameters.AddWithValue("id", id);
-        var endedAt = (DateTime)(await command.ExecuteScalarAsync(ct))!;
-        await change.RecordAsync("delegation.ended", Table, id, new { delegation.EndedAt }, new { endedAt });
-        await change.NotifyAsync("delegation.ended", Table, id, [delegation.ViceDean.Id]);
-        await change.CommitAsync();
-        return null;
+        var endedAt = (DateTime)(await command.ExecuteScalarAsync(change.Ct))!;
+        await change.RecordAsync("delegation.ended", Table, id, new { endedAt = (DateTime?)null }, new { endedAt });
+        await change.NotifyAsync("delegation.ended", Table, id, people);
+    }
+
+    /// <summary>The role cannot be taken away before the new delegation is saved, so the revocation always finds it.</summary>
+    private static async Task<bool> HoldDeanRoleAsync(Change change, RequestScope scope)
+    {
+        await using var command = change.CreateCommand("""
+            SELECT 1 FROM assignments WHERE user_id=@person AND faculty_id=@faculty AND role='Dean' FOR SHARE
+            """);
+        scope.Add(command);
+        return await command.ExecuteScalarAsync(change.Ct) is not null;
     }
 
     private static DelegationItem ReadItem(NpgsqlDataReader row) =>

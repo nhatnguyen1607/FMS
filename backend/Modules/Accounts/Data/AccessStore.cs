@@ -9,7 +9,7 @@ namespace Fms.Accounts.Data;
 internal enum GrantResult { Granted, Missing, DepartmentOutsideFaculty, AlreadyGranted }
 internal enum AccessChange { Done, Missing, Forbidden }
 
-internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
+internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit, IEnumerable<IRoleRevocation> revocations)
 {
     internal const long AdminLockId = 48011960;
 
@@ -75,6 +75,8 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit)
 
         await audit.RecordAsync(connection, transaction,
             new(actor, "assignment.revoked", "assignments", id, DescribeAssignment(userId, revoked), null), ct);
+        foreach (var revocation in revocations)
+            await revocation.HandleAsync(connection, transaction, actor, new(userId, revoked.Role!, revoked.FacultyId), ct);
         await transaction.CommitAsync(ct);
         return AccessChange.Done;
     }

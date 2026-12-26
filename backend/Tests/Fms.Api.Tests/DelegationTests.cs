@@ -72,6 +72,61 @@ public sealed class DelegationTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_delegation_ends_when_the_dean_who_gave_it_loses_that_role()
+    {
+        using var scenario = await CreateAsync(database);
+        await scenario.AddPersonAsync("Dean");
+        var today = await scenario.TodayAsync();
+        foreach (var day in new[] { today, today.AddDays(1) })
+            Assert.Equal(HttpStatusCode.OK, (await WriteAsync(scenario.Dean, Delegations,
+                new { viceDeanId = scenario.ViceId, startsOn = Date(day), endsOn = Date(day) })).Status);
+        var ids = (await GetAsync(scenario.Dean, Delegations)).GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetGuid()).ToArray();
+        var request = await scenario.CreateRequestAsync(Form(submit: true));
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, request, "approve")).Status);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(scenario.Vice, $"{Requests}/{request}"));
+
+        var headRole = await RoleAsync(scenario.HeadId, "DepartmentHead");
+        await database.AddAssignmentAsync(scenario.DeanId, "Lecturer", scenario.Faculty);
+        var foreignRole = await database.AddAssignmentAsync(scenario.DeanId, "Dean", database.OtherFaculty);
+        foreach (var other in new[] { headRole, foreignRole }) await RevokeAsync(scenario, other);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(scenario.Vice, $"{Requests}/{request}"));
+
+        await RevokeAsync(scenario, await RoleAsync(scenario.DeanId, "Dean"));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(scenario.Vice, $"{Requests}/{request}"));
+        Assert.Equal(HttpStatusCode.NotFound, (await scenario.MoveAsync(scenario.Vice, request, "approve")).Status);
+        foreach (var id in ids)
+        {
+            Assert.Equal(["delegation.created", "delegation.ended"], (await database.ReadHistoryAsync(id)).Select(row => row.Action));
+            Assert.Contains("delegation.ended", await RequestWorkflowTests.KindsAsync(scenario.Vice, id));
+            Assert.Contains("delegation.ended", await RequestWorkflowTests.KindsAsync(scenario.Dean, id));
+        }
+    }
+
+    [Fact]
+    public async Task A_dean_who_is_losing_the_role_cannot_leave_a_new_delegation_behind()
+    {
+        using var scenario = await CreateAsync(database);
+        var today = Date(await scenario.TodayAsync());
+        await using var connection = await database.Source.OpenConnectionAsync(Cancel);
+        await using var revoking = await connection.BeginTransactionAsync(Cancel);
+        await using var revoke = connection.CreateCommand();
+        revoke.CommandText = "DELETE FROM assignments WHERE user_id=@dean AND role='Dean'";
+        revoke.Parameters.AddWithValue("dean", scenario.DeanId);
+        await revoke.ExecuteNonQueryAsync(Cancel);
+        var creating = WriteAsync(scenario.Dean, Delegations, new { viceDeanId = scenario.ViceId, startsOn = today, endsOn = today });
+        await Task.WhenAny(creating, Task.Delay(TimeSpan.FromSeconds(1), Cancel));
+        await revoking.CommitAsync(Cancel);
+        Assert.Equal(HttpStatusCode.Forbidden, (await creating).Status);
+    }
+
+    private Task<Guid> RoleAsync(Guid person, string role) =>
+        database.ReadAsync<Guid>($"SELECT id FROM assignments WHERE user_id=@id AND role='{role}'", person);
+
+    private static async Task RevokeAsync(EOfficeScenario scenario, Guid assignment) =>
+        Assert.Equal(Done, await DatabaseFixture.WriteAsync(scenario.Admin, HttpMethod.Delete, $"/api/v1/assignments/{assignment}"));
+
+    [Fact]
     public async Task Only_todays_valid_delegation_confers_access_and_decisions_keep_their_origin()
     {
         using var scenario = await CreateAsync(database);
