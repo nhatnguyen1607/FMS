@@ -29,6 +29,8 @@ const allKinds = [
   'thesis.scored',
   'thesis.graded',
   'thesis.failed',
+  'thesis.fail_undone',
+  'thesis.cancelled',
   'thesis_council.submitted',
   'thesis_council.approved',
   'thesis_council.rejected',

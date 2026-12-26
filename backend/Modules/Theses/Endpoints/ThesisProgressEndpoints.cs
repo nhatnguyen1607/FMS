@@ -45,5 +45,15 @@ internal static class ThesisProgressEndpoints
             ChangeAsync(http, scope => scope.IsSecretary, async scope => input.TryRead(out var reason)
                 ? Answer(await progress.FailAsync(id, reason, scope, GetActor(http), ct))
                 : Error(400, ReasonInput.Problem)));
+
+        api.MapPost("/undo-fail", (Guid id, ReasonInput input, HttpContext http, ProgressStore progress, CancellationToken ct) =>
+            ChangeAsync(http, scope => scope.CanReview, async scope => input.TryRead(out var reason)
+                ? Answer(await progress.UndoFailAsync(id, reason, new(input.Version), scope, GetActor(http), ct))
+                : Error(400, ReasonInput.Problem)));
+
+        api.MapPost("/cancel", (Guid id, ReasonInput input, HttpContext http, RegistrationStore theses, CancellationToken ct) =>
+            ChangeAsync(http, scope => scope.CanRegister, async scope => input.TryRead(out var reason)
+                ? Answer(await theses.CancelAsync(id, reason, new(input.Version), scope, GetActor(http), ct))
+                : Error(400, ReasonInput.Problem)));
     }
 }

@@ -72,8 +72,7 @@ export function CouncilScreen({ councilId, onOpen }: { councilId: string; onOpen
 
     {step === 'submit' && <ConfirmDialog heading="Gửi Trưởng khoa duyệt" confirmLabel="Gửi" busy={busy} onClose={() => setStep(null)}
       onConfirm={() => move('submit', 'Đã gửi hội đồng cho Trưởng khoa.')}>
-      <p>Gửi {council.name} với {formatNumber(members.length)} thành viên và {formatNumber(theses.length)} khóa luận.
-        {council.defendsAt === null && ' Thời gian bảo vệ chưa đặt.'}{council.room === null && ' Phòng chưa đặt.'}</p>
+      <p>Gửi {council.name} với {formatNumber(members.length)} thành viên và {formatNumber(theses.length)} khóa luận.</p>
     </ConfirmDialog>}
     {step === 'approve' && <ConfirmDialog heading="Duyệt hội đồng" confirmLabel="Duyệt" busy={busy} onClose={() => setStep(null)}
       onConfirm={() => move('approve', 'Đã duyệt hội đồng.')}>

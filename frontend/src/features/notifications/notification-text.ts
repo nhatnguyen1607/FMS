@@ -28,6 +28,8 @@ export const notificationKinds: Record<string, string> = {
   'thesis.scored': 'Điểm bảo vệ khóa luận đã được nhập.',
   'thesis.graded': 'Khóa luận đã có điểm tổng kết và kết quả.',
   'thesis.failed': 'Khóa luận được ghi nhận không đạt.',
+  'thesis.fail_undone': 'Kết quả không đạt của khóa luận đã được Trưởng khoa hoàn tác.',
+  'thesis.cancelled': 'Đăng ký khóa luận đã bị hủy.',
   'thesis_council.submitted': 'Hội đồng bảo vệ đã được gửi chờ Trưởng khoa duyệt.',
   'thesis_council.approved': 'Hội đồng bảo vệ đã được Trưởng khoa duyệt.',
   'thesis_council.rejected': 'Hội đồng bảo vệ bị từ chối.',

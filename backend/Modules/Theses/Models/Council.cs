@@ -6,8 +6,8 @@ internal sealed record CouncilSummary(Guid Id, string Name, string Status, Guid 
 
 internal sealed record CouncilPage(List<CouncilSummary> Items, int Total, int Page, int PageSize);
 
-internal sealed record CouncilThesis(Guid Id, string StudentCode, string StudentName, string TitleVi, string Status, string SupervisorName,
-    string? ReviewerName, bool HasScores);
+internal sealed record CouncilThesis(Guid Id, string StudentCode, string StudentName, string TitleVi, string Status, Guid SupervisorId,
+    string SupervisorName, string? ReviewerName, bool HasScores);
 
 internal sealed record CouncilDetail(CouncilSummary Council, DateTimeOffset Version, string? ReviewerName, DateTimeOffset? ReviewedAt,
     string? ReviewNote, List<CouncilMember> Members, List<CouncilThesis> Theses, CouncilActions Can);

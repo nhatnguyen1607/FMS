@@ -11,7 +11,9 @@ import { ThesisDialog } from './ThesisDialogs';
 import type { ThesisStep } from './ThesisDialogs';
 import { ThesisStatusBadge } from './ThesisParts';
 
-export function ThesisScreen({ thesisId, onOpen }: { thesisId: string; onOpen: (view: ThesisView) => void }) {
+export function ThesisScreen({ thesisId, onOpen, onCancelled }: {
+  thesisId: string; onOpen: (view: ThesisView) => void; onCancelled: (notice: string) => void;
+}) {
   const detail = useServerData<ThesisDetail>(`/theses/${thesisId}`);
   const action = useAction();
   const [step, setStep] = useState<ThesisStep | null>(null);
@@ -24,6 +26,13 @@ export function ThesisScreen({ thesisId, onOpen }: { thesisId: string; onOpen: (
   const { attempts, can } = detail.data;
   const busy = action.busy || detail.loading;
 
+  /** A cancelled registration is gone, so there is nothing left to show here. */
+  function finish() {
+    if (step === 'cancel') return onCancelled('Đã hủy đăng ký khóa luận.');
+    setStep(null);
+    detail.reload();
+  }
+
   /** After a refusal the page may be out of date, so it is loaded again. */
   function close() {
     setStep(null);
@@ -33,16 +42,18 @@ export function ThesisScreen({ thesisId, onOpen }: { thesisId: string; onOpen: (
   return <>
     <ScreenMessages action={action} sources={[detail]} />
     <ThesisHead detail={detail.data} />
-    {(can.edit || can.chooseReviewer || can.recordFail) && <div className="record-steps" role="group" aria-label="Quản lý khóa luận">
+    {(can.edit || can.chooseReviewer || can.cancel || can.recordFail || can.undoFail) && <div className="record-steps" role="group" aria-label="Quản lý khóa luận">
       {can.chooseReviewer && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('reviewer')}>
         {detail.data.reviewer ? 'Đổi giảng viên phản biện' : 'Chọn giảng viên phản biện'}</button>}
       {can.edit && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('edit')}>Sửa đề tài</button>}
+      {can.undoFail && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('undo-fail')}>Hoàn tác kết quả không đạt</button>}
+      {can.cancel && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('cancel')}>Hủy đăng ký</button>}
       {can.recordFail && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('fail')}>Ghi nhận không đạt</button>}
     </div>}
     <MilestoneSteps detail={detail.data} busy={busy} onStep={setStep} />
     <DefencePanel detail={detail.data} onOpen={onOpen} />
     {attempts.length > 0 && <Attempts attempts={attempts} />}
-    {step && <ThesisDialog key={step} step={step} detail={detail.data} action={action} onDone={() => { setStep(null); detail.reload(); }} onClose={close} />}
+    {step && <ThesisDialog key={step} step={step} detail={detail.data} action={action} onDone={finish} onClose={close} />}
   </>;
 }
 

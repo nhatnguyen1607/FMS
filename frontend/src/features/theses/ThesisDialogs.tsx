@@ -9,7 +9,7 @@ import { decimalText, readDecimal } from './thesis-forms';
 import { LecturerSelect } from './ThesisParts';
 import { TitleFields } from './TitleFields';
 
-export type ThesisStep = 'edit' | 'reviewer' | 'outline' | 'draft' | 'plagiarism' | 'scores' | 'fail';
+export type ThesisStep = 'edit' | 'reviewer' | 'outline' | 'draft' | 'plagiarism' | 'scores' | 'fail' | 'undo-fail' | 'cancel';
 
 type Send = (method: 'POST' | 'PUT', path: string, body: unknown, success: string) => void;
 type StepProps = { detail: ThesisDetail; busy: boolean; error: string; send: Send; onClose: () => void };
@@ -35,9 +35,17 @@ export function ThesisDialog({ step, detail, action, onDone, onClose }: {
     onConfirm={() => send('POST', '/outline-approval', undefined, 'Đã duyệt đề cương.')}>
     <p>Duyệt đề cương của {studentName}. Sau đó bạn có thể nộp bản thảo.</p>
   </ConfirmDialog>;
+  if (step === 'cancel') return <ReasonDialog heading="Hủy đăng ký khóa luận" label="Lý do hủy" confirmLabel="Hủy đăng ký" danger busy={props.busy} error={props.error} onClose={onClose}
+    onConfirm={reason => send('POST', '/cancel', { reason, version: detail.version }, 'Đã hủy đăng ký khóa luận.')}>
+    <p>Dùng khi đăng ký nhầm. Khóa luận của {studentName} bị gỡ khỏi danh sách, không tính là không đạt, và sinh viên đăng ký lại được ngay. Lịch sử thao tác vẫn giữ thông tin đã đăng ký.</p>
+  </ReasonDialog>;
+  if (step === 'undo-fail') return <ReasonDialog heading="Hoàn tác kết quả không đạt" label="Lý do hoàn tác" confirmLabel="Hoàn tác" busy={props.busy} error={props.error} onClose={onClose}
+    onConfirm={reason => send('POST', '/undo-fail', { reason, version: detail.version }, 'Đã hoàn tác. Khóa luận tiếp tục từ mốc đang dừng.')}>
+    <p>Khóa luận của {studentName} trở lại trạng thái đang thực hiện và tiếp tục từ mốc đã dừng.</p>
+  </ReasonDialog>;
   return <ReasonDialog heading="Ghi nhận không đạt" label="Lý do không đạt" confirmLabel="Ghi nhận không đạt" danger busy={props.busy} error={props.error} onClose={onClose}
     onConfirm={reason => send('POST', '/fail', { reason }, 'Đã ghi nhận khóa luận không đạt.')}>
-    <p>{studentName} rớt môn khóa luận ở học kỳ này và có thể đăng ký lại từ học kỳ sau. Kết quả đã ghi nhận không sửa được.</p>
+    <p>{studentName} rớt môn khóa luận ở học kỳ này và có thể đăng ký lại từ học kỳ sau. Nếu ghi nhầm, chỉ Trưởng khoa hoàn tác được.</p>
   </ReasonDialog>;
 }
 

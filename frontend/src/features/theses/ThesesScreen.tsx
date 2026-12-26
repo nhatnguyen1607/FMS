@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
@@ -28,7 +28,9 @@ import { MilestoneTrack, PlagiarismRate, RecordLink } from './ThesisParts';
 
 const noun = 'khóa luận';
 
-export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
+export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQueryChange, onOpen }: {
+  initialNotice: string;
+  onNoticeTaken: () => void;
   active: Assignment;
   query: ThesesQuery;
   onQueryChange: Dispatch<SetStateAction<ThesesQuery>>;
@@ -41,6 +43,8 @@ export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
   const current = currentSemester(semesters.data ?? [], todayText());
   const theses = useServerData<ThesisPage>(semesters.data ? thesesPath(query, current?.id) : null);
   const action = useAction();
+  const [arrivalNotice] = useState(initialNotice);
+  useEffect(onNoticeTaken, [onNoticeTaken]);
   const [form, setForm] = useState<'register' | 'deadlines' | null>(null);
 
   const showPage = useCallback((page: number) => onQueryChange(old => ({ ...old, page })), [onQueryChange]);
@@ -71,7 +75,7 @@ export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
   const showExportAction = Boolean(semesters.data && canExportTheses(active.role));
 
   return <>
-    <ScreenMessages action={action} sources={[semesters, faculties, options, theses]} />
+    <ScreenMessages action={{ notice: action.notice || (action.error ? '' : arrivalNotice), error: action.error }} sources={[semesters, faculties, options, theses]} />
     {theses.data && <MilestoneStrip counts={theses.data.counts} query={query} onChoose={change} />}
     {semesters.data && options.data && <FilterBar label="Bộ lọc khóa luận" total={theses.data?.total} noun={noun} active={hasFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm khóa luận" placeholder="Sinh viên, đề tài hoặc giảng viên" value={searchText} onChange={setSearchText} />

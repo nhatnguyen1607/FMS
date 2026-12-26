@@ -147,10 +147,12 @@ internal sealed class ThesisScenario
         return thesis;
     }
 
+    private object Chair => new { lecturerId = ReviewerId, role = "CHAIR" };
+
     internal object Council(Guid[] theses, object? version = null, bool withSecretary = true, string? name = null) => new
     {
         semesterId = Semester, name = name ?? $"Hội đồng {tag}{++count}", defendsAt = "2099-05-01T08:00:00+07:00", room = "A101",
-        members = withSecretary ? [new { lecturerId = SecretaryOfCouncilId, role = "SECRETARY" }] : Array.Empty<object>(),
+        members = withSecretary ? [Chair, new { lecturerId = SecretaryOfCouncilId, role = "SECRETARY" }] : new[] { Chair },
         thesisIds = theses, version,
     };
 
