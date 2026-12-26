@@ -92,7 +92,8 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
             {
                 var fields = Form();
                 fields["version"] = version;
-                Assert.Equal(expected, (await SendAsync(browser, HttpMethod.Put, $"{Requests}/{id}", fields)).Status);
+                Assert.Equal(browser == scenario.ForeignDean ? HttpStatusCode.Forbidden : expected,
+                    (await SendAsync(browser, HttpMethod.Put, $"{Requests}/{id}", fields)).Status);
             }
         }
 
@@ -116,6 +117,21 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         fields["version"] = detail.GetProperty("version").GetString()!;
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(scenario.Author, HttpMethod.Put, $"{Requests}/{id}", fields)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Author, id, "withdraw")).Status);
+    }
+
+    [Fact]
+    public async Task Somebody_without_the_right_is_refused_before_the_version_or_the_form_is_read()
+    {
+        using var scenario = await CreateAsync(database);
+        var id = await scenario.CreateRequestAsync(Form(submit: true));
+        const string old = "2026-01-01T00:00:00Z";
+        foreach (var action in new[] { "submit", "withdraw", "approve", "reject" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Admin, id, action, "Cần xem lại", old)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Author, id, "approve", version: old)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Head, id, "withdraw", version: old)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.MoveAsync(scenario.Head, id, "approve", version: old)).Status);
+        foreach (var browser in new[] { scenario.Admin, scenario.Dean, scenario.Vice })
+            Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(browser, HttpMethod.Put, $"{Requests}/{id}", new { version = old }));
     }
 
     [Fact]

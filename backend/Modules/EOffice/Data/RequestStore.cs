@@ -79,7 +79,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                     new { content, classChange = move, fileId, facts.Status });
                 await change.NotifyAsync("request.edited", RequestChanges.Table, id, [facts.Author]);
                 if (!input.Submit || facts.Status != "DRAFT") return null;
-                return RequestRules.Submit(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts);
+                return RequestRules.Submit.Check(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts);
             }, ct);
             if (failure is null) file?.Keep();
             return failure;

@@ -21,8 +21,10 @@ internal static class RequestWriteEndpoints
             .WithMetadata(new PdfUpload.Limit());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, RequestStore requests, CancellationToken ct) =>
-            ChangeAsync(http, scope => WithFormAsync(http, async (input, upload) =>
-                Answer(await requests.EditAsync(id, input, upload, scope, GetActor(http), ct)), ct)))
+            ChangeAsync(http, scope => scope.CanCreate
+                ? WithFormAsync(http, async (input, upload) =>
+                    Answer(await requests.EditAsync(id, input, upload, scope, GetActor(http), ct)), ct)
+                : Task.FromResult(Forbidden())))
             .WithMetadata(new PdfUpload.Limit());
 
         api.MapPost("/{id:guid}/submit", (Guid id, VersionInput input, HttpContext http, RequestStore requests, CancellationToken ct) =>

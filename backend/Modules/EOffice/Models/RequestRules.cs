@@ -2,6 +2,12 @@ using Fms.Shared.Http;
 
 namespace Fms.EOffice.Models;
 
+/// <summary>Who may ever make a change, and when it is possible. The two are apart so that nobody without the right learns more.</summary>
+internal sealed record RequestRule(Func<RequestFacts, RequestScope, Refusal?> Permission, Func<RequestFacts, RequestScope, Refusal?> State)
+{
+    internal Refusal? Check(RequestFacts facts, RequestScope scope) => Permission(facts, scope) ?? State(facts, scope);
+}
+
 internal static class RequestRules
 {
     internal static readonly Refusal Missing = new(404, "Không tìm thấy đơn trong phạm vi của bạn.");
@@ -17,26 +23,26 @@ internal static class RequestRules
         """;
 
     internal static RequestActions Actions(RequestFacts facts, RequestScope scope) =>
-        new(Edit(facts, scope) is null, Submit(facts, scope) is null, Withdraw(facts, scope) is null, Decision(facts, scope) is null);
+        new(Edit.Check(facts, scope) is null, Submit.Check(facts, scope) is null, Withdraw.Check(facts, scope) is null,
+            Decision.Check(facts, scope) is null);
 
-    internal static Refusal? Edit(RequestFacts facts, RequestScope scope) =>
-        IsWriter(facts, scope) || (scope.Role == "Secretary" && facts.Faculty == scope.Faculty) ? Open(facts) : Refusal.NotAllowed;
+    internal static readonly RequestRule Edit = new(
+        (facts, scope) => IsWriter(facts, scope) || (scope.Role == "Secretary" && facts.Faculty == scope.Faculty) ? null : Refusal.NotAllowed,
+        CheckOpen);
 
-    internal static Refusal? Submit(RequestFacts facts, RequestScope scope) =>
-        !IsWriter(facts, scope) ? Refusal.NotAllowed : facts.Status == "DRAFT" ? null : Closed;
+    internal static readonly RequestRule Submit = new(CheckWriter, (facts, _) => facts.Status == "DRAFT" ? null : Closed);
 
-    internal static Refusal? Withdraw(RequestFacts facts, RequestScope scope) =>
-        IsWriter(facts, scope) ? Open(facts) : Refusal.NotAllowed;
+    internal static readonly RequestRule Withdraw = new(CheckWriter, CheckOpen);
 
-    internal static Refusal? Decision(RequestFacts facts, RequestScope scope) =>
-        facts.Author == scope.Person ? AuthorDecision :
-        !scope.CanReview ? Refusal.NotAllowed :
-        facts.Current is null ? Closed :
-        facts.Current.MayDecide ? null : Refusal.NotAllowed;
+    internal static readonly RequestRule Decision = new(
+        (facts, scope) => facts.Author == scope.Person ? AuthorDecision : scope.CanReview ? null : Refusal.NotAllowed,
+        (facts, _) => facts.Current is null ? Closed : facts.Current.MayDecide ? null : Refusal.NotAllowed);
 
     /// <summary>An author who works as Dean, Vice Dean or Admin IT at the moment only reads.</summary>
     private static bool IsWriter(RequestFacts facts, RequestScope scope) => facts.Author == scope.Person && scope.CanCreate;
 
-    private static Refusal? Open(RequestFacts facts) =>
+    private static Refusal? CheckWriter(RequestFacts facts, RequestScope scope) => IsWriter(facts, scope) ? null : Refusal.NotAllowed;
+
+    private static Refusal? CheckOpen(RequestFacts facts, RequestScope scope) =>
         facts.Status == "DRAFT" || (facts.Status == "PENDING" && !facts.HasDecision) ? null : Closed;
 }
