@@ -34,6 +34,7 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 ## Business rules
 
 - Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`. A retake is only possible in a later semester. Old attempts stay as they are.
+- Students who were expelled or have graduated cannot be registered. A thesis that already runs goes on.
 - The milestones are completed in order: outline, draft, plagiarism check, defence. All theses of a faculty in a semester share the dates. New dates change open milestones only.
 - A rate above 20% (document 04, UC-02, E1) keeps the third milestone open until another draft passes. A new draft clears the rate.
 - The reviewer is not the supervisor (document 02, section 2.4).

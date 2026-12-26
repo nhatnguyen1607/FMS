@@ -133,6 +133,17 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return [.. page.GetProperty("items").EnumerateArray()];
     }
 
+    internal async Task LeaveSchoolAsync(Guid student, string status)
+    {
+        await using var command = Source.CreateCommand("""
+            UPDATE students SET study_status=@status, status_decided_on='2026-12-01',
+                status_semester_id=(SELECT id FROM semesters WHERE code='20261') WHERE id=@student
+            """);
+        command.Parameters.AddWithValue("student", student);
+        command.Parameters.AddWithValue("status", status);
+        await command.ExecuteNonQueryAsync();
+    }
+
     internal async Task<Guid> CreateFacultyAsync(string? name = null)
     {
         await using var command = Source.CreateCommand("INSERT INTO faculties (name) VALUES (@name) RETURNING id");

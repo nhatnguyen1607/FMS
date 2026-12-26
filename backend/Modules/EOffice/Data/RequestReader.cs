@@ -80,9 +80,9 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
 
     internal async Task<List<Student>> StudentsAsync(Guid faculty, string? search, CancellationToken ct)
     {
-        await using var command = database.CreateCommand("""
+        await using var command = database.CreateCommand($"""
             SELECT id,student_code,full_name FROM students
-            WHERE faculty_id=@faculty AND (@search IS NULL OR student_code ILIKE @search OR full_name ILIKE @search)
+            WHERE faculty_id=@faculty AND {StudentSql.Studying} AND (@search IS NULL OR student_code ILIKE @search OR full_name ILIKE @search)
             ORDER BY full_name,student_code LIMIT 20
             """);
         command.Parameters.AddWithValue("faculty", faculty);

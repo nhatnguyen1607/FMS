@@ -71,7 +71,7 @@ export function RegisterForm({ semesters, options, initialSemesterId, ownDepartm
       key={semesterId}
       student={student}
       path={search => `/theses/students?${new URLSearchParams({ semesterId, search })}`}
-      emptyText="Không có sinh viên phù hợp. Sinh viên đang làm hoặc đã đạt khóa luận không có trong danh sách này."
+      emptyText="Không có sinh viên phù hợp. Danh sách không có sinh viên đang làm hoặc đã đạt khóa luận, bị buộc thôi học hoặc đã tốt nghiệp."
       onPick={setStudent}
       renderSelectedExtra={chosen => chosen.failedSemesterCode && <span className="workspace-hint"> Làm lại sau khi không đạt ở {semesterName(chosen.failedSemesterCode)}.</span>}
       renderOptionExtra={option => option.failedSemesterCode && <span>Không đạt {semesterName(option.failedSemesterCode)}</span>} />

@@ -103,6 +103,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                 if (refusal is not null) return refusal;
                 if (move != saved) await ClassChanges.SaveAsync(change, id, move!);
             }
+            if (record.Content.StudentId is { } student && await CheckStudentAsync(change, student, record.Facts.Faculty) is { } left) return left;
             return await RequestWorkflow.SubmitAsync(change, record.Facts, new(record.Content, move, record.FileId));
         }, ct);
 
@@ -129,16 +130,26 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
     {
         var (content, refusal) = input.Read(kind);
         if (refusal is not null) return (null, null, refusal);
-        if (content!.StudentId is { } student)
-        {
-            await using var command = change.CreateCommand("SELECT id FROM students WHERE id=@id AND faculty_id=@faculty");
-            command.Parameters.AddWithValue("id", student);
-            command.Parameters.AddWithValue("faculty", faculty);
-            if (await command.ExecuteScalarAsync(change.Ct) is null) return (null, null, new(400, "Hãy chọn một sinh viên của Khoa."));
-        }
+        if (content!.StudentId is { } student && await CheckStudentAsync(change, student, faculty) is { } wrongStudent)
+            return (null, null, wrongStudent);
         if (kind != RequestKind.ClassChange) return (content, null, null);
         var (move, wrong) = await classes.CheckAsync(change, author, id, input.ReadClassChange());
         return (content, move, wrong);
+    }
+
+    /// <summary>The letter introduces a student to an internship, which is part of the studies.</summary>
+    private static async Task<Refusal?> CheckStudentAsync(Change change, Guid student, Guid faculty)
+    {
+        await using var command = change.CreateCommand(
+            $"SELECT {StudentSql.Studying} FROM students WHERE id=@id AND faculty_id=@faculty FOR SHARE");
+        command.Parameters.AddWithValue("id", student);
+        command.Parameters.AddWithValue("faculty", faculty);
+        return await command.ExecuteScalarAsync(change.Ct) switch
+        {
+            true => null,
+            false => new(409, "Sinh viên đã bị buộc thôi học hoặc đã tốt nghiệp nên không lập giấy giới thiệu được."),
+            _ => new(400, "Hãy chọn một sinh viên của Khoa."),
+        };
     }
 
     private static async Task<(Guid? Department, Refusal? Refusal)> ReadAuthorScopeAsync(Change change, RequestScope scope)

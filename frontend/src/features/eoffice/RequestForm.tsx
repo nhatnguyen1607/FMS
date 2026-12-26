@@ -150,7 +150,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
         <StudentPicker<StudentItem>
           student={draft.student}
           path={search => `/requests/students?${new URLSearchParams({ search })}`}
-          emptyText="Không có sinh viên phù hợp trong Khoa."
+          emptyText="Không có sinh viên phù hợp đang học trong Khoa."
           disabled={action.busy}
           onPick={student => change({ student })} />
         <div className="workspace-form-grid">

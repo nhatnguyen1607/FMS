@@ -118,6 +118,28 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Students_who_left_the_school_cannot_register_but_keep_their_running_thesis()
+    {
+        var scenario = await CreateAsync(database);
+        var choices = $"{ThesesPath}/students?semesterId={scenario.Semester}";
+        foreach (var status in new[] { "EXPELLED", "GRADUATED" })
+        {
+            var student = await scenario.AddStudentAsync();
+            Assert.Equal(student, Assert.Single((await GetAsync(scenario.Secretary, choices)).EnumerateArray()).GetProperty("id").GetGuid());
+            await database.LeaveSchoolAsync(student, status);
+            Assert.Empty((await GetAsync(scenario.Secretary, choices)).EnumerateArray());
+            Assert.Equal((HttpStatusCode.Conflict, "Sinh viên đã bị buộc thôi học hoặc đã tốt nghiệp nên không đăng ký khóa luận được."),
+                await WriteAsync(scenario.Secretary, HttpMethod.Post, ThesesPath, scenario.Registration(student)));
+
+            var writing = await scenario.AddStudentAsync();
+            var thesis = await scenario.RegisterAsync(writing);
+            await database.LeaveSchoolAsync(writing, status);
+            Assert.Equal(Done, await scenario.ApproveOutlineAsync(thesis));
+            Assert.Equal(Done, await scenario.UploadAsync(thesis));
+        }
+    }
+
+    [Fact]
     public async Task The_supervision_limit_blocks_only_when_it_is_approved()
     {
         var scenario = await CreateAsync(database);

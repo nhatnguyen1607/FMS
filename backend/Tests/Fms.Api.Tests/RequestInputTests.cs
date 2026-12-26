@@ -68,4 +68,29 @@ public sealed class RequestInputTests(DatabaseFixture database)
             item => item.GetProperty("id").GetGuid() == student);
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(scenario.Author, HttpMethod.Post, Requests, Form(), [1, 2, 3])).Status);
     }
+
+    [Theory]
+    [InlineData("EXPELLED")]
+    [InlineData("GRADUATED")]
+    public async Task A_student_who_left_the_school_gets_no_new_letter_but_old_letters_stay(string status)
+    {
+        const string left = "Sinh viên đã bị buộc thôi học hoặc đã tốt nghiệp nên không lập giấy giới thiệu được.";
+        var scenario = await CreateAsync(database);
+        var student = await scenario.AddStudentAsync();
+        var letter = Form("REFERRAL");
+        letter["studentId"] = student.ToString();
+        var sent = await scenario.CreateRequestAsync(letter, scenario.Secretary);
+        Assert.Equal(HttpStatusCode.NoContent, (await scenario.MoveAsync(scenario.Secretary, sent, "submit", version: await scenario.VersionAsync(sent, scenario.Secretary))).Status);
+        var draft = await scenario.CreateRequestAsync(letter, scenario.Secretary);
+        await database.LeaveSchoolAsync(student, status);
+
+        Assert.DoesNotContain((await GetAsync(scenario.Secretary, $"{Requests}/students?search=THỰC")).EnumerateArray(),
+            item => item.GetProperty("id").GetGuid() == student);
+        var (refused, problem) = await SendAsync(scenario.Secretary, HttpMethod.Post, Requests, letter);
+        Assert.Equal((HttpStatusCode.Conflict, left), (refused, problem!.Value.GetProperty("detail").GetString()));
+        Assert.Equal((HttpStatusCode.Conflict, left), await scenario.MoveAsync(scenario.Secretary, draft, "submit", version: await scenario.VersionAsync(draft, scenario.Secretary)));
+        foreach (var id in new[] { sent, draft })
+            Assert.Equal(student, (await scenario.ReadAsync(id, scenario.Secretary)).GetProperty("student").GetProperty("id").GetGuid());
+        Assert.Equal(student, (await scenario.ReadAsync(sent, scenario.Dean)).GetProperty("student").GetProperty("id").GetGuid());
+    }
 }
