@@ -1,13 +1,14 @@
 using System.Data;
 using System.Net;
 using Fms.Accounts.Models;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Npgsql;
 using static Fms.Accounts.Data.AccountSql;
 
 namespace Fms.Accounts.Data;
 
-internal sealed class AccountStore(NpgsqlDataSource database, IAuditLog audit)
+internal sealed class AccountStore(NpgsqlDataSource database, IAuditLog audit, IEnumerable<IDelegatedRoles> delegatedRoles)
 {
     internal async Task<AccountSession?> FindSessionAsync(Guid userId, Guid? assignmentId, CancellationToken ct)
     {
@@ -19,18 +20,16 @@ internal sealed class AccountStore(NpgsqlDataSource database, IAuditLog audit)
             ORDER BY {AssignmentOrder}
             """);
         command.Parameters.AddWithValue("id", userId);
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct)) return null;
-        var name = reader.GetString(0);
-        var email = ReadNullable<string>(reader, 1);
-        var assignments = new List<Assignment>();
-        do
-        {
-            assignments.Add(ReadAssignment(reader, 2));
-        } while (await reader.ReadAsync(ct));
+        var rows = await Sql.ReadAllAsync(command, row => (Name: row.GetString(0), Email: ReadNullable<string>(row, 1), Assignment: ReadAssignment(row, 2)), ct);
+        if (rows.Count == 0) return null;
+        var assignments = rows.ConvertAll(row => row.Assignment);
+
+        // Only a Vice Dean can act for somebody, so nobody else pays for the extra query of every request.
+        if (assignments.Exists(assignment => assignment.Role == "ViceDean"))
+            foreach (var source in delegatedRoles) assignments.AddRange(await source.FindAsync(userId, ct));
 
         var active = assignments.Find(assignment => assignment.Id == assignmentId) ?? assignments[0];
-        return new(userId, name, email, [.. assignments], active);
+        return new(userId, rows[0].Name, rows[0].Email, [.. assignments], active);
     }
 
     internal async Task<AccountProfile?> FindProfileAsync(Guid userId, CancellationToken ct)

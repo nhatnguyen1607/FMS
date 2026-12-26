@@ -4,14 +4,13 @@ import type { Portfolio } from '../../shared/session';
 import type { BadgeTone } from '../../shared/StatusBadge';
 import type { StudentItem } from '../../shared/StudentPicker';
 
-export const ownRequestKinds: readonly RequestKind[] = ['LEAVE', 'TRAVEL', 'CLASS_CHANGE', 'PURCHASE'];
-
 export const requestStatuses = {
   DRAFT: { label: requestStatusLabels.DRAFT, tone: 'neutral' },
   PENDING: { label: requestStatusLabels.PENDING, tone: 'info' },
   APPROVED: { label: requestStatusLabels.APPROVED, tone: 'success' },
   REJECTED: { label: requestStatusLabels.REJECTED, tone: 'danger' },
   WITHDRAWN: { label: requestStatusLabels.WITHDRAWN, tone: 'neutral' },
+  CANCELLED: { label: requestStatusLabels.CANCELLED, tone: 'neutral' },
 } as const satisfies Record<string, { label: string; tone: BadgeTone }>;
 
 export const stepResults = {
@@ -30,11 +29,17 @@ export const approveAuditNotice = 'FMS lưu tên bạn, thời gian và địa c
 export const deanCannotCreateNotice = 'Trưởng khoa chưa tạo đơn trên FMS được.';
 export const noDelegationNotice = 'Trưởng khoa chưa ủy quyền cho bạn duyệt đơn.';
 export const noViceDeanNotice = 'Khoa chưa có Phó Trưởng khoa. Admin IT cấp vai trò này.';
+export const cancelWaitingLabel = 'Đang xin hủy';
+export const delegationCovers = {
+  REQUESTS: 'Chỉ duyệt đơn từ',
+  ALL: 'Mọi việc của Trưởng khoa',
+} as const;
 export const overdueLabel = 'Quá 48 giờ';
 
 export type RequestKind = keyof typeof requestKindLabels;
 export type RequestStatus = keyof typeof requestStatuses;
 export type StepResult = keyof typeof stepResults;
+export type DelegationCover = keyof typeof delegationCovers;
 export type DelegationState = keyof typeof delegationStates;
 export type ApproverRole = 'DepartmentHead' | 'Dean';
 
@@ -64,6 +69,8 @@ export type RequestSummary = {
   studentName: string | null;
   createdAt: string;
   current: CurrentStep | null;
+  /** Set while the author waits for the faculty to confirm that the approved request is cancelled. */
+  cancelRequestedAt: string | null;
 };
 
 export type RequestCounts = {
@@ -72,6 +79,7 @@ export type RequestCounts = {
   approved: number;
   rejected: number;
   withdrawn: number;
+  cancelled: number;
   waiting: number;
   overdue: number;
 };
@@ -106,6 +114,8 @@ export type RequestStep = {
   decidedAt: string | null;
   decidedBy: string | null;
   byDelegation: boolean;
+  /** The faculty decided for a department head who left the step waiting for more than 48 hours. */
+  inPlace: boolean;
   result: StepResult | null;
   reason: string | null;
   overdue: boolean;
@@ -116,6 +126,17 @@ export type RequestActions = {
   canSubmit: boolean;
   canWithdraw: boolean;
   canDecide: boolean;
+  canCopy: boolean;
+  canCancel: boolean;
+  canSettleCancel: boolean;
+};
+
+/** What the days of a leave or travel request meet. It never stops the request. */
+export type Absence = {
+  startsInPast: boolean;
+  others: { id: string; code: string; kind: RequestKind; status: RequestStatus; startsOn: string; endsOn: string }[];
+  classes: { classCode: string; courseName: string; day: string; firstPeriod: number; lastPeriod: number; room: string }[];
+  classCount: number;
 };
 
 export type RequestDetail = RequestSummary & {
@@ -123,6 +144,8 @@ export type RequestDetail = RequestSummary & {
   student: StudentItem | null;
   classChange: ClassChangeDetail | null;
   classCheck: ClassCheck | null;
+  absence: Absence | null;
+  cancelReason: string | null;
   fileName: string | null;
   version: string;
   steps: RequestStep[];
@@ -162,6 +185,7 @@ export type DelegationItem = {
   delegatedBy: string;
   endedAt: string | null;
   state: DelegationState;
+  covers: DelegationCover;
 };
 
 export type DelegationsResponse = {

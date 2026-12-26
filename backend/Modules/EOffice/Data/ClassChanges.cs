@@ -55,6 +55,23 @@ internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClas
         return await CheckTimeAsync(change, id, move);
     }
 
+    /// <summary>A cancelled change gives the session its old time back, which somebody else may have taken since.</summary>
+    internal async Task<Refusal?> CheckReturnAsync(Change change, Guid id)
+    {
+        var move = (await FindAsync(change.Connection, change.Transaction, id, change.Ct))!;
+        var sessions = await timetable.FindSessionsAsync(change.Connection, change.Transaction, move.SemesterId, VietnamDate.Weekday(move.OldDate), move.OldFirstPeriod, move.OldFirstPeriod, change.Ct);
+        var old = sessions.FirstOrDefault(item => item.Class.ClassCode == move.ClassCode && item.Session.FirstPeriod == move.OldFirstPeriod);
+        if (old is null) return null;
+        var clash = await CheckTimeAsync(change, id, move with
+        {
+            NewDate = move.OldDate,
+            NewFirstPeriod = move.OldFirstPeriod,
+            NewLastPeriod = move.OldLastPeriod,
+            NewRoom = old.Session.Room,
+        });
+        return clash is null ? null : new(409, $"Buổi học chưa trở về lịch cũ được. {clash.Message}");
+    }
+
     /// <summary>Changes onto the same day wait for each other, so two of them never take the same time.</summary>
     private async Task<Refusal?> CheckTimeAsync(Change change, Guid? id, ClassChange move)
     {

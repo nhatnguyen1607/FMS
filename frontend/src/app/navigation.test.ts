@@ -41,7 +41,7 @@ describe('menuFor', () => {
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
       ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
       ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
-      ['E-Office', 'Đơn từ', 'Ủy quyền duyệt đơn'],
+      ['E-Office', 'Đơn từ', 'Ủy quyền'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
       ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
@@ -57,7 +57,7 @@ describe('menuFor', () => {
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
       ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
       ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'],
-      ['E-Office', 'Đơn từ', ...(role === 'DepartmentHead' ? ['Đơn của tôi'] : [])],
+      ['E-Office', 'Đơn từ', 'Đơn của tôi'],
       ...(role === 'DepartmentHead' ? [['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng']] : []),
       ...(role === 'ViceDean'
         ? [['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn']]
@@ -72,7 +72,7 @@ describe('menuFor', () => {
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Secretary')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
     expect(labels('Secretary', 'Lecturer')[8]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
@@ -225,7 +225,9 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('Lecturer'), list)).toEqual({ area: 'dashboard' });
     expect(resolveView(activeAs('Lecturer'), request)).toEqual({ area: 'requests', id: otherId });
     expect(resolveView(activeAs('Lecturer'), own)).toEqual({ area: 'my-requests' });
-    expect(resolveView(activeAs('Secretary'), own)).toEqual({ area: 'dashboard' });
+    expect(resolveView(activeAs('Secretary'), own)).toEqual({ area: 'my-requests' });
+    expect(resolveView(activeAs('Dean'), own)).toEqual({ area: 'dashboard' });
+    expect(resolveView({ ...activeAs('Dean'), actingUntil: '2026-12-31' }, delegations)).toEqual({ area: 'dashboard' });
     expect(resolveView(activeAs('Dean'), delegations)).toEqual({ area: 'delegations' });
     expect(resolveView(activeAs('Admin'), delegations)).toEqual({ area: 'dashboard' });
     expect(screenOf({ area: 'requests', id: otherId }, person('Lecturer'))).toBe('my-requests');

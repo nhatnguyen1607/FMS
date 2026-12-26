@@ -8,24 +8,29 @@ import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { useAction } from '../../shared/use-action';
-import { isDepartmentHeadForOwnRequest } from './eoffice-access';
+import { skipsDepartmentStep } from './eoffice-access';
 import { stepResults } from './eoffice-api';
 import type { RequestDetail, RequestStep } from './eoffice-api';
-import { OverdueBadge, RequestStatusBadge } from './EOfficeParts';
+import { AbsenceNotice } from './AbsenceNotice';
+import { CancelWaitingBadge, OverdueBadge, RequestStatusBadge } from './EOfficeParts';
+import type { OpenView } from './EOfficeParts';
 import { RequestDialogs } from './RequestDialogs';
 import type { RequestDialogStep } from './RequestDialogs';
-import { ClassChangeSection, RequestFacts } from './RequestFacts';
+import { CancelReason, ClassChangeSection, RequestFacts } from './RequestFacts';
 import { RequestForm } from './RequestForm';
 
-export function RequestScreen({ requestId, active, assignments }: {
+export function RequestScreen({ requestId, personId, active, assignments, onOpen }: {
   requestId: string;
+  personId: string;
   active: Assignment;
   assignments: readonly Assignment[];
+  onOpen: OpenView;
 }) {
   const detail = useServerData<RequestDetail>(`/requests/${requestId}`);
   const action = useAction();
   const [step, setStep] = useState<RequestDialogStep | null>(null);
   const [editing, setEditing] = useState(false);
+  const [copying, setCopying] = useState(false);
 
   if (!detail.data) {
     return <>
@@ -65,15 +70,25 @@ export function RequestScreen({ requestId, active, assignments }: {
         key={data.version}
         mode="edit"
         edited={data}
-        isDepartmentHead={isDepartmentHeadForOwnRequest(active, assignments)}
+        skipsDepartment={skipsDepartmentStep(active, assignments)}
         action={action}
         onDone={finishEditing}
         onCancel={cancelEditing} />
     </>;
   }
 
+  if (copying) {
+    return <RequestForm
+      mode="create"
+      copied={data}
+      skipsDepartment={skipsDepartmentStep(active, assignments)}
+      action={action}
+      onDone={(_, id) => id && onOpen({ area: 'requests', id })}
+      onCancel={() => setCopying(false)} />;
+  }
+
   const { actions } = data;
-  const hasSecondaryActions = actions.canSubmit || actions.canEdit || actions.canWithdraw;
+  const hasSecondaryActions = actions.canSubmit || actions.canEdit || actions.canWithdraw || actions.canCopy || actions.canCancel || actions.canSettleCancel;
 
   return <>
     <ScreenMessages action={action} sources={[detail]} />
@@ -83,11 +98,17 @@ export function RequestScreen({ requestId, active, assignments }: {
           <h2>{data.title}</h2>
           <RequestStatusBadge status={data.status} />
           {data.current?.overdue && <OverdueBadge />}
+          {data.cancelRequestedAt && data.status === 'APPROVED' && <CancelWaitingBadge />}
         </div>
         <RequestFacts request={data} />
       </div>
 
       {data.classChange && <ClassChangeSection change={data.classChange} check={data.classCheck} />}
+
+      {(data.absence || data.cancelReason) && <div className="record-section">
+        <CancelReason request={data} />
+        {data.absence && <AbsenceNotice absence={data.absence} own={data.author.id === personId} />}
+      </div>}
 
       <div className="record-body">
         <section className="record-section" aria-label="Nội dung đơn">
@@ -108,11 +129,17 @@ export function RequestScreen({ requestId, active, assignments }: {
       {actions.canSubmit && <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setStep('submit')}>Gửi duyệt</button>}
       {actions.canEdit && <button className="workspace-button" type="button" disabled={busy} onClick={() => setEditing(true)}>Sửa</button>}
       {actions.canWithdraw && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('withdraw')}>Rút đơn</button>}
+      {actions.canCopy && <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setCopying(true)}>Sao chép thành đơn mới</button>}
+      {actions.canCancel && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('cancel')}>Xin hủy đơn</button>}
+      {actions.canSettleCancel && <>
+        <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('confirm-cancel')}>Xác nhận hủy</button>
+        <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('refuse-cancel')}>Giữ đơn</button>
+      </>}
     </div>}
 
     {actions.canDecide && <DecisionBar label="Duyệt đơn từ" busy={busy} onReject={() => setStep('reject')} onApprove={() => setStep('approve')} />}
 
-    {step && <RequestDialogs key={step} step={step} detail={data} action={action} onDone={finishDialog} onClose={closeDialog} />}
+    {step && <RequestDialogs key={step} step={step} detail={data} isHead={active.role === 'DepartmentHead'} action={action} onDone={finishDialog} onClose={closeDialog} />}
   </>;
 }
 
@@ -138,6 +165,7 @@ function StepsList({ steps, currentStepNo }: { steps: readonly RequestStep[]; cu
           {step.decidedAt && (
             <p className="workspace-muted">
               {step.decidedBy ?? '—'}
+              {step.inPlace && ` (${roleLabels.Dean} duyệt thay)`}
               {step.byDelegation && ' (theo ủy quyền)'}
               , <span className="workspace-tabular">{formatTime(step.decidedAt)}</span>
             </p>

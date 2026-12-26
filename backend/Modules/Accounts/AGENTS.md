@@ -17,6 +17,8 @@ Accounts owns the public tables `users`, `assignments` and `audit_logs`. The aud
 
 Revoking a role calls every `IRoleRevocation` in the same transaction, so a module can end what depended on that role.
 
+A module can lend a role for some days through `IDelegatedRoles`. The session then offers it beside the person's own assignments, and `Assignment.ActingUntil` holds its last day.
+
 Read foundation tables through SQL joins. Use the Faculties module to create the sample department.
 
 `GoogleSignIn` decides who may enter and records every sign-in, sign-out, refusal and its reason, except for sample accounts. An answer of Google without an identity (cancelled or invalid) is not recorded, because anybody could fill the history with it. Downloads, exports and sign-ins are recorded through `AccessHistory` in `Fms.Shared`; opening a page is not. Without a type filter the history leaves out sign-ins and downloads; the type `all` shows them.

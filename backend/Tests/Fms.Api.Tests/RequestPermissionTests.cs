@@ -15,7 +15,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         var semester = Guid.NewGuid();
         var version = await scenario.VersionAsync(id);
         foreach (var path in new[] { Requests, $"{Requests}/{id}", $"{Requests}/{id}/file", $"{Requests}/departments",
-            $"{Requests}/class-options?semesterId={semester}", $"{Requests}/students", Delegations })
+            $"{Requests}/class-options?semesterId={semester}", $"{Requests}/absence", $"{Requests}/students", Delegations })
             Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(guest, path));
 
         foreach (var (method, path) in new[] { (HttpMethod.Post, Requests), (HttpMethod.Put, $"{Requests}/{id}") })
@@ -23,7 +23,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
             Assert.Equal(HttpStatusCode.Unauthorized, await DatabaseFixture.WriteAsync(guest, method, path));
             Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(scenario.Author, method, path, Form(), includeHeader: false)).Status);
         }
-        foreach (var action in new[] { "submit", "withdraw", "approve", "reject" })
+        foreach (var action in new[] { "submit", "withdraw", "approve", "reject", "cancel", "cancel/approve", "cancel/reject" })
         {
             var path = $"{Requests}/{id}/{action}";
             Assert.Equal(HttpStatusCode.Unauthorized, await DatabaseFixture.WriteAsync(guest, HttpMethod.Post, path, new { version }));
@@ -130,7 +130,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Author, id, "approve", version: old)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Head, id, "withdraw", version: old)).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await scenario.MoveAsync(scenario.Head, id, "approve", version: old)).Status);
-        foreach (var browser in new[] { scenario.Admin, scenario.Dean, scenario.Vice })
+        foreach (var browser in new[] { scenario.Admin, scenario.Dean })
             Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(browser, HttpMethod.Put, $"{Requests}/{id}", new { version = old }));
     }
 
@@ -193,7 +193,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
     public async Task Creating_and_editing_follow_active_roles_and_faculty()
     {
         using var scenario = await CreateAsync(database);
-        foreach (var browser in new[] { scenario.Admin, scenario.Dean, scenario.Vice })
+        foreach (var browser in new[] { scenario.Admin, scenario.Dean })
             Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(browser, HttpMethod.Post, Requests, Form())).Status);
 
         var (dualDean, secondaryRole) = await scenario.AddPersonAsync("Lecturer", membership: scenario.Department);

@@ -9,8 +9,8 @@ import { StudentPicker } from '../../shared/StudentPicker';
 import type { StudentItem } from '../../shared/StudentPicker';
 import type { useAction } from '../../shared/use-action';
 import { ClassChangeFields } from './ClassChangeFields';
-import { ownRequestKinds } from './eoffice-api';
-import type { ClassOptions, RequestDetail, RequestKind } from './eoffice-api';
+import { AbsenceNotice } from './AbsenceNotice';
+import type { Absence, ClassOptions, RequestDetail, RequestKind } from './eoffice-api';
 import {
   approverRolesFor,
   emptyRequestDraft,
@@ -23,17 +23,21 @@ import {
 } from './request-form';
 import type { RequestDraft } from './request-form';
 
-export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action, onDone, onCancel }: {
+export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skipsDepartment, action, onDone, onCancel }: {
   mode: 'create' | 'edit';
   fixedKind?: RequestKind;
+  /** The kinds to choose from when none is fixed. */
+  kinds?: readonly RequestKind[];
   edited?: RequestDetail;
-  isDepartmentHead: boolean;
+  /** A closed request whose text starts a new one. */
+  copied?: RequestDetail;
+  skipsDepartment: boolean;
   action: ReturnType<typeof useAction>;
-  onDone: (submitted: boolean) => void;
+  onDone: (submitted: boolean, createdId?: string) => void;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<RequestDraft>(() => (
-    edited ? requestDraftOf(edited) : emptyRequestDraft(fixedKind)
+    edited ?? copied ? requestDraftOf((edited ?? copied)!) : emptyRequestDraft(fixedKind)
   ));
   const [file, setFile] = useState<File | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
@@ -48,11 +52,16 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
     : null;
   const classOptions = useServerData<ClassOptions>(classOptionsPath);
 
-  const canChooseKind = mode === 'create' && !fixedKind;
+  const isAbsence = draft.kind === 'LEAVE' || draft.kind === 'TRAVEL';
+  const absence = useServerData<Absence>(isAbsence && draft.startsOn && draft.endsOn >= draft.startsOn
+    ? `/requests/absence?${new URLSearchParams({ startsOn: draft.startsOn, endsOn: draft.endsOn, ...(edited && { requestId: edited.id }) })}`
+    : null);
+
+  const canChooseKind = mode === 'create' && !fixedKind && !copied;
   const canSubmit = !edited || edited.actions.canSubmit;
   const heading = mode === 'edit'
     ? 'Sửa đơn'
-    : fixedKind === 'REFERRAL'
+    : draft.kind === 'REFERRAL'
       ? 'Soạn giấy giới thiệu thực tập'
       : 'Tạo đơn';
 
@@ -94,19 +103,19 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
         : 'Đã lưu thay đổi.';
 
     setSent(true);
-    void action.run({
+    void action.run<{ id: string } | undefined>({
       path: edited ? `/requests/${edited.id}` : '/requests',
       method: edited ? 'PUT' : 'POST',
       body,
       success,
-      onSuccess: () => onDone(canSubmit && submit),
+      onSuccess: created => onDone(canSubmit && submit, created?.id),
     });
   }
 
   const approverText = draft.kind
     ? (edited && edited.steps.length > 0
       ? edited.steps.map(step => roleLabels[step.role])
-      : approverRolesFor(draft.kind, isDepartmentHead).map(role => roleLabels[role])).join(' → ')
+      : approverRolesFor(draft.kind, skipsDepartment).map(role => roleLabels[role])).join(' → ')
     : '';
 
   return <form className="workspace-panel workspace-form eoffice-form" noValidate onSubmit={event => { event.preventDefault(); save(canSubmit); }}>
@@ -115,7 +124,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
       ? <label>Loại đơn
         <select value={draft.kind} disabled={action.busy} onChange={event => changeKind(event.target.value as '' | RequestKind)}>
           <option value="">Chọn loại đơn</option>
-          {ownRequestKinds.map(kind => <option value={kind} key={kind}>{requestKindLabels[kind]}</option>)}
+          {kinds.map(kind => <option value={kind} key={kind}>{requestKindLabels[kind]}</option>)}
         </select>
       </label>
       : draft.kind && <p className="request-kind-label">Loại đơn: <strong>{requestKindLabels[draft.kind]}</strong></p>}
@@ -123,7 +132,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
     {draft.kind !== '' && <>
       <p className="workspace-hint request-approvers">Trình tự duyệt: <strong>{approverText}</strong></p>
 
-      {(draft.kind === 'LEAVE' || draft.kind === 'TRAVEL') && <div className="workspace-form-grid">
+      {isAbsence && <div className="workspace-form-grid">
         <label>Từ ngày
           <input type="date" value={draft.startsOn} disabled={action.busy} onChange={event => change({ startsOn: event.target.value })} />
         </label>
@@ -131,6 +140,8 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
           <input type="date" value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={event => change({ endsOn: event.target.value })} />
         </label>
       </div>}
+
+      {isAbsence && absence.data && <AbsenceNotice absence={absence.data} own />}
 
       {draft.kind === 'PURCHASE' && <div className="workspace-form-grid">
         <label>Số tiền đề nghị (đồng)
@@ -196,6 +207,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
             setProblem('');
           }} />
       </label>
+      {copied?.fileName && !file && <p className="workspace-hint">Tệp của đơn cũ không được chép sang. Hãy chọn lại tệp nếu cần.</p>}
       {edited?.fileName && !file && <label className="workspace-check">
         <input type="checkbox" checked={removeFile} disabled={action.busy} onChange={event => setRemoveFile(event.target.checked)} />
         <span>Bỏ tệp đính kèm hiện tại ({edited.fileName})</span>

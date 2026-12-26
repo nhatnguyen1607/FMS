@@ -3,7 +3,7 @@ import { roleLabels } from '../../shared/roles';
 import { formatTime } from '../../shared/semesters';
 import { StatusBadge } from '../../shared/StatusBadge';
 import type { RequestSummary } from './eoffice-api';
-import { OverdueBadge, RequestLink, RequestStatusBadge } from './EOfficeParts';
+import { CancelWaitingBadge, OverdueBadge, RequestLink, RequestStatusBadge } from './EOfficeParts';
 import type { OpenView } from './EOfficeParts';
 
 export function RequestsTable({ items, isOwnList, showFaculty, onOpen }: {
@@ -36,12 +36,16 @@ export function RequestsTable({ items, isOwnList, showFaculty, onOpen }: {
             <strong>{roleLabels[item.current.role]}</strong>
             <span className="request-waiting-since">từ {formatTime(item.current.receivedAt)}</span>
             {item.current.mayDecide && <StatusBadge tone="warning">Chờ bạn duyệt</StatusBadge>}
+          </div> : item.cancelRequestedAt && item.status === 'APPROVED' ? <div className="request-waiting">
+            <strong>{roleLabels.Dean} xác nhận hủy</strong>
+            <span className="request-waiting-since">từ {formatTime(item.cancelRequestedAt)}</span>
           </div> : <span className="workspace-muted">—</span>}
         </td>
         <td data-label="Trạng thái">
           <div className="badge-list">
             <RequestStatusBadge status={item.status} />
             {item.current?.overdue && <OverdueBadge />}
+            {item.cancelRequestedAt && item.status === 'APPROVED' && <CancelWaitingBadge />}
           </div>
         </td>
       </tr>)}</tbody>

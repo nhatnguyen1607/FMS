@@ -20,8 +20,11 @@ public static class EOfficeModule
         services.AddSingleton<ClassChangeClashes>();
         services.AddSingleton<RequestStore>();
         services.AddSingleton<RequestDecisions>();
+        services.AddSingleton<RequestCancellations>();
+        services.AddSingleton<AbsenceReader>();
         services.AddSingleton<DelegationStore>();
         services.AddSingleton<IRoleRevocation, DelegationRevocation>();
+        services.AddSingleton<IDelegatedRoles, ActingDeans>();
         services.AddSingleton<ILateHistory, DelegationExpiry>();
         services.AddSingleton<IRecordNames, EOfficeRecordNames>();
     }

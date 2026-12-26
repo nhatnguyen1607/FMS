@@ -35,6 +35,12 @@ internal static class RequestWriteEndpoints
             ChangeAsync(http, async scope => Answer(await decisions.DecideAsync(id, new(input.Version), null, scope, GetActor(http), ct))));
         api.MapPost("/{id:guid}/reject", (Guid id, ReasonInput input, HttpContext http, RequestDecisions decisions, CancellationToken ct) =>
             ChangeAsync(http, async scope => Answer(await decisions.DecideAsync(id, new(input.Version), input, scope, GetActor(http), ct))));
+        api.MapPost("/{id:guid}/cancel", (Guid id, ReasonInput input, HttpContext http, RequestCancellations cancellations, CancellationToken ct) =>
+            ChangeAsync(http, async scope => Answer(await cancellations.AskAsync(id, new(input.Version), input, scope, GetActor(http), ct))));
+        api.MapPost("/{id:guid}/cancel/approve", (Guid id, VersionInput input, HttpContext http, RequestCancellations cancellations, CancellationToken ct) =>
+            ChangeAsync(http, async scope => Answer(await cancellations.ConfirmAsync(id, new(input.Version), scope, GetActor(http), ct))));
+        api.MapPost("/{id:guid}/cancel/reject", (Guid id, ReasonInput input, HttpContext http, RequestCancellations cancellations, CancellationToken ct) =>
+            ChangeAsync(http, async scope => Answer(await cancellations.RefuseAsync(id, new(input.Version), input, scope, GetActor(http), ct))));
     }
 
     private static Task<IResult> WithFormAsync(HttpContext http, Func<RequestInput, UploadedFile?, Task<IResult>> write, CancellationToken ct) =>

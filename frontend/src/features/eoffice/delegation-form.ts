@@ -1,13 +1,15 @@
 import { roleLabels } from '../../shared/roles';
+import type { DelegationCover } from './eoffice-api';
 
 export type DelegationDraft = {
   viceDeanId: string;
   startsOn: string;
   endsOn: string;
+  covers: DelegationCover;
 };
 
 export function emptyDelegationDraft(today: string): DelegationDraft {
-  return { viceDeanId: '', startsOn: today, endsOn: today };
+  return { viceDeanId: '', startsOn: today, endsOn: today, covers: 'REQUESTS' };
 }
 
 export function findDelegationProblem(draft: DelegationDraft, today: string): string {

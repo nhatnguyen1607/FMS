@@ -1,4 +1,5 @@
 import type { Role } from './roles';
+import { formatDay } from './semesters';
 
 export type Portfolio = 'training' | 'research' | 'facilities';
 
@@ -16,9 +17,11 @@ export type Assignment = {
   departmentId: string | null;
   departmentName: string | null;
   portfolio: Portfolio | null;
+  /** The last day of a role that belongs to another person and was passed on for some days. */
+  actingUntil?: string | null;
 };
 
-export type ActiveRole = Pick<Assignment, 'role' | 'portfolio'>;
+export type ActiveRole = Pick<Assignment, 'role' | 'portfolio' | 'actingUntil'>;
 
 export type Session = {
   id: string;
@@ -33,8 +36,14 @@ export function isViceDeanOutsideTraining({ role, portfolio }: ActiveRole): bool
   return role === 'ViceDean' && portfolio !== 'training';
 }
 
+/** What cannot be undone or passes the right on stays with the Dean, whoever acts in that role. */
+export function isDeanInPerson({ role, actingUntil }: Pick<Assignment, 'role' | 'actingUntil'>): boolean {
+  return role === 'Dean' && !actingUntil;
+}
+
 export function formatAssignmentScope(assignment: Assignment): string {
   const baseScope = assignment.facultyName ?? 'Toàn trường';
+  if (assignment.actingUntil) return `${baseScope} · theo ủy quyền đến ${formatDay(assignment.actingUntil)}`;
   if (assignment.departmentName) return `${baseScope} · ${assignment.departmentName}`;
   if (assignment.portfolio) return `${baseScope} · ${portfolioLabels[assignment.portfolio]}`;
   return baseScope;

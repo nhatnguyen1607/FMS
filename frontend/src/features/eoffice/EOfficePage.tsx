@@ -16,7 +16,7 @@ import './eoffice.css';
 
 function describeScreen(view: EOfficeView, { role, facultyName, departmentName }: Session['activeAssignment']): { heading: string; subtitle: string } {
   if (view.area === 'my-requests') return { heading: 'Đơn của tôi', subtitle: 'Đơn hành chính bạn đã tạo hoặc đang gửi duyệt' };
-  if (view.area === 'delegations') return { heading: 'Ủy quyền duyệt đơn', subtitle: `Giao quyền duyệt đơn của ${roleLabels.Dean} cho ${roleLabels.ViceDean}` };
+  if (view.area === 'delegations') return { heading: 'Ủy quyền', subtitle: `Giao việc duyệt của ${roleLabels.Dean} cho ${roleLabels.ViceDean} trong một thời gian` };
   if (view.id !== null) return { heading: 'Chi tiết đơn từ', subtitle: 'Thông tin, tệp đính kèm và trình tự duyệt' };
   const place = role === 'DepartmentHead' ? departmentName : facultyName;
   return { heading: 'Đơn từ', subtitle: `Đơn hành chính ${place ? `thuộc ${place}` : 'trong toàn trường'}` };
@@ -92,8 +92,10 @@ export function EOfficePage({ session, view, navigation, navigationLabel, onExit
         : <RequestScreen
           key={view.id}
           requestId={view.id}
+          personId={session.id}
           active={active}
-          assignments={session.assignments} />)}
+          assignments={session.assignments}
+          onOpen={onOpen} />)}
       {view.area === 'delegations' && <DelegationsScreen />}
     </main>
   </WorkspaceFrame>;

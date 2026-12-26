@@ -14,8 +14,8 @@ function waitingIn<Item>(page: { total: number; items: Item[] } | null, describe
 }
 
 const readers: Record<PendingKey, (pending: DashboardData['pending']) => Waiting> = {
-  requests: ({ requests }) => waitingIn(requests.data, ({ id, title, author, current }) =>
-    ({ id, title, sender: author.name, waitingSince: current?.receivedAt ?? null, overdue: current?.overdue })),
+  requests: ({ requests }) => waitingIn(requests.data, ({ id, title, author, current, cancelRequestedAt }) =>
+    ({ id, title: current ? title : `Xin hủy: ${title}`, sender: author.name, waitingSince: current?.receivedAt ?? cancelRequestedAt, overdue: current?.overdue })),
   plans: ({ plans }) => waitingIn(plans.data, ({ plan }) =>
     ({ id: plan.id, title: `${plan.departmentName} · ${semesterName(plan.semesterCode)}`, sender: plan.submitterName ?? '—', waitingSince: plan.submittedAt, overdue: plan.overdue })),
   councils: ({ councils }) => waitingIn(councils.data, ({ id, name, departmentName, submittedAt, overdue }) =>

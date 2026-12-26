@@ -9,6 +9,7 @@ import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { academicYearName, formatTime } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
+import { isDeanInPerson } from '../../shared/session';
 import type { Assignment } from '../../shared/session';
 import { StatusStrip } from '../../shared/StatusStrip';
 import { useAction } from '../../shared/use-action';
@@ -70,7 +71,7 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
   return <>
     <ScreenMessages action={action} sources={[semesters, departments, workloads]} />
     {semesters.data && years.length === 0 && <NoYears />}
-    {page?.year && <YearPanel year={page.year} busy={action.busy || workloads.loading} onClose={() => setClosing(true)} />}
+    {page?.year && <YearPanel year={page.year} mayClose={isDeanInPerson(active)} busy={action.busy || workloads.loading} onClose={() => setClosing(true)} />}
     {page && <StatusStrip label="Số giảng viên theo tình trạng giờ"
       stations={[station('BELOW', page.counts.below), station('MET', page.counts.met)]}
       alerts={[
@@ -110,13 +111,13 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
   </>;
 }
 
-function YearPanel({ year: { closedAt, closedBy, problems }, busy, onClose }: { year: YearState; busy: boolean; onClose: () => void }) {
+function YearPanel({ year: { closedAt, closedBy, problems }, mayClose, busy, onClose }: { year: YearState; mayClose: boolean; busy: boolean; onClose: () => void }) {
   if (closedAt) return <p className="workspace-notice tone-success rules-notice">{`${closedBy} đã chốt giờ năm học này lúc ${formatTime(closedAt)}. Các số dưới đây không thay đổi nữa.`}</p>;
   return <section className="workspace-panel year-panel" aria-label="Chốt năm học">
     <div>
       <h2>{problems.length > 0 ? 'Chưa chốt được năm học' : 'Năm học đã đủ điều kiện để chốt'}</h2>
       {problems.length > 0 && <ul>{problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
     </div>
-    {problems.length === 0 && <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={onClose}>Chốt năm học</button>}
+    {mayClose && problems.length === 0 && <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={onClose}>Chốt năm học</button>}
   </section>;
 }

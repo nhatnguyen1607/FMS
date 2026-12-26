@@ -9,7 +9,7 @@ namespace Fms.Research.Data;
 internal sealed class ReviewStore(OutputChanges changes)
 {
     private const string Table = "research_outputs";
-    private const string Approvers = "(role='Dean' OR (role='ViceDean' AND portfolio='research')) AND faculty_id=@place";
+    private const string Approvers = $"(({Change.DeansOfFaculty}) OR (role='ViceDean' AND portfolio='research' AND faculty_id=@place))";
 
     internal Task<Refusal?> VerifyAsync(Guid id, VersionCheck version, ResearchScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, scope, actor, OutputRules.CheckVerify, async (change, output) =>
