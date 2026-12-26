@@ -32,6 +32,14 @@ export const notificationKinds: Record<string, string> = {
   'thesis_council.approved': 'Hội đồng bảo vệ đã được Trưởng khoa duyệt.',
   'thesis_council.rejected': 'Hội đồng bảo vệ bị từ chối.',
   'thesis_council.reopened': 'Hội đồng bảo vệ đã được mở lại.',
+  'request.waiting': 'Có đơn từ đang chờ bạn duyệt.',
+  'request.forwarded': 'Đơn của bạn đã qua bước duyệt đầu tiên và chuyển đến Trưởng khoa.',
+  'request.approved': 'Đơn của bạn đã được duyệt.',
+  'request.rejected': 'Đơn từ đã bị từ chối.',
+  'request.withdrawn': 'Một đơn đang chờ duyệt đã được người tạo rút lại.',
+  'request.edited': 'Đơn của bạn đã được cập nhật.',
+  'delegation.created': 'Bạn được Trưởng khoa ủy quyền duyệt đơn.',
+  'delegation.ended': 'Ủy quyền duyệt đơn của bạn đã kết thúc.',
 };
 
 export function describeNotification(kind: string): string {

@@ -1,21 +1,22 @@
 import { nameNumber } from '../../shared/faculty-numbers';
-import { formatNumber } from '../../shared/format-number';
+import { formatMoney, formatNumber } from '../../shared/format-number';
 import { academicYearName, formatTime, formatDay } from '../../shared/semesters';
+import { describePeriods, weekdayName } from '../../shared/timetable';
 import {
   academicRankLabels,
   categoryLabels,
   classTypeLabels,
   degreeLabels,
   describeField,
+  describeKind,
   describeRole,
   describeStatus,
-  describeWeekday,
   languageLabels,
   milestoneNames,
   missingRecordText,
   newFileText,
   portfolioTextLabels,
-  qualificationKindLabels,
+  requestStatuses,
 } from './history-words';
 
 export type DiffEntry = {
@@ -103,14 +104,10 @@ function formatOutcomeItem(item: Record<string, unknown>, names: Record<string, 
 }
 
 function formatSessionItem(item: Record<string, unknown>): string {
-  const weekday = typeof item.weekday === 'number' ? describeWeekday(item.weekday) : '';
+  const weekday = typeof item.weekday === 'number' ? weekdayName(item.weekday) : '';
   const first = typeof item.firstPeriod === 'number' ? item.firstPeriod : null;
   const last = typeof item.lastPeriod === 'number' ? item.lastPeriod : null;
-  const periods = first === null
-    ? ''
-    : last === null || last === first
-      ? `tiết ${first}`
-      : `tiết ${first}–${last}`;
+  const periods = first === null ? '' : describePeriods({ firstPeriod: first, lastPeriod: last ?? first });
   const room = typeof item.room === 'string' && item.room ? `phòng ${item.room}` : '';
   return [weekday, periods, room].filter(Boolean).join(', ') || '—';
 }
@@ -172,6 +169,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (typeof value === 'number') {
     if (key === 'academicYear') return [academicYearName(value)];
     if (key === 'issuedYear' || key === 'firstCohort') return [String(value)];
+    if (key === 'amount') return [formatMoney(value)];
     if (key === 'plagiarismRate') return [`${formatNumber(value)}%`];
     if (key === 'step' && value >= 1 && value <= milestoneNames.length) return [milestoneNames[value - 1]];
     return [formatNumber(value)];
@@ -184,7 +182,8 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (key === 'portfolio') return [portfolioTextLabels[value] ?? value];
   if (key === 'academicRank') return [academicRankLabels[value] ?? value];
   if (key === 'degree') return [degreeLabels[value] ?? value];
-  if (key === 'kind') return [qualificationKindLabels[value] ?? value];
+  if (key === 'kind') return [describeKind(value, recordType)];
+  if (key === 'result') return [requestStatuses[value] ?? value];
   if (key === 'language') return [languageLabels[value] ?? value];
   if (key === 'classType') return [classTypeLabels[value] ?? value];
   if (key === 'category') return [categoryLabels[value] ?? value];

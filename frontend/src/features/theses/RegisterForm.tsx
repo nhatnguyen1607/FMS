@@ -1,11 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { SearchFilter } from '../../shared/ListFilters';
-import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
+import { SourceErrors } from '../../shared/ScreenMessages';
 import { SemesterFilter } from '../../shared/SemesterFilter';
 import { formatDay, semesterName } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
-import { useSearchText } from '../../shared/use-list-controls';
+import { StudentPicker } from '../../shared/StudentPicker';
 import { DateFields } from './DeadlinesForm';
 import type { TermFormProps } from './DeadlinesForm';
 import { milestoneNames } from './theses-api';
@@ -68,13 +67,14 @@ export function RegisterForm({ semesters, options, initialSemesterId, ownDepartm
       {lecturers.data && <LecturerSelect label="Giảng viên hướng dẫn" choices={lecturers.data} value={supervisorId} countsLoad onChange={setSupervisorId} />}
     </div>
     {lecturers.data?.limit === null && <p className="workspace-hint">Số khóa luận tối đa mỗi giảng viên hướng dẫn chưa cấu hình, nên hệ thống chưa giới hạn.</p>}
-    {student
-      ? <div className="chosen-student">
-        <p><strong>{student.name}</strong> <span className="workspace-muted">{student.code}</span>
-          {student.failedSemesterCode && <span className="workspace-hint"> Làm lại sau khi không đạt ở {semesterName(student.failedSemesterCode)}.</span>}</p>
-        <button className="workspace-button" type="button" onClick={() => setStudent(null)}>Chọn sinh viên khác</button>
-      </div>
-      : <StudentPicker key={semesterId} semesterId={semesterId} onPick={setStudent} />}
+    <StudentPicker<StudentChoice>
+      key={semesterId}
+      student={student}
+      path={search => `/theses/students?${new URLSearchParams({ semesterId, search })}`}
+      emptyText="Không có sinh viên phù hợp. Sinh viên đang làm hoặc đã đạt khóa luận không có trong danh sách này."
+      onPick={setStudent}
+      renderSelectedExtra={chosen => chosen.failedSemesterCode && <span className="workspace-hint"> Làm lại sau khi không đạt ở {semesterName(chosen.failedSemesterCode)}.</span>}
+      renderOptionExtra={option => option.failedSemesterCode && <span>Không đạt {semesterName(option.failedSemesterCode)}</span>} />
     <TitleFields titles={titles} onChange={setTitles} />
     {knownDates
       ? <p className="workspace-hint">Hạn các mốc theo học kỳ đã chọn: {knownDates.map((date, index) => `${milestoneNames[index]} ${formatDay(date)}`).join(', ')}.</p>
@@ -85,25 +85,4 @@ export function RegisterForm({ semesters, options, initialSemesterId, ownDepartm
       <button className="workspace-button" type="button" onClick={onCancel}>Hủy</button>
     </div>
   </form>;
-}
-
-function StudentPicker({ semesterId, onPick }: { semesterId: string; onPick: (student: StudentChoice) => void }) {
-  const [search, setSearch] = useState('');
-  const [text, setText] = useSearchText(search, useCallback((next: string) => setSearch(next), []));
-  const students = useServerData<StudentChoice[]>(`/theses/students?${new URLSearchParams({ semesterId, search })}`);
-
-  return <div className="student-picker">
-    <SearchFilter label="Sinh viên" placeholder="Tên hoặc mã sinh viên" value={text} onChange={setText} />
-    <SourceErrors sources={[students]} />
-    {!students.data && students.loading && <LoadingPanel />}
-    {students.data?.length === 0 && <p className="workspace-hint">Không có sinh viên phù hợp. Sinh viên đang làm hoặc đã đạt khóa luận không có trong danh sách này.</p>}
-    {students.data && students.data.length > 0 && <ul>
-      {students.data.map(student => <li key={student.id}>
-        <button type="button" onClick={() => onPick(student)}>
-          <strong>{student.name}</strong><span>{student.code}</span>
-          {student.failedSemesterCode && <span>Không đạt {semesterName(student.failedSemesterCode)}</span>}
-        </button>
-      </li>)}
-    </ul>}
-  </div>;
 }

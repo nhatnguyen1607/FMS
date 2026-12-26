@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { describeClash, describeHours, describePeriods, describeSchoolChange, weekdayName } from './timetable';
+import { describePeriods, weekdayName } from '../../shared/timetable';
+import { describeClash, describeHours, describeSchoolChange } from './timetable';
 
 describe('timetable words', () => {
   test('names weekdays the Vietnamese way', () => {

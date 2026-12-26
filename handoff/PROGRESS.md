@@ -23,13 +23,14 @@ Update this file in the same commit as the work it describes.
 - History: Admin IT reads and filters `audit_logs`, with the old and new values in Vietnamese. Quotas and hours stay hidden there.
 - Excel export of lecturers, a teaching plan, theses, research outputs, syllabuses and yearly hours, with the filters of the list (a plan is always complete) and at most 5,000 rows. FMS writes the files itself, without a package.
 - Tables of E-Office, laboratories, advising, student research and conferences, with constraint tests. Admin IT can give a Vice Dean the facilities portfolio.
+- E-Office: leave, travel, class changes and purchases go from the department head to the Dean, internship letters from the Secretary to the Dean. Approving uses the signed-in Google account and stores the person, the time and the IP address. A step that waits more than 48 hours is marked. The Dean can delegate the approval to a Vice Dean for a period. Every step sends messages and is recorded in the history.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. E-Office, then laboratories, advising, student research and conferences, one complete module at a time.
+1. Laboratories, then advising, student research and conferences, one complete module at a time.
 2. The dashboard, then connections to outside systems.
 
 ## Decisions
@@ -49,10 +50,13 @@ Stop after each step so the result can be reviewed.
 - New data of the offices never drops a lecturer from a class and never changes a submitted or approved plan.
 - An outcome of a programme that changed is kept beside the new one, so an approved matrix keeps its meaning and shows a notice.
 - A syllabus without a vice dean for training goes from the department head to the Dean. A department head who wrote a syllabus still submits and approves it as separate steps.
+- A Dean creates no requests, because nobody in FMS could approve them. An author never decides their own request.
 - A lecturer outside the major of a course is a warning. A plan with a class without a lecturer cannot be submitted.
 
 ## Known gaps
 
+- Approving a request is not a digital signature. FMS sends no message when 48 hours pass, only a mark and a filter. It does not print internship letters.
+- An approved class change does not change the timetable, and only the author's own classes are checked for clashes, not the room.
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the faculty approves its coefficients and the personnel office sends quotas. The formula for converted hours also needs to be confirmed.
 - The real supervision limit, thesis weights and pass mark are not known yet. The Secretary has to enter them.
 - A year cannot be closed before FMS received semesters 1 and 2. FMS cannot tell whether the training office sent every class of a semester.

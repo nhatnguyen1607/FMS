@@ -4,7 +4,7 @@ import { canSeeHistory } from './history-access';
 import { readHistoryAddress } from './history-address';
 import { diffValues } from './history-diff';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import { actionLabels, describeStatus, hiddenValuesNotice, missingRecordText, newFileText, recordTypeLabels, sourceOptions } from './history-words';
+import { actionLabels, describeField, describeKind, describeStatus, hiddenValuesNotice, missingRecordText, newFileText, recordTypeLabels, sourceOptions } from './history-words';
 
 const userId = '11111111-1111-4111-8111-111111111111';
 const courseId = '22222222-2222-4222-8222-222222222222';
@@ -37,8 +37,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 19 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(19);
+  test('covers all 21 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(21);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -57,12 +57,17 @@ describe('words', () => {
       'research.declared', 'research.edited', 'research.author_joined', 'research.author_left',
       'research.verified', 'research.approved', 'research.returned',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
+      'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
+      'delegation.created', 'delegation.ended',
     ];
     for (const action of actions) {
       expect(actionLabels[action]).toBeTruthy();
     }
     expect(describeStatus('APPROVED', 'research_outputs')).toBe('Đã duyệt');
     expect(describeStatus('HEAD_REVIEW', 'syllabuses')).toBe('Chờ Trưởng Bộ môn');
+    expect(describeStatus('WITHDRAWN', 'requests')).toBe('Đã rút');
+    expect(describeKind('CLASS_CHANGE', 'requests')).toBe('Đổi lịch giảng');
+    expect(describeField('title', 'requests')).toBe('Tiêu đề');
     expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
   });
 });
@@ -139,5 +144,19 @@ describe('diffValues', () => {
       before: ['Không có'],
       after: ['Cấu trúc dữ liệu · Cơ sở ngành · Học kỳ 3'],
     }]);
+  });
+
+  test('formats E-Office request and delegation audit values', () => {
+    const diffs = diffValues(
+      { status: 'PENDING' },
+      { kind: 'PURCHASE', amount: 1500000, status: 'APPROVED', result: 'APPROVED', byDelegation: true },
+      {},
+      'requests',
+    );
+    expect(diffs.find(d => d.key === 'kind')?.after).toEqual(['Mua sắm vật tư']);
+    expect(diffs.find(d => d.key === 'amount')?.after).toEqual(['1.500.000 đồng']);
+    expect(diffs.find(d => d.key === 'status')?.after).toEqual(['Đã duyệt']);
+    expect(diffs.find(d => d.key === 'result')?.after).toEqual(['Đã duyệt']);
+    expect(diffs.find(d => d.key === 'byDelegation')?.after).toEqual(['Có']);
   });
 });

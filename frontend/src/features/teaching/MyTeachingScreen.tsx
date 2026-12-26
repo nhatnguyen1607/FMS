@@ -7,9 +7,9 @@ import { FilterBar } from '../../shared/ListFilters';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
+import { describePeriods, weekdayName, weekdays } from '../../shared/timetable';
 import type { OwnSection, OwnTeaching } from './teaching-api';
 import { Hours, PlanStatusBadge } from './TeachingParts';
-import { describePeriods, weekdayName, weekdays } from './timetable';
 
 export function MyTeachingScreen() {
   const semesters = useServerData<Semester[]>('/semesters');

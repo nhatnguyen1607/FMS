@@ -1,8 +1,8 @@
 import { formatNumber, notConfigured } from '../../shared/format-number';
 import { StatusBadge } from '../../shared/StatusBadge';
+import { describePeriods, weekdayName } from '../../shared/timetable';
 import { planStatuses } from './teaching-api';
 import type { ClassSession, PlanStatus, PlanTotals } from './teaching-api';
-import { describePeriods, weekdayName } from './timetable';
 
 export function PlanStatusBadge({ status }: { status: PlanStatus }) {
   const { label, tone } = planStatuses[status];

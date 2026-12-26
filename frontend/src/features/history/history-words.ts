@@ -1,5 +1,6 @@
 import { researchCategories } from '../../shared/faculty-numbers';
 import { reviewStatuses } from '../../shared/review-statuses';
+import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { portfolioLabels } from '../../shared/session';
 import type { HistorySource } from './history-api';
@@ -34,6 +35,8 @@ export const recordTypeLabels = {
   thesis_councils: 'Hội đồng bảo vệ',
   research_outputs: 'Công trình nghiên cứu',
   syllabuses: 'Đề cương học phần',
+  requests: 'Đơn từ',
+  delegations: 'Ủy quyền duyệt đơn',
 } as const;
 
 export type RecordType = keyof typeof recordTypeLabels;
@@ -100,6 +103,14 @@ export const actionLabels: Record<string, string> = {
   'syllabus.submitted': 'Gửi duyệt đề cương',
   'syllabus.approved': 'Duyệt đề cương',
   'syllabus.returned': 'Trả lại đề cương',
+  'request.created': 'Tạo đơn từ',
+  'request.edited': 'Sửa đơn từ',
+  'request.submitted': 'Gửi duyệt đơn từ',
+  'request.approved': 'Duyệt đơn từ',
+  'request.rejected': 'Từ chối đơn từ',
+  'request.withdrawn': 'Rút đơn từ',
+  'delegation.created': 'Ủy quyền duyệt đơn',
+  'delegation.ended': 'Kết thúc ủy quyền duyệt đơn',
 };
 
 const fieldLabels: Record<string, string> = {
@@ -136,6 +147,7 @@ const fieldLabels: Record<string, string> = {
   rules: 'Hệ số và định mức',
   numbers: 'Số giờ',
   semesterId: 'Học kỳ',
+  semesterCode: 'Mã học kỳ',
   note: 'Ghi chú',
   reason: 'Lý do',
   classCode: 'Mã lớp',
@@ -171,6 +183,21 @@ const fieldLabels: Record<string, string> = {
   versionNo: 'Phiên bản',
   changeNote: 'Nội dung thay đổi',
   outcomes: 'Chuẩn đầu ra',
+  amount: 'Số tiền',
+  classChange: 'Chi tiết đổi lịch giảng',
+  oldDate: 'Ngày học cũ',
+  oldFirstPeriod: 'Tiết bắt đầu cũ',
+  oldLastPeriod: 'Tiết kết thúc cũ',
+  newDate: 'Ngày học mới',
+  newFirstPeriod: 'Tiết bắt đầu mới',
+  newLastPeriod: 'Tiết kết thúc mới',
+  newRoom: 'Phòng học mới',
+  stepNo: 'Bước duyệt',
+  byDelegation: 'Theo ủy quyền',
+  viceDeanId: roleLabels.ViceDean,
+  delegatedBy: 'Người ủy quyền',
+  endedAt: 'Thời điểm kết thúc',
+  result: 'Kết quả',
 };
 
 export const accountStatusLabels: Record<string, string> = {
@@ -205,6 +232,9 @@ export const syllabusStatusLabels: Record<string, string> = {
   APPROVED: 'Đã duyệt',
   RETURNED: 'Bị trả lại',
 };
+
+const requestKinds: Record<string, string> = requestKindLabels;
+export const requestStatuses: Record<string, string> = requestStatusLabels;
 
 export const academicRankLabels: Record<string, string> = {
   GS: 'Giáo sư',
@@ -262,7 +292,9 @@ export function describeField(key: string, recordType?: string): string {
     return recordType === 'users' || recordType === 'students' ? 'Họ và tên' : 'Tên';
   }
   if (key === 'title') {
-    return recordType === 'research_outputs' ? 'Tên công trình' : 'Tên bằng cấp, chứng chỉ';
+    if (recordType === 'research_outputs') return 'Tên công trình';
+    if (recordType === 'requests') return 'Tiêu đề';
+    return 'Tên bằng cấp, chứng chỉ';
   }
   return fieldLabels[key] ?? key;
 }
@@ -273,12 +305,19 @@ export function describeStatus(status: string, recordType?: string): string {
   if (recordType === 'theses') return thesisStatusLabels[status] ?? status;
   if (recordType === 'research_outputs') return researchStatusLabels[status] ?? status;
   if (recordType === 'syllabuses') return syllabusStatusLabels[status] ?? status;
+  if (recordType === 'requests') return requestStatuses[status] ?? status;
   return accountStatusLabels[status]
     ?? planStatusLabels[status]
     ?? thesisStatusLabels[status]
     ?? researchStatusLabels[status]
     ?? syllabusStatusLabels[status]
+    ?? requestStatuses[status]
     ?? status;
+}
+
+export function describeKind(kind: string, recordType?: string): string {
+  if (recordType === 'requests') return requestKinds[kind] ?? kind;
+  return qualificationKindLabels[kind] ?? requestKinds[kind] ?? kind;
 }
 
 export function describeRole(role: string): string {
@@ -286,8 +325,4 @@ export function describeRole(role: string): string {
     ?? authorRoleLabels[role]
     ?? councilRoleLabels[role]
     ?? role;
-}
-
-export function describeWeekday(weekday: number): string {
-  return weekday === 7 ? 'Chủ nhật' : `Thứ ${weekday + 1}`;
 }

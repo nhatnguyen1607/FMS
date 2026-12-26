@@ -50,14 +50,7 @@
 .milestone-dates legend, .council-choices legend { margin-bottom: 10px; padding: 0; font-weight: 600; }
 .milestone-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-base); }
 .score-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; }
-.chosen-student { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--color-info-border); border-radius: var(--radius-control); background: var(--color-info-surface); }
-.student-picker { display: grid; gap: var(--space-tight); }
-.student-picker .workspace-messages:empty, .thesis-form > .workspace-messages:empty { display: none; }
-.student-picker ul { max-height: 232px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-control); list-style: none; }
-.student-picker li + li { border-top: 1px solid var(--color-line); }
-.student-picker li button { display: flex; flex-wrap: wrap; gap: 2px 14px; width: 100%; min-height: 44px; align-items: center; padding: 8px 14px; border: 0; color: var(--color-text); background: transparent; text-align: left; font-size: .875rem; }
-.student-picker li button:hover { background: var(--color-info-surface); }
-.student-picker li button span { color: var(--color-text-muted); }
+.thesis-form > .workspace-messages:empty { display: none; }
 
 .council-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section); }
 .member-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 10px; }

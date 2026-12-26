@@ -3,13 +3,14 @@ import { formatNumber } from '../../shared/format-number';
 import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { roleLabels } from '../../shared/roles';
 import { StatusBadge } from '../../shared/StatusBadge';
+import { weekdayName, weekdays } from '../../shared/timetable';
 import { LecturerPicker } from './LecturerPicker';
 import { emptySectionFilter, filterSections } from './section-filter';
 import type { SectionState } from './section-filter';
 import { classTypeLabels, hasWarning, languageLabels, needsReason } from './teaching-api';
 import type { PlanDetail, Section, SectionLecturer } from './teaching-api';
 import { Hours, SessionList } from './TeachingParts';
-import { describeClash, describeHours, weekdayName, weekdays } from './timetable';
+import { describeClash, describeHours } from './timetable';
 
 export function SectionsPanel({ detail, busy, onAssign, onExplain }: {
   detail: PlanDetail;
