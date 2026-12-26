@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { describeMissing } from '../../shared/faculty-numbers';
+import { describeMissing, nameNumber } from '../../shared/faculty-numbers';
 import { countRules, describeSize, hasNothingToSave, parseNumber, readForm, readRules } from './rule-form';
 import type { RuleForm } from './rule-form';
 import { canExportWorkloads, canSeeWorkloads, hasOwnWorkload } from './workloads-access';
-import { emptyWorkloadsQuery, workloadsExportPath, workloadsPath } from './workloads-api';
+import { emptyWorkloadsQuery, hasFilters, workloadsExportPath, workloadsPath } from './workloads-api';
 import type { FacultyRule } from './workloads-api';
 
 const rule = (code: string, value: number, approvedAt: string | null = '2026-12-25T00:00:00Z', min: number | null = null, max: number | null = null): FacultyRule =>
@@ -47,8 +47,17 @@ describe('rule form', () => {
   });
 
   test('counts the size tiers as one number', () => {
-    expect(countRules([rule('K_SIZE', 1, null, 0, 60), rule('K_SIZE', 1.2, null, 61), rule('PASS_MARK', 5)])).toEqual({ approved: 1, waiting: 1, missing: 15 });
+    expect(countRules([rule('K_SIZE', 1, null, 0, 60), rule('K_SIZE', 1.2, null, 61), rule('PASS_MARK', 5)])).toEqual({ approved: 1, waiting: 1, missing: 16 });
     expect([describeSize({ min: 0, max: 60 }), describeSize({ min: 61, max: null })]).toEqual(['Từ 0 đến 60 sinh viên', 'Từ 61 sinh viên']);
+  });
+
+  test('validates INDEXED_PAPER_TARGET as a whole number between 1 and 10000', () => {
+    expect(nameNumber('INDEXED_PAPER_TARGET')).toBe('Chỉ tiêu bài ISI và Scopus trong năm');
+    expect(readRules(form({ INDEXED_PAPER_TARGET: '1' }))).toEqual({ problem: '', rules: [{ code: 'INDEXED_PAPER_TARGET', value: 1 }] });
+    expect(readRules(form({ INDEXED_PAPER_TARGET: '10000' }))).toEqual({ problem: '', rules: [{ code: 'INDEXED_PAPER_TARGET', value: 10000 }] });
+    expect(readRules(form({ INDEXED_PAPER_TARGET: '0' })).problem).toContain('từ 1 đến 10.000');
+    expect(readRules(form({ INDEXED_PAPER_TARGET: '10001' })).problem).toContain('từ 1 đến 10.000');
+    expect(readRules(form({ INDEXED_PAPER_TARGET: '2,5' })).problem).toContain('số nguyên');
   });
 });
 
@@ -66,6 +75,9 @@ test('only the dean and the department head look at other people', () => {
 test('the list asks for the chosen year, or for the current one', () => {
   expect(workloadsPath(emptyWorkloadsQuery, '2026')).toBe('/workloads?academicYear=2026&page=1&pageSize=20');
   expect(workloadsPath({ ...emptyWorkloadsQuery, year: '2025', state: 'BELOW' }, '2026')).toBe('/workloads?academicYear=2025&state=BELOW&page=1&pageSize=20');
+  expect(workloadsPath({ ...emptyWorkloadsQuery, year: '2025', overloaded: 'true' }, '2026')).toBe('/workloads?academicYear=2025&overloaded=true&page=1&pageSize=20');
+  expect(hasFilters({ ...emptyWorkloadsQuery, overloaded: 'true' })).toBe(true);
+  expect(hasFilters(emptyWorkloadsQuery)).toBe(false);
   expect(workloadsPath(emptyWorkloadsQuery, '')).toBeNull();
   expect(workloadsExportPath({ ...emptyWorkloadsQuery, year: '2025', state: 'BELOW', page: 3 }, '2026')).toBe('/workloads/export?academicYear=2025&state=BELOW');
   expect(workloadsExportPath(emptyWorkloadsQuery, '')).toBeNull();

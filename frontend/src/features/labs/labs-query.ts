@@ -77,9 +77,11 @@ export function toggleBookingGroup(query: BookingsQuery, group: Partial<BookingG
   return query.status === next.status && query.waiting === next.waiting ? everyBookingGroup : next;
 }
 
+export type ReportStatusFilter = '' | ReportStatus | 'OPEN';
+
 export type ReportsQuery = {
   search: string;
-  status: '' | ReportStatus;
+  status: ReportStatusFilter;
   facultyId: string;
   page: number;
 };

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -42,9 +43,9 @@ export function LabsPage({ session, view, navigation, navigationLabel, onExit, e
   accountControls?: ReactNode;
   onOpen: (view: LabsView) => void;
 }) {
-  const [roomsQuery, setRoomsQuery] = useState(emptyRoomsQuery);
-  const [bookingsQuery, setBookingsQuery] = useState(emptyBookingsQuery);
-  const [reportsQuery, setReportsQuery] = useState(emptyReportsQuery);
+  const [roomsQuery, setRoomsQuery] = useAddressQuery(labsAddress({ area: 'labs', id: null }), emptyRoomsQuery);
+  const [bookingsQuery, setBookingsQuery] = useAddressQuery(labsAddress({ area: 'lab-bookings', id: null }), emptyBookingsQuery);
+  const [reportsQuery, setReportsQuery] = useAddressQuery(labsAddress({ area: 'equipment-reports', id: null }), emptyReportsQuery);
   const [prefillRoomId, setPrefillRoomId] = useState<string | null>(null);
   const [roomsNotice, setRoomsNotice] = useState('');
   const forgetRoom = useCallback(() => setPrefillRoomId(null), []);

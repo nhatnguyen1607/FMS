@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -68,11 +68,11 @@ export function AdvisingPage({ session, view, navigation, navigationLabel, onExi
   accountControls?: ReactNode;
   onOpen: (view: AdvisingView) => void;
 }) {
-  const [classesQuery, setClassesQuery] = useState(emptyClassesQuery);
-  const [resultsQuery, setResultsQuery] = useState(emptyResultsQuery);
-  const [scholarshipsQuery, setScholarshipsQuery] = useState(emptyScholarshipsQuery);
-  const [gradesQuery, setGradesQuery] = useState(emptyGradesQuery);
-  const [entriesQuery, setEntriesQuery] = useState(emptyEntriesQuery);
+  const [classesQuery, setClassesQuery] = useAddressQuery(advisingAddress({ area: 'student-classes', id: null }), emptyClassesQuery);
+  const [resultsQuery, setResultsQuery] = useAddressQuery(advisingAddress({ area: 'student-results', id: null }), emptyResultsQuery);
+  const [scholarshipsQuery, setScholarshipsQuery] = useAddressQuery(advisingAddress({ area: 'scholarships' }), emptyScholarshipsQuery);
+  const [gradesQuery, setGradesQuery] = useAddressQuery(advisingAddress({ area: 'grades', courseId: null, semesterId: null }), emptyGradesQuery);
+  const [entriesQuery, setEntriesQuery] = useAddressQuery(advisingAddress({ area: 'advising-notes', id: null }), emptyEntriesQuery);
 
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active.facultyName);

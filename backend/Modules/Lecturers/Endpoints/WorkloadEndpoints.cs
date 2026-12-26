@@ -18,9 +18,9 @@ internal static class WorkloadEndpoints
         {
             http.Response.Headers.CacheControl = "no-store";
             if (WorkloadScope.For(GetActive(http)) is not { } scope) return Forbidden();
-            return WorkloadFilter.Read(query) is { } filter
-                ? Results.Ok(await workloads.FindAsync(filter, scope, ct))
-                : Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
+            if (WorkloadFilter.Read(query) is not { } filter) return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
+            if (filter.Overloaded && !scope.SeesNumbers) return Forbidden();
+            return Results.Ok(await workloads.FindAsync(filter, scope, ct));
         });
 
         api.MapGet("/workloads/export", WorkloadExport.ReadAsync);

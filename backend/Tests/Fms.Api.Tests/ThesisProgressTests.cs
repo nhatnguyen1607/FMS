@@ -9,6 +9,20 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Late_filter_orders_by_due_date_across_semesters()
+    {
+        var scenario = await CreateAsync(database);
+        var first = await scenario.RegisterAsync();
+        var second = await scenario.RegisterAsync(semester: scenario.NextSemester);
+        await database.ReadAsync<Guid>("UPDATE thesis_milestones SET due_on=due_on-1 WHERE thesis_id=@id AND step=1 RETURNING thesis_id", first);
+        var all = await GetAsync(scenario.Dean, ThesesPath);
+        Assert.Equal(second, all.GetProperty("items")[0].GetProperty("id").GetGuid());
+        var late = await GetAsync(scenario.Dean, ThesesPath + "?late=true");
+        Assert.Equal(2, late.GetProperty("total").GetInt32());
+        Assert.Equal([first, second], late.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
+    }
+
+    [Fact]
     public async Task Milestones_are_completed_in_order()
     {
         var scenario = await CreateAsync(database);

@@ -29,6 +29,8 @@ These roles read their faculty's rooms, equipment and schedule. Admin IT reads a
 
 ## Business rules
 
+- Waiting bookings sort by creation time. Report filter `OPEN` groups new and in-progress reports, oldest first.
+
 - Room codes ignore case and spaces. Equipment codes ignore case. A room keeps its code and faculty. A room with equipment or bookings cannot be deleted.
 - Booking changes use version checks and lock rows. Creation, editing and approval hold the room and day locks before checking clashes. Approved classes and bookings refuse the change. Waiting records only warn and do not name people. The exclusion constraint is the final guard for approved bookings.
 - Stopping a room locks the same room row and refuses when today's or a future booking is pending or approved.

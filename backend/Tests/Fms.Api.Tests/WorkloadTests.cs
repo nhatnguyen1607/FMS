@@ -7,6 +7,83 @@ namespace Fms.Api.Tests;
 public sealed class WorkloadTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Department_rates_keep_the_whole_year_and_exclude_unknown_values()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.FinishYearAsync();
+        var page = await ReadListAsync(scenario.Dean, "&state=BELOW&pageSize=1");
+        var groups = page.GetProperty("departments");
+        Assert.Equal(scenario.Department, groups[0].GetProperty("id").GetGuid());
+        Assert.Equal(1, groups[0].GetProperty("short").GetInt32());
+        Assert.Equal(65m, groups[0].GetProperty("teaching").GetProperty("percent").GetDecimal());
+        Assert.Equal(60m, groups[0].GetProperty("research").GetProperty("percent").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, groups[1].GetProperty("id").ValueKind);
+        Assert.Equal(32.5m, page.GetProperty("faculty").GetProperty("teaching").GetProperty("percent").GetDecimal());
+        Assert.Equal(150m, page.GetProperty("counts").GetProperty("missingHours").GetDecimal());
+        Assert.Equal(Done, await scenario.CloseAsync());
+        var closed = await ReadListAsync(scenario.Dean, "&overloaded=true");
+        var saved = closed.GetProperty("departments")[0];
+        Assert.Equal(65m, saved.GetProperty("teaching").GetProperty("percent").GetDecimal());
+        Assert.Equal(60m, saved.GetProperty("research").GetProperty("percent").GetDecimal());
+        Assert.Equal(0, closed.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Only_the_dean_can_find_overloads_in_descending_share_order()
+    {
+        var s = await CreateAsync(database);
+        var (other, _) = await s.AddPersonAsync("Lecturer");
+        await s.SetQuotaAsync(s.LecturerId, 35);
+        await s.SetQuotaAsync(other, 30);
+        await s.AddClassAsync();
+        var (_, section) = await s.AddClassAsync();
+        await using var change = database.Source.CreateCommand("UPDATE teaching_assignments SET lecturer_id=@id WHERE section_id=@section");
+        change.Parameters.AddWithValue("id", other);
+        change.Parameters.AddWithValue("section", section);
+        await change.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        await s.DecideRulesAsync();
+        var list = await ReadListAsync(s.Dean);
+        Assert.Equal(5, list.GetProperty("total").GetInt32());
+        Assert.Equal(3, list.GetProperty("faculty").GetProperty("teaching").GetProperty("incomplete").GetInt32());
+        Assert.Equal(2, list.GetProperty("counts").GetProperty("overloaded").GetInt32());
+        var page = await ReadListAsync(s.Dean, "&overloaded=true");
+        Assert.Equal(2, page.GetProperty("total").GetInt32());
+        Assert.Equal(list.GetProperty("counts").GetRawText(), page.GetProperty("counts").GetRawText());
+        Assert.Equal([other, s.LecturerId], page.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("person").GetProperty("id").GetGuid()));
+        var head = await ReadListAsync(s.Head);
+        Assert.False(head.TryGetProperty("departments", out _));
+        Assert.False(head.TryGetProperty("faculty", out _));
+        Assert.Equal(JsonValueKind.Null, head.GetProperty("counts").GetProperty("overloaded").ValueKind);
+        var url = $"{WorkloadsPath}?academicYear={Year}&overloaded=";
+        Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(s.Head, url + "true"));
+        Assert.Equal(HttpStatusCode.BadRequest, await ResearchScenario.StatusAsync(s.Dean, url + "yes"));
+    }
+
+    [Fact]
+    public async Task People_short_of_hours_are_the_ones_the_list_shows()
+    {
+        var s = await CreateAsync(database);
+        await s.SetEveryQuotaAsync();
+        Assert.Equal(0, (await ReadListAsync(s.Dean)).GetProperty("faculty").GetProperty("short").GetInt32());
+        await s.DecideRulesAsync();
+        var below = await ReadListAsync(s.Dean, "&state=BELOW");
+        Assert.NotEqual(0, below.GetProperty("total").GetInt32());
+        Assert.Equal(below.GetProperty("total").GetInt32(), below.GetProperty("faculty").GetProperty("short").GetInt32());
+    }
+
+    [Fact]
+    public async Task Zero_reduced_quota_has_no_percentage()
+    {
+        var s = await CreateAsync(database);
+        await s.SetQuotaAsync(s.LecturerId, 10);
+        await s.DecideRulesAsync();
+        var teaching = (await ReadListAsync(s.Dean)).GetProperty("departments")[0].GetProperty("teaching");
+        Assert.Equal(1, teaching.GetProperty("incomplete").GetInt32());
+        foreach (var field in new[] { "hours", "quota", "percent" })
+            Assert.Equal(JsonValueKind.Null, teaching.GetProperty(field).ValueKind);
+    }
+
+    [Fact]
     public async Task Hours_are_added_up_and_research_never_makes_up_for_teaching()
     {
         var scenario = await CreateAsync(database);

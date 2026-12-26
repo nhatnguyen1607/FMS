@@ -14,6 +14,22 @@ public sealed class ConferenceTests(DatabaseFixture database)
     private const string TooEarly = "Chỉ tải kỷ yếu lên sau khi hội thảo đã được duyệt và diễn ra.";
 
     [Fact]
+    public async Task Waiting_orders_the_current_reviewers_conferences_by_time_in_step()
+    {
+        using var s = await StartAsync(database, false);
+        var first = await s.ConferenceAsync(days: 1);
+        var second = await s.ConferenceAsync("Lập trình", 4);
+        Assert.Equal(Key(second), (await GetAsync(s.Dean, Conferences)).GetProperty("items")[0].GetProperty("id").GetGuid());
+        var path = Conferences + "?waiting=true";
+        var page = await GetAsync(s.Dean, path);
+        Assert.Equal(2, page.GetProperty("total").GetInt32());
+        Assert.Equal([Key(first), Key(second)], page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
+        Assert.All(page.GetProperty("items").EnumerateArray(), item => Assert.True(item.GetProperty("mayDecide").GetBoolean()));
+        Assert.Equal(0, (await GetAsync(s.Secretary, path)).GetProperty("total").GetInt32());
+        Assert.Equal(BadRequest, await StatusAsync(s.Dean, Conferences + "?waiting=no"));
+    }
+
+    [Fact]
     public async Task Plan_is_private_even_after_approval_and_proceedings_are_shared()
     {
         using var s = await StartAsync(database);

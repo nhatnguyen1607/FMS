@@ -7,7 +7,7 @@ import { FilterBar } from '../../shared/ListFilters';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
-import { describePeriods, weekdayName, weekdays } from '../../shared/timetable';
+import { WeekSchedule } from '../../shared/WeekSchedule';
 import type { OwnSection, OwnTeaching } from './teaching-api';
 import { Hours, PlanStatusBadge } from './TeachingParts';
 
@@ -28,7 +28,7 @@ export function MyTeachingScreen() {
       {own.data.sections.length === 0
         ? <section className="workspace-panel"><p className="workspace-empty">Bạn chưa được phân công lớp nào trong học kỳ này.</p></section>
         : <>
-          <WeekPlan sections={own.data.sections} />
+          <WeekSchedule sections={own.data.sections} />
           <OwnSections sections={own.data.sections} />
         </>}
     </div> : (semesters.loading || own.loading) && <LoadingPanel />}
@@ -42,28 +42,6 @@ function YearHours({ own: { quota, yearHours, missingHours } }: { own: OwnTeachi
     { label: 'Đã phân công', icon: 'education', ...card(yearHours) },
     { label: 'Còn thiếu', icon: 'calendar', tone: missingHours === 0 ? 'success' : 'info', ...card(missingHours) },
   ]} />;
-}
-
-function WeekPlan({ sections }: { sections: OwnSection[] }) {
-  const lessons = sections.flatMap(section => section.sessions.map(session => ({ ...session, section })));
-  return <section className="workspace-panel week-panel">
-    <div className="workspace-panel-header"><h2>Lịch trong tuần</h2></div>
-    <ol className="week">
-      {weekdays.map(weekday => {
-        const today = lessons.filter(lesson => lesson.weekday === weekday).sort((a, b) => a.firstPeriod - b.firstPeriod);
-        return <li key={weekday} className={today.length === 0 ? 'is-free' : undefined}>
-          <h3>{weekdayName(weekday)}</h3>
-          {today.length === 0 && <p className="workspace-muted">Không có lớp</p>}
-          {today.map(({ section, firstPeriod, lastPeriod, room }) => <div className="lesson" key={`${section.id}-${firstPeriod}`}>
-            <span className="lesson-time">{describePeriods({ firstPeriod, lastPeriod }).replace('tiết', 'Tiết')}</span>
-            <strong>{section.course.name}</strong>
-            <span>Lớp {section.classCode}</span>
-            <span>Phòng {room}</span>
-          </div>)}
-        </li>;
-      })}
-    </ol>
-  </section>;
 }
 
 function OwnSections({ sections }: { sections: OwnSection[] }) {

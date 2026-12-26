@@ -43,7 +43,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   const showPage = useCallback((page: number) => onQueryChange(old => ({ ...old, page })), [onQueryChange]);
   useLastPage(plans, query.page, showPage);
   const change = (changes: Partial<PlansQuery>) => onQueryChange(old => changeFilters(old, changes));
-  const filterActive = query.semesterId !== null || query.facultyId !== '' || query.departmentId !== '' || query.status !== '';
+  const filterActive = query.semesterId !== null || query.facultyId !== '' || query.departmentId !== '' || query.status !== '' || query.overdue !== '';
 
   function openTerm(semesterId: string) {
     void action.run({
@@ -62,10 +62,17 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
         {active.role !== 'DepartmentHead' && <DepartmentFilter departments={options.data.departments} facultyId={isAdmin ? query.facultyId : active.facultyId}
           value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
         <label>Trạng thái
-          <select value={query.status} onChange={event => change({ status: event.target.value as '' | PlanStatus })}>
+          <select value={query.status} onChange={event => change({ status: event.target.value as '' | PlanStatus, overdue: '' })}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(planStatuses).map(([id, { label }]) => <option value={id} key={id}>{label}</option>)}
           </select>
+        </label>
+        <label className="workspace-check">
+          <input
+            type="checkbox"
+            checked={query.overdue === 'true'}
+            onChange={event => change(event.target.checked ? { overdue: 'true', status: '' } : { overdue: '' })} />
+          <span>Chờ quá 48 giờ</span>
         </label>
       </FilterBar>
       {active.role === 'Secretary' && semesters.data.length > 0 && (opening

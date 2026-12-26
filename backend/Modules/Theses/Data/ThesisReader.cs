@@ -65,7 +65,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
             {MatchingTheses};
             SELECT count(*)::int {ListedTheses};
             SELECT {SummaryColumns} {ListedTheses}
-            ORDER BY sem.code DESC,{IsLate} DESC,progress.next_due NULLS LAST,st.student_code,t.id LIMIT @size OFFSET @skip
+            ORDER BY CASE WHEN @late THEN progress.next_due END,sem.code DESC,{IsLate} DESC,progress.next_due NULLS LAST,st.student_code,t.id LIMIT @size OFFSET @skip
             """);
         ThesesSql.AddScope(command, scope);
         Sql.AddSearch(command, filter.Search);

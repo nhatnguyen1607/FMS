@@ -17,8 +17,6 @@
   align-items: end;
 }
 
-.workspace-toolbar .workspace-check { min-height: var(--control-height); white-space: nowrap; }
-
 .sr-members-group { display: grid; gap: 12px; }
 .sr-members-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-tight); }
 .sr-members { display: grid; gap: var(--space-tight); margin: 0; padding: 0; list-style: none; }

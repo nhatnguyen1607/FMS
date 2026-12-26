@@ -15,7 +15,7 @@ import { studentResearchStateLabels } from '../../shared/student-research-words'
 import { useAction } from '../../shared/use-action';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import { ConferenceForm } from './ConferenceForm';
-import { canCreateConference, canFilterByFaculty, canSeeUnapprovedConferences } from './student-research-access';
+import { canCreateConference, canDecideConferences, canFilterByFaculty, canSeeUnapprovedConferences } from './student-research-access';
 import type { ConferencePage, NamedRef } from './student-research-api';
 import {
   conferencesPath,
@@ -72,21 +72,21 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
       label: 'Chờ duyệt',
       amount: data.counts.waiting,
       pressed: query.state === 'WAITING',
-      onChoose: () => change({ state: toggleConferenceState(query, 'WAITING') }),
+      onChoose: () => change({ state: toggleConferenceState(query, 'WAITING'), waiting: '' }),
     }] : []),
     {
       key: 'APPROVED',
       label: studentResearchStateLabels.APPROVED,
       amount: data.counts.approved,
       pressed: query.state === 'APPROVED',
-      onChoose: () => change({ state: toggleConferenceState(query, 'APPROVED') }),
+      onChoose: () => change({ state: toggleConferenceState(query, 'APPROVED'), waiting: '' }),
     },
     {
       key: 'WITH_PROCEEDINGS',
       label: 'Có kỷ yếu',
       amount: data.counts.withProceedings,
       pressed: query.state === 'WITH_PROCEEDINGS',
-      onChoose: () => change({ state: toggleConferenceState(query, 'WITH_PROCEEDINGS') }),
+      onChoose: () => change({ state: toggleConferenceState(query, 'WITH_PROCEEDINGS'), waiting: '' }),
     },
   ] : [];
 
@@ -97,7 +97,7 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
     label: studentResearchStateLabels.RETURNED,
     amount: data.counts.returned,
     pressed: query.state === 'RETURNED',
-    onChoose: () => change({ state: toggleConferenceState(query, 'RETURNED') }),
+    onChoose: () => change({ state: toggleConferenceState(query, 'RETURNED'), waiting: '' }),
   }] : [];
 
   return <>
@@ -115,6 +115,15 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
           <input type="date" value={query.to} min={query.from || undefined} onChange={event => change({ to: event.target.value })} />
         </label>
         {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId })} />}
+        {(canDecideConferences(active) || query.waiting === 'true') && (
+          <label className="workspace-check">
+            <input
+              type="checkbox"
+              checked={query.waiting === 'true'}
+              onChange={event => change(event.target.checked ? { waiting: 'true', state: '' } : { waiting: '' })} />
+            <span>Chờ tôi xử lý</span>
+          </label>
+        )}
       </FilterBar>
     </div>
 

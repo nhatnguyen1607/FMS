@@ -15,7 +15,7 @@ import { canHandleReports, canManageRooms } from './labs-access';
 import { reportStatuses } from './labs-api';
 import type { NamedRef, ReportCounts, ReportItem, ReportPage, ReportStatus } from './labs-api';
 import { emptyReportsQuery, reportsPath } from './labs-query';
-import type { ReportsQuery } from './labs-query';
+import type { ReportStatusFilter, ReportsQuery } from './labs-query';
 import { EquipmentConditionBadge, ReportStatusBadge, RoomLink } from './LabsParts';
 import type { OpenView } from './LabsParts';
 import { ReportHandleDialog } from './ReportHandleDialog';
@@ -71,13 +71,23 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
           amount: reports.data!.counts[key],
           pressed: query.status === status,
           onChoose: () => change({ status: query.status === status ? '' : status }),
-        }))} />}
+        }))}
+        alerts={[{
+          key: 'OPEN',
+          icon: 'alert',
+          tone: 'warning',
+          label: 'Chưa xong',
+          amount: reports.data.counts.new + reports.data.counts.inProgress,
+          pressed: query.status === 'OPEN',
+          onChoose: () => change({ status: query.status === 'OPEN' ? '' : 'OPEN' }),
+        }]} />}
       <FilterBar label="Bộ lọc phiếu báo hỏng" total={reports.data?.total} noun={noun} active={filtered} onClear={clearFilters}>
         <SearchFilter label="Tìm phiếu" placeholder="Thiết bị, phòng, mô tả hoặc người báo" value={searchText} onChange={setSearchText} />
         {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId })} />}
         <label>Trạng thái
-          <select value={query.status} onChange={event => change({ status: event.target.value as '' | ReportStatus })}>
+          <select value={query.status} onChange={event => change({ status: event.target.value as ReportStatusFilter })}>
             <option value="">Tất cả trạng thái</option>
+            <option value="OPEN">Chưa xong</option>
             {stations.map(([status]) => <option value={status} key={status}>{reportStatuses[status].label}</option>)}
           </select>
         </label>

@@ -6,7 +6,9 @@ import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { EOfficePage } from '../features/eoffice/EOfficePage';
+import { RequestReviewDialog } from '../features/eoffice/RequestReviewDialog';
 import { HistoryPage } from '../features/history/HistoryPage';
 import type { HistoryItem } from '../features/history/history-api';
 import { LabsPage } from '../features/labs/LabsPage';
@@ -20,14 +22,15 @@ import { StudentResearchPage } from '../features/student-research/StudentResearc
 import { TeachingPage } from '../features/teaching/TeachingPage';
 import { ThesesPage } from '../features/theses/ThesesPage';
 import { WorkloadsPage } from '../features/workloads/WorkloadsPage';
+import { isSamePath } from '../shared/address-query';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
 import type { Session } from '../shared/session';
 import { confirmLeaving } from '../shared/unsaved-changes';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
-import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
-import { acceptMove, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
+import { addressOf, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { acceptMove, isAtCurrentPosition, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
 import type { RequestedView, View } from './navigation';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
@@ -48,6 +51,7 @@ function readRequestedView(): RequestedView {
 }
 
 function describeView(view: View, session: Session): string {
+  if (view.area === 'dashboard') return 'Tổng quan';
   if (view.area === 'administration') return 'Quản trị';
   if (view.area === 'account') return 'Thông tin tài khoản';
   if (view.area === 'notifications') return 'Thông báo';
@@ -93,7 +97,7 @@ export function App() {
   const [unreadTick, setUnreadTick] = useState(0);
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
-  const currentLocation = useRef<{ address: string; tab: string | null }>({ address: '', tab: null });
+  const currentLocation = useRef<{ address: string; tab: string | null; keepsFilters: boolean }>({ address: '', tab: null, keepsFilters: false });
 
   const sessionId = session?.id ?? null;
   const view = session ? resolveView(session.activeAssignment, requestedView) : null;
@@ -119,21 +123,29 @@ export function App() {
   }, [retry]);
 
   useEffect(() => {
-    currentLocation.current = { address, tab: historyTab };
-  }, [address, historyTab]);
+    currentLocation.current = { address, tab: historyTab, keepsFilters: view !== null && keepsAddressFilters(view) };
+  }, [address, historyTab, view]);
 
   useEffect(() => {
     startPageHistory();
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
       const nextAddress = `${window.location.pathname}${window.location.search}`;
       const rawTab = (window.history.state as { tab?: unknown } | null)?.tab;
       const nextTab = typeof rawTab === 'string' ? rawTab : null;
       const current = currentLocation.current;
-      if (nextAddress === current.address && nextTab === current.tab) {
+      if (isAtCurrentPosition() && nextTab === current.tab) {
+        acceptMove();
+        event.stopImmediatePropagation();
+        return;
+      }
+      const isSamePageAnchor = window.location.hash !== '' && nextTab === current.tab
+        && (nextAddress === current.address || (current.keepsFilters && isSamePath(window.location.pathname, current.address)));
+      if (isSamePageAnchor || (!current.keepsFilters && nextAddress === current.address && nextTab === current.tab)) {
         acceptMove();
         return;
       }
       if (!confirmLeaving()) {
+        event.stopImmediatePropagation();
         undoMove(current.tab, current.address);
         return;
       }
@@ -157,8 +169,16 @@ export function App() {
 
   useEffect(() => {
     if (!options) return;
+    if (view && keepsAddressFilters(view)) {
+      if (isSamePath(window.location.pathname, address)) {
+        if (window.location.pathname !== address) replacePage(`${address}${window.location.search}`);
+        return;
+      }
+      replacePage(address);
+      return;
+    }
     if (`${window.location.pathname}${window.location.search}` !== address) replacePage(address);
-  }, [options, address, requestedView]);
+  }, [options, view, address, requestedView]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -179,13 +199,23 @@ export function App() {
   }, [sessionId]);
 
   function navigate(next: View) {
-    const nextAddress = addressOf(next);
-    const nextTab = next.area === 'administration' ? next.tab : null;
-    if (nextAddress === address && (view?.area !== 'administration' || view.tab === nextTab)) return;
+    const isSameTab = next.area !== 'administration' || (view?.area === 'administration' && view.tab === next.tab);
+    if (addressOf(next) !== address || !isSameTab) moveTo(next, addressOf(next));
+  }
+
+  /** Opens an address that may carry the filters of a list. */
+  function followAddress(href: string) {
+    if (!session) return;
+    const { pathname, search } = new URL(href, window.location.origin);
+    const next = resolveView(session.activeAssignment, readView(pathname, null, search));
+    moveTo(next, keepsAddressFilters(next) ? `${addressOf(next)}${search}` : addressOf(next));
+  }
+
+  function moveTo(next: View, nextAddress: string) {
     if (!confirmLeaving()) return;
     focusAfterRoute.current = nextAddress !== address;
     setRequestedView(next);
-    pushPage(nextTab, nextAddress);
+    pushPage(next.area === 'administration' ? next.tab : null, nextAddress);
     if (nextAddress !== address) window.scrollTo(0, 0);
   }
 
@@ -209,6 +239,8 @@ export function App() {
     sessionVersion.current += 1;
     try {
       const next = await changeScope(id);
+      // The other role may not use the filters of this one.
+      replacePage(address);
       setSession(next);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể chuyển phạm vi.');
@@ -284,6 +316,7 @@ export function App() {
       const target = resolveHistoryLink(session.activeAssignment, item.recordType, item.recordId, item.recordName);
       return target ? { href: target.href, open: () => navigate(target.view) } : null;
     };
+    if (view.area === 'dashboard') return <DashboardPage key={contextKey} {...frame} onOpenAddress={followAddress} RequestDialog={RequestReviewDialog} />;
     if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
     if (view.area === 'notifications') return <NotificationsPage key={contextKey} {...frame} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />;
     if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} resolveTarget={resolveHistoryTarget} />;

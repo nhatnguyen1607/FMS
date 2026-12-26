@@ -30,10 +30,11 @@ export const ruleGroups: RuleGroup[] = [
     ],
   },
   {
-    name: 'Nghiên cứu', note: 'Giờ của một công trình được chia theo vai trò của các tác giả.',
+    name: 'Nghiên cứu', note: 'Giờ của một công trình được chia theo vai trò của các tác giả. Chỉ tiêu bài ISI và Scopus là mục tiêu năm của Khoa, không tính thành giờ.',
     fields: [
       ...Object.keys(researchCategories).map(id => ({ code: `${researchHoursPrefix}${id}`, unit: 'giờ', smallest: 0, largest: 5000 })),
       weight('LEAD_AUTHOR_SHARE'),
+      { code: 'INDEXED_PAPER_TARGET', unit: 'bài', smallest: 1, largest: 10000, whole: true },
     ],
   },
 ];

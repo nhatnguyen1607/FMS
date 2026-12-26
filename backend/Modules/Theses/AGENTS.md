@@ -33,6 +33,8 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 
 ## Business rules
 
+- Late theses sort by the next due date. Proposed and overdue council lists sort by the latest submission in history, oldest first. Overdue means still proposed after 48 hours.
+
 - Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`. A retake is only possible in a later semester. Old attempts stay as they are.
 - Students who were expelled or have graduated cannot be registered. A thesis that already runs goes on.
 - The milestones are completed in order: outline, draft, plagiarism check, defence. All theses of a faculty in a semester share the dates. New dates change open milestones only.

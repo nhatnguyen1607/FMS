@@ -53,6 +53,7 @@ export type LecturerChoices = { limit: number | null; lecturers: LecturerChoice[
 export type CouncilSummary = {
   id: string; name: string; status: ReviewStatus; semesterId: string; semesterCode: string; departmentId: string; departmentName: string;
   facultyName: string; defendsAt: string | null; room: string | null; members: number; theses: number;
+  submittedAt: string | null; overdue: boolean;
 };
 export type CouncilThesis = {
   id: string; studentCode: string; studentName: string; titleVi: string; status: ThesisStatus; supervisorName: string;

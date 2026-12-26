@@ -7,6 +7,36 @@ namespace Fms.Api.Tests;
 public sealed class ClassOverviewTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Warned_classes_are_sorted_by_student_count_and_hidden_from_admin()
+    {
+        using var s = await CreateAsync(database);
+        var term = await s.AddSemesterAsync("20849");
+        var first = await s.AddStudentAsync("02");
+        var second = await s.AddStudentAsync("03");
+        await s.SqlAsync<int>("""
+            UPDATE students SET class_id=@other WHERE id IN (@first,@second);
+            INSERT INTO student_semesters (student_id, semester_id, average_score, earned_credits, warning_level)
+            SELECT id,@term,4,5,1 FROM students WHERE id IN (@first,@second,@student);
+            SELECT 1
+            """, ("other", s.EmptyClass), ("first", first), ("second", second), ("student", s.StudentId), ("term", term));
+        var path = $"{BasePath}/classes?semesterId={term}&facultyId={s.Faculty}";
+        var all = await GetAsync(s.Dean, path);
+        Assert.Equal(s.ClassId, all.GetProperty("items")[0].GetProperty("id").GetGuid());
+        var page = await GetAsync(s.Dean, path + "&warned=true");
+        Assert.Equal(2, page.GetProperty("total").GetInt32());
+        Assert.Equal(s.EmptyClass, page.GetProperty("items")[0].GetProperty("id").GetGuid());
+        Assert.Equal(3, page.GetProperty("counts").GetProperty("warned").GetInt32());
+        Assert.Equal(2, page.GetProperty("counts").GetProperty("warnedClasses").GetInt32());
+        var head = await GetAsync(s.Head, path + "&warned=true");
+        Assert.Equal(1, head.GetProperty("counts").GetProperty("warned").GetInt32());
+        var hidden = (await GetAsync(database.Admin, path)).GetProperty("counts");
+        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("warned").ValueKind);
+        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("warnedClasses").ValueKind);
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(database.Admin, path + "&warned=true"));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(s.Dean, path + "&warned=yes"));
+    }
+
+    [Fact]
     public async Task Read_scopes_follow_the_current_adviser_and_the_active_role()
     {
         using var s = await CreateAsync(database);

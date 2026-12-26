@@ -7,6 +7,7 @@ export type ClassesQuery = {
   semesterId: string;
   facultyId: string;
   withoutAdviser: '' | 'true' | 'false';
+  warned: '' | 'true';
   page: number;
 };
 
@@ -15,6 +16,7 @@ export const emptyClassesQuery: ClassesQuery = {
   semesterId: '',
   facultyId: '',
   withoutAdviser: '',
+  warned: '',
   page: 1,
 };
 

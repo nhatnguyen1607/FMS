@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -31,8 +32,8 @@ export function ResearchPage({ session, view, navigation, navigationLabel, onExi
   onOpen: (view: ResearchView) => void;
 }) {
   // Kept here so the filters are still set after a look at one output.
-  const [outputsQuery, setOutputsQuery] = useState(emptyOutputsQuery);
-  const [ownQuery, setOwnQuery] = useState(emptyOutputsQuery);
+  const [outputsQuery, setOutputsQuery] = useAddressQuery(researchAddress({ area: 'outputs', id: null }), emptyOutputsQuery);
+  const [ownQuery, setOwnQuery] = useAddressQuery(researchAddress({ area: 'my-research' }), emptyOutputsQuery);
   const [cameFromOwn, setCameFromOwn] = useState(false);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);

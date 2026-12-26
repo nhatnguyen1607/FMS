@@ -64,10 +64,17 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
         {!isHead && <DepartmentFilter departments={options.data.departments} facultyId={isAdmin ? query.facultyId : active.facultyId}
           value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
         <label>Trạng thái
-          <select value={query.status} onChange={event => change({ status: event.target.value as '' | ReviewStatus })}>
+          <select value={query.status} onChange={event => change({ status: event.target.value as '' | ReviewStatus, overdue: '' })}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(reviewStatuses).map(([id, { label }]) => <option value={id} key={id}>{label}</option>)}
           </select>
+        </label>
+        <label className="workspace-check">
+          <input
+            type="checkbox"
+            checked={query.overdue === 'true'}
+            onChange={event => change(event.target.checked ? { overdue: 'true', status: '' } : { overdue: '' })} />
+          <span>Chờ quá 48 giờ</span>
         </label>
       </FilterBar>
       {isHead && semesters.data.length > 0 && (creating

@@ -6,7 +6,7 @@ namespace Fms.EOffice.Data;
 
 internal static class RequestSql
 {
-    internal const string Overdue = "coalesce(s.received_at < now() - interval '48 hours',false)";
+    internal const string Overdue = $"coalesce(s.received_at < {ReviewSql.Cutoff},false)";
     internal const string Current = """
         LEFT JOIN request_steps s ON r.status='PENDING' AND s.request_id=r.id AND s.received_at IS NOT NULL AND s.decided_at IS NULL
         """;

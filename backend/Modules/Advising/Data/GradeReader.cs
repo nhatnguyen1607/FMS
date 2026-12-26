@@ -35,7 +35,8 @@ internal sealed class GradeReader(NpgsqlDataSource database, AdvisingPage pages)
             """, $"""
             SELECT c.id, c.code, c.name, d.id, d.name, {Metrics}
             {Filtered} HAVING NOT @high OR ({HighFailure})
-            ORDER BY c.code LIMIT @size OFFSET @offset
+            ORDER BY CASE WHEN @high THEN count(*) FILTER (WHERE NOT r.passed)::numeric / count(*) END DESC,
+                c.code LIMIT @size OFFSET @offset
             """, cmd =>
         {
             Sql.AddId(cmd, "filter_department", filter.Department);

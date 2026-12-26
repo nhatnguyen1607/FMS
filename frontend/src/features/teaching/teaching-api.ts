@@ -35,7 +35,7 @@ export type Plan = {
   id: string; status: PlanStatus;
   departmentId: string; departmentName: string; facultyId: string; facultyName: string;
   semesterId: string; semesterCode: string; academicYear: number;
-  submitterName: string | null; submittedAt: string | null;
+  submitterName: string | null; submittedAt: string | null; overdue: boolean;
   reviewerName: string | null; reviewedAt: string | null; reviewNote: string | null;
 };
 

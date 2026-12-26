@@ -143,6 +143,8 @@ describe('advising queries', () => {
     expect(classesPath(emptyClassesQuery)).toBe('/advising/classes?page=1&pageSize=20');
     expect(classesPath({ ...emptyClassesQuery, semesterId, withoutAdviser: 'true', search: '22IT1' }))
       .toBe(`/advising/classes?search=22IT1&semesterId=${semesterId}&withoutAdviser=true&page=1&pageSize=20`);
+    expect(classesPath({ ...emptyClassesQuery, warned: 'true' }))
+      .toBe('/advising/classes?warned=true&page=1&pageSize=20');
     expect(toggleClassesAdviser(emptyClassesQuery, 'true')).toBe('true');
     expect(toggleClassesAdviser({ ...emptyClassesQuery, withoutAdviser: 'true' }, 'true')).toBe('');
     expect(classDetailPath(sampleId, '')).toBe(`/advising/classes/${sampleId}`);

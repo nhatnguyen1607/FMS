@@ -61,7 +61,11 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
   const page = workloads.data;
   const exportUrl = workloadsExportPath(query, currentYear);
   const station = (state: WorkloadState, amount: number) => ({
-    key: state, label: workloadStates[state].label, amount, pressed: query.state === state, onChoose: () => change({ state: query.state === state ? '' : state }),
+    key: state,
+    label: workloadStates[state].label,
+    amount,
+    pressed: query.state === state,
+    onChoose: () => change(query.state === state && query.overloaded === '' ? { state: '', overloaded: '' } : { state, overloaded: '' }),
   });
   return <>
     <ScreenMessages action={action} sources={[semesters, departments, workloads]} />
@@ -69,7 +73,18 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
     {page?.year && <YearPanel year={page.year} busy={action.busy || workloads.loading} onClose={() => setClosing(true)} />}
     {page && <StatusStrip label="Số giảng viên theo tình trạng giờ"
       stations={[station('BELOW', page.counts.below), station('MET', page.counts.met)]}
-      alerts={[{ ...station('INCOMPLETE', page.counts.incomplete), icon: 'alert', tone: 'warning' }]} />}
+      alerts={[
+        { ...station('INCOMPLETE', page.counts.incomplete), icon: 'alert', tone: 'warning' },
+        ...(isDean ? [{
+          key: 'overloaded',
+          label: 'Vượt 150%',
+          amount: page.counts.overloaded ?? 0,
+          icon: 'alert' as const,
+          tone: 'danger' as const,
+          pressed: query.overloaded === 'true',
+          onChoose: () => change(query.overloaded === 'true' ? { overloaded: '' } : { overloaded: 'true', state: '' }),
+        }] : []),
+      ]} />}
     {years.length > 0 && <FilterBar label="Bộ lọc giờ cả năm" total={page?.total} noun={noun} active={hasFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm giảng viên" placeholder="Tên hoặc mã cán bộ" value={searchText} onChange={setSearchText} />
       <YearFilter years={years} value={year} onChange={chosen => change({ year: chosen })} />

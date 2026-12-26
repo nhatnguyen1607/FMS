@@ -34,7 +34,8 @@ internal sealed class BookingReader(NpgsqlDataSource database, LabPage lists, La
                 count(*) FILTER (WHERE b.status='CANCELLED'),count(*) FILTER (WHERE {LabRules.DecidableBooking}) {From}
             """, $"""
             SELECT {Item} {From} AND ({Filtered})
-            ORDER BY {LabRules.DecidableBooking} DESC,CASE WHEN {LabRules.DecidableBooking} THEN abs(b.used_on - {VietnamDate.Today}) END,
+            ORDER BY CASE WHEN @waiting THEN b.created_at END,
+                {LabRules.DecidableBooking} DESC,CASE WHEN {LabRules.DecidableBooking} THEN abs(b.used_on - {VietnamDate.Today}) END,
                 b.used_on DESC,b.id LIMIT @size OFFSET @offset
             """, row => new
         {

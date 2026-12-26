@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
@@ -35,7 +35,7 @@ export function CurriculumPage({ session, view, navigation, navigationLabel, onE
   onOpen: (view: CurriculumView) => void;
 }) {
   // Kept here so the filters are still set after a look at one course.
-  const [query, setQuery] = useState(emptySyllabusesQuery);
+  const [query, setQuery] = useAddressQuery(curriculumAddress({ area: 'syllabuses', id: null }), emptySyllabusesQuery);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);
   const list: CurriculumView = { area: view.area, id: null };

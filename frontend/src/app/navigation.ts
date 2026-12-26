@@ -5,6 +5,8 @@ import type { AdminTab } from '../features/auth/administration/AdministrationPag
 import { canSeePrograms, canSeeSyllabuses } from '../features/curriculum/curriculum-access';
 import { curriculumAddress, readCurriculumAddress } from '../features/curriculum/curriculum-address';
 import type { CurriculumView } from '../features/curriculum/curriculum-address';
+import { dashboardAddress, readDashboardAddress } from '../features/dashboard/dashboard-address';
+import type { DashboardView } from '../features/dashboard/dashboard-address';
 import { canManageDelegations, canSeeOwnRequests, canSeeRequests } from '../features/eoffice/eoffice-access';
 import { eofficeAddress, readEOfficeAddress } from '../features/eoffice/eoffice-address';
 import type { EOfficeView } from '../features/eoffice/eoffice-address';
@@ -37,7 +39,7 @@ import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | StudentResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | AdvisingView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
+export type Screen = 'dashboard' | AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | StudentResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | AdvisingView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -45,6 +47,7 @@ type Person = { id: string; activeAssignment: ActiveRole; assignments: readonly 
 
 /** What the address asks for. The person may not be allowed to see it. */
 export type RequestedView =
+  | DashboardView
   | { area: 'administration'; tab: unknown }
   | { area: 'lecturers'; lecturerId: string | null }
   | TeachingView
@@ -68,8 +71,9 @@ export type NotificationLink =
   | { kind: 'switch-scope' }
   | { kind: 'none' };
 
-export const landing: RequestedView = { area: 'administration', tab: null };
+export const landing: RequestedView = { area: 'dashboard' };
 
+const dashboard: MenuItem = { screen: 'dashboard', label: 'Tổng quan', icon: 'dashboard' };
 const faculties: MenuItem = { screen: 'faculties', label: 'Khoa', icon: 'building' };
 const departments: MenuItem = { screen: 'departments', label: 'Bộ môn', icon: 'branches' };
 const people: MenuItem = { screen: 'people', label: 'Người dùng và quyền', icon: 'shield' };
@@ -113,6 +117,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
   const { role } = activeAssignment;
   const isAllowed = ({ screen }: MenuItem) => adminTabs[role]?.some(tab => tab === screen) ?? false;
   const groups: MenuGroup[] = [
+    { label: 'Tổng quan', items: [dashboard] },
     { label: 'Danh mục', items: [faculties, departments].filter(isAllowed) },
     {
       label: 'Giảng dạy', items: [
@@ -182,12 +187,18 @@ export function readView(pathname: string, historyState: unknown, search = ''): 
   if (lab) return lab;
   const advising = readAdvisingAddress(path, query);
   if (advising) return advising;
-  return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
+  if (path === '/administration' || path === '/administration/') {
+    return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
+  }
+  const dashboardView = readDashboardAddress(path);
+  if (dashboardView) return dashboardView;
+  return landing;
 }
 
 /** The requested view when the role may open it, otherwise the landing screen of that role. */
 export function resolveView(active: ActiveRole, requested: RequestedView): View {
   const { role } = active;
+  if (requested.area === 'dashboard') return requested;
   if (requested.area === 'account' || requested.area === 'notifications') return requested;
   if (requested.area === 'history' && canSeeHistory(role)) return requested;
   if (requested.area === 'lecturers' && (requested.lecturerId !== null || canListLecturers(role))) return requested;
@@ -211,11 +222,58 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if (requested.area === 'scholarships' && canSeeScholarships(active)) return requested;
   if (requested.area === 'grades' && canSeeGrades(active)) return requested;
   if (requested.area === 'advising-notes' && canSeeNotebook(active)) return requested;
-  const tab = resolveAdminTab(role, requested.area === 'administration' ? requested.tab : null);
-  return tab ? { area: 'administration', tab } : { area: 'account' };
+  if (requested.area === 'administration') {
+    const tab = resolveAdminTab(role, requested.tab);
+    if (tab) return { area: 'administration', tab };
+  }
+  return { area: 'dashboard' };
+}
+
+/** Returns true for list screens that keep their own filter state in the URL query string. */
+export function keepsAddressFilters(view: View): boolean {
+  switch (view.area) {
+    case 'notifications':
+    case 'history':
+    case 'courses':
+    case 'my-research':
+    case 'workloads':
+    case 'my-requests':
+    case 'scholarships':
+      return true;
+    case 'lecturers':
+      return view.lecturerId === null;
+    case 'plans':
+      return view.planId === null;
+    case 'grades':
+      return view.courseId === null;
+    case 'theses':
+    case 'councils':
+    case 'outputs':
+    case 'student-projects':
+    case 'conferences':
+    case 'syllabuses':
+    case 'requests':
+    case 'labs':
+    case 'lab-bookings':
+    case 'equipment-reports':
+    case 'student-classes':
+    case 'student-results':
+    case 'advising-notes':
+      return view.id === null;
+    case 'dashboard':
+    case 'administration':
+    case 'account':
+    case 'my-teaching':
+    case 'programs':
+    case 'faculty-rules':
+    case 'my-workload':
+    case 'delegations':
+      return false;
+  }
 }
 
 export function addressOf(view: RequestedView): string {
+  if (view.area === 'dashboard') return dashboardAddress;
   if (view.area === 'account') return '/profile';
   if (view.area === 'notifications') return notificationsAddress;
   if (view.area === 'history') return historyAddress;
@@ -232,6 +290,7 @@ export function addressOf(view: RequestedView): string {
 }
 
 export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
+  if (screen === 'dashboard') return { area: 'dashboard' };
   if (screen === 'account' || screen === 'notifications' || screen === 'history') return { area: screen };
   if (screen === 'lecturers') return { area: 'lecturers', lecturerId: null };
   if (screen === 'my-profile') return { area: 'lecturers', lecturerId: person.id };
@@ -253,6 +312,7 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
 
 /** The menu item that belongs to a view. The profile of another person belongs to the list, and an output belongs to the own outputs of a person without the list. */
 export function screenOf(view: View, person: Omit<Person, 'assignments'>): Screen {
+  if (view.area === 'dashboard') return 'dashboard';
   if (view.area === 'account' || view.area === 'notifications' || view.area === 'history') return view.area;
   if (view.area === 'administration') return view.tab;
   if (view.area === 'outputs' && !canSeeOutputs(person.activeAssignment)) return 'my-research';

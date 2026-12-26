@@ -31,6 +31,8 @@ Requests approved online: leave, travel, class changes, internship letters and p
 
 ## Business rules
 
+- With `overdue=true`, sort by the time the current step started, oldest first, within the existing scope.
+
 - A referral letter is for an internship, so students who were expelled or have graduated get no new one and none is submitted or edited for them. FMS chose this; the school has not described it. Letters already sent stay readable and can be decided.
 - Submission records the approver roles. Referral letters and requests from a department head in their own department go straight to the Dean. Other requests start at the department step.
 - The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam. A delegation ends when the Dean who gave it loses that role in the faculty.

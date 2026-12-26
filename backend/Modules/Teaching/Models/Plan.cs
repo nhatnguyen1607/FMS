@@ -3,7 +3,8 @@ using Fms.Lecturers.Interfaces;
 namespace Fms.Teaching.Models;
 
 internal sealed record PlanHeader(Guid Id, string Status, Guid DepartmentId, string DepartmentName, Guid FacultyId, string FacultyName,
-    Guid SemesterId, string SemesterCode, short AcademicYear, string? SubmitterName, DateTime? SubmittedAt, string? ReviewerName, DateTime? ReviewedAt, string? ReviewNote);
+    Guid SemesterId, string SemesterCode, short AcademicYear, string? SubmitterName, DateTime? SubmittedAt, string? ReviewerName, DateTime? ReviewedAt,
+    string? ReviewNote, bool Overdue);
 
 /// <summary>
 /// Total hours are null while the hours of an assigned section are not known. School changes counts the sections that differ from

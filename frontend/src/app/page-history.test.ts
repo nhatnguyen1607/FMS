@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { acceptMove, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
+import { acceptMove, isAtCurrentPosition, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
 
 class FakeHistory {
   pages: { state: unknown; address: string }[] = [{ state: null, address: '/before' }, { state: null, address: '/a' }];
@@ -60,5 +60,13 @@ describe('page history', () => {
     undoMove('roles', '/b');
     expect(history.address).toBe('/b');
     expect(history.state).toMatchObject({ tab: 'roles' });
+  });
+
+  test('reports whether history is at the current position', () => {
+    expect(isAtCurrentPosition()).toBe(true);
+    history.go(-1);
+    expect(isAtCurrentPosition()).toBe(false);
+    undoMove(null, '/b');
+    expect(isAtCurrentPosition()).toBe(true);
   });
 });

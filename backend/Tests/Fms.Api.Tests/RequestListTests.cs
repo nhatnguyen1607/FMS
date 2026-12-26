@@ -30,6 +30,12 @@ public sealed class RequestListTests(DatabaseFixture database)
         page = await GetAsync(scenario.Head, prefix + "&status=PENDING&waiting=true&overdue=true");
         Assert.Equal(1, page.GetProperty("total").GetInt32());
         Assert.Equal(first, FirstId(page));
+        Assert.Equal(0, (await GetAsync(scenario.Vice, prefix + "&overdue=true")).GetProperty("total").GetInt32());
+        age.Parameters["id"].Value = second;
+        await age.ExecuteNonQueryAsync(Cancel);
+        var overdue = await GetAsync(scenario.Secretary, prefix + "&overdue=true");
+        Assert.Equal(2, overdue.GetProperty("total").GetInt32());
+        Assert.Equal(first, FirstId(overdue));
         var counts = page.GetProperty("counts");
         Assert.Equal(1, counts.GetProperty("rejected").GetInt32());
         Assert.Equal(2, counts.GetProperty("waiting").GetInt32());

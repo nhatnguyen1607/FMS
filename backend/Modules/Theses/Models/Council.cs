@@ -1,7 +1,8 @@
 namespace Fms.Theses.Models;
 
 internal sealed record CouncilSummary(Guid Id, string Name, string Status, Guid SemesterId, string SemesterCode, Guid DepartmentId,
-    string DepartmentName, string FacultyName, DateTimeOffset? DefendsAt, string? Room, int Members, int Theses);
+    string DepartmentName, string FacultyName, DateTimeOffset? DefendsAt, string? Room, int Members, int Theses,
+    DateTimeOffset? SubmittedAt, bool Overdue);
 
 internal sealed record CouncilPage(List<CouncilSummary> Items, int Total, int Page, int PageSize);
 

@@ -6,6 +6,59 @@ namespace Fms.Api.Tests;
 public sealed class ResearchPermissionTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Waiting_matches_detail_actions_for_every_role_and_status()
+    {
+        var s = await CreateAsync(database);
+        var (_, guest) = await s.AddPersonAsync("Lecturer", faculty: database.OtherFaculty);
+        var (_, dean) = await s.AddPersonAsync("Dean", faculty: database.OtherFaculty);
+        var (_, secretary) = await s.AddPersonAsync("Secretary", faculty: database.OtherFaculty);
+        var search = Guid.NewGuid().ToString("N");
+        var path = $"{OutputsPath}?search={search}";
+        var first = await s.DeclareAsync(search + " A", category: "ISI_Q12");
+        Assert.Equal(Done, await JoinAsync(guest, first));
+        var second = await s.DeclareAsync(search + " B", category: "ISI_Q34");
+        var own = await s.DeclareAsync(search + " C", browser: s.Dean);
+        await s.DeclareAsync(search + " D", category: "BOOK");
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(s.Dean, path + "&waiting=maybe"));
+        var indexed = await GetAsync(s.Dean, path + "&category=INDEXED");
+        Assert.Equal(3, indexed.GetProperty("total").GetInt32());
+        Assert.Equal([own, second, first], indexed.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
+        var pending = await GetAsync(s.Secretary, path + "&category=INDEXED&waiting=true");
+        Assert.Equal([first, second, own], pending.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
+        Assert.Equal(Done, await s.ReviewAsync(s.Secretary, second, "return", "Bổ sung"));
+        Assert.Equal(Done, await s.ReviewAsync(s.Secretary, own, "verify"));
+        await CheckAsync();
+        Assert.Equal(Done, await s.ReviewAsync(s.Secretary, first, "verify"));
+        await CheckAsync();
+        Assert.Equal(Done, await s.ReviewAsync(s.Dean, first, "approve"));
+        await CheckAsync();
+
+        async Task CheckAsync()
+        {
+            foreach (var browser in new[] { s.Author, s.Colleague, s.Dean, s.Secretary, s.ResearchViceDean, s.TrainingViceDean,
+                s.Head, s.OtherHead, database.Admin, dean, secretary, guest })
+            {
+                var expected = new List<(Guid Id, DateTimeOffset Since)>();
+                var all = await GetAsync(browser, path);
+                foreach (var item in all.GetProperty("items").EnumerateArray())
+                {
+                    var id = item.GetProperty("id").GetGuid();
+                    var can = (await s.ReadAsync(id, browser)).GetProperty("can");
+                    var since = item.GetProperty("waitingSince");
+                    Assert.Equal(item.GetProperty("status").GetString() is "PENDING" or "VERIFIED",
+                        since.ValueKind == System.Text.Json.JsonValueKind.String);
+                    if (can.GetProperty("verify").GetBoolean() || can.GetProperty("approve").GetBoolean())
+                        expected.Add((id, since.GetDateTimeOffset()));
+                }
+                var waiting = await GetAsync(browser, path + "&waiting=true");
+                Assert.Equal(expected.Count, waiting.GetProperty("total").GetInt32());
+                Assert.Equal(expected.OrderBy(row => row.Since).Select(row => row.Id),
+                    waiting.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()));
+            }
+        }
+    }
+
+    [Fact]
     public async Task Everyone_sees_only_the_outputs_of_their_scope()
     {
         var scenario = await CreateAsync(database);

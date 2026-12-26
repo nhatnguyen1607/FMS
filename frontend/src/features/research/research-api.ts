@@ -24,6 +24,7 @@ export type OutputContent = {
 export type OutputSummary = {
   id: string; status: OutputStatus; content: OutputContent; declaredBy: { id: string; name: string }; facultyId: string | null; facultyName: string | null;
   authors: string[]; ownRole: AuthorRole | null; declaredAt: string;
+  waitingSince: string | null;
   /** Only filled in on the list of the own outputs. Null when the faculty has not approved every number yet. */
   ownHours: number | null;
 };

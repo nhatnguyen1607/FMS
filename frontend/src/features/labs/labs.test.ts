@@ -123,6 +123,7 @@ describe('labs queries and helpers', () => {
 
     expect(reportsPath(emptyReportsQuery)).toBe('/labs/reports?page=1&pageSize=20');
     expect(reportsPath({ ...emptyReportsQuery, status: 'NEW' })).toBe('/labs/reports?status=NEW&page=1&pageSize=20');
+    expect(reportsPath({ ...emptyReportsQuery, status: 'OPEN' })).toBe('/labs/reports?status=OPEN&page=1&pageSize=20');
   });
 
   test('describes equipment counts in words', () => {

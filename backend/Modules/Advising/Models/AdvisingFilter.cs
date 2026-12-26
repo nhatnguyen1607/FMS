@@ -21,16 +21,17 @@ internal abstract record AdvisingFilter(int Page, int PageSize, string? Search)
         & QueryValues.TryReadSearch(query["search"], out search);
 }
 
-internal sealed record ClassFilter(int Page, int PageSize, string? Search, Guid? Semester, Guid? Faculty, bool? WithoutAdviser)
+internal sealed record ClassFilter(int Page, int PageSize, string? Search, Guid? Semester, Guid? Faculty, bool? WithoutAdviser, bool Warned)
     : AdvisingFilter(Page, PageSize, Search)
 {
     internal static ClassFilter? Read(IQueryCollection q)
     {
         var without = QueryValues.NullIfEmpty(q["withoutAdviser"]);
         return ReadPage(q, out var page, out var size, out var search)
+            && QueryValues.TryReadFlag(q["warned"], out var warned)
             && QueryValues.TryReadId(q["semesterId"], out var semester) && QueryValues.TryReadId(q["facultyId"], out var faculty)
             && without is (null or "true" or "false")
-            ? new(page, size, search, semester, faculty, without is null ? null : without == "true") : null;
+            ? new(page, size, search, semester, faculty, without is null ? null : without == "true", warned) : null;
     }
 }
 

@@ -26,6 +26,9 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
             (SELECT count(*) FROM advising_entries e JOIN semesters t ON t.id=@semester
                 WHERE e.class_id=c.id AND e.kind='CLASS_MEETING' AND e.held_on BETWEEN t.starts_on AND t.ends_on),
             warnings.id, warnings.code, tally.warned, tally.counselled
+        {WithWarnings}
+        """;
+    private const string WithWarnings = $"""
         {Joins}
         LEFT JOIN LATERAL (
             SELECT available.id, available.code
@@ -51,18 +54,25 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
 
     internal Task<object?> ListAsync(AdvisingScope scope, ClassFilter filter, CancellationToken ct) =>
         pages.ReadAsync(scope, filter.Semester, DefaultSemester, filter, $"""
-            SELECT count(*) FILTER (WHERE {AdviserFilter}),
-                count(a.id), count(*) FILTER (WHERE a.id IS NULL)
-            {Source} {Filtered}
+            SELECT count(*) FILTER (WHERE {AdviserFilter} AND (NOT @warned OR tally.warned>0)),
+                count(a.id), count(*) FILTER (WHERE a.id IS NULL),
+                CASE WHEN @can_see THEN coalesce(sum(tally.warned),0)::bigint END,
+                CASE WHEN @can_see THEN count(*) FILTER (WHERE tally.warned>0) END
+            {WithWarnings} {Filtered}
             """, $"""
-            {Overview} {Filtered} AND {AdviserFilter}
-            ORDER BY c.code LIMIT @size OFFSET @offset
+            {Overview} {Filtered} AND {AdviserFilter} AND (NOT @warned OR tally.warned>0)
+            ORDER BY CASE WHEN @warned THEN tally.warned END DESC,c.code LIMIT @size OFFSET @offset
             """, cmd =>
         {
             Sql.AddId(cmd, "filter_faculty", filter.Faculty);
+            cmd.Parameters.AddWithValue("warned", filter.Warned);
             cmd.Parameters.AddWithValue("without", NpgsqlDbType.Boolean, (object?)filter.WithoutAdviser ?? DBNull.Value);
             cmd.Parameters.AddWithValue("can_see", AdvisingRules.Warnings(scope));
-        }, r => new { withAdviser = r.GetInt64(1), withoutAdviser = r.GetInt64(2) },
+        }, r => new
+        {
+            withAdviser = r.GetInt64(1), withoutAdviser = r.GetInt64(2),
+            warned = Sql.ReadValue<long>(r, 3), warnedClasses = Sql.ReadValue<long>(r, 4)
+        },
             r => Read(r, scope), ct);
 
     internal async Task<object?> DetailAsync(AdvisingScope scope, Guid id, Guid? requested, CancellationToken ct)

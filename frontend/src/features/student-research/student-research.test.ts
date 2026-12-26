@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { directDeanApprovalNotice, studentResearchStateLabels, studentResearchStates } from '../../shared/student-research-words';
 import {
   canCreateConference,
+  canDecideConferences,
+  canDecideProjects,
   canFilterByFaculty,
   canFilterProjectsByDepartment,
   canFilterProjectsByMine,
@@ -98,6 +100,12 @@ describe('student research access', () => {
 
     expect(canCreateConference(secretary)).toBe(true);
     expect([admin, dean, research, training, head, lecturer].some(canCreateConference)).toBe(false);
+
+    expect([dean, secretary, research].every(canDecideProjects)).toBe(true);
+    expect([admin, training, facilities, noPortfolio, head, lecturer].some(canDecideProjects)).toBe(false);
+
+    expect([dean, research].every(canDecideConferences)).toBe(true);
+    expect([admin, secretary, training, facilities, noPortfolio, head, lecturer].some(canDecideConferences)).toBe(false);
   });
 });
 
@@ -128,10 +136,11 @@ describe('student research queries', () => {
       search: 'AI',
       academicYear: '2026',
       mine: 'true',
+      waiting: 'true',
       state: 'WAITING',
       departmentId: projectId,
       page: 2,
-    })).toBe(`/student-projects?search=AI&academicYear=2026&mine=true&departmentId=${projectId}&state=WAITING&page=2&pageSize=20`);
+    })).toBe(`/student-projects?search=AI&academicYear=2026&mine=true&waiting=true&departmentId=${projectId}&state=WAITING&page=2&pageSize=20`);
 
     expect(toggleProjectGroup(emptyProjectsQuery, { state: 'WAITING' })).toEqual({ state: 'WAITING', overdue: '' });
     expect(toggleProjectGroup({ ...emptyProjectsQuery, state: 'WAITING' }, { state: 'WAITING' })).toEqual({ state: '', overdue: '' });
@@ -145,9 +154,10 @@ describe('student research queries', () => {
       ...emptyConferencesQuery,
       search: 'VKU',
       state: 'WITH_PROCEEDINGS',
+      waiting: 'true',
       from: '2026-01-01',
       to: '2026-12-31',
-    })).toBe('/conferences?search=VKU&state=WITH_PROCEEDINGS&from=2026-01-01&to=2026-12-31&page=1&pageSize=20');
+    })).toBe('/conferences?search=VKU&state=WITH_PROCEEDINGS&waiting=true&from=2026-01-01&to=2026-12-31&page=1&pageSize=20');
 
     expect(isInvalidDateRange({ from: '2026-12-31', to: '2026-01-01' })).toBe(true);
     expect(conferencesPath({ ...emptyConferencesQuery, from: '2026-12-31', to: '2026-01-01' })).toBeNull();

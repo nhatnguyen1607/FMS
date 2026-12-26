@@ -7,6 +7,25 @@ namespace Fms.Api.Tests;
 public sealed class WorkloadRuleTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task The_indexed_paper_target_is_a_whole_limit_and_cannot_close_a_year()
+    {
+        var scenario = await CreateAsync(database);
+        await scenario.SetEveryQuotaAsync();
+        const string target = "INDEXED_PAPER_TARGET";
+        foreach (var value in new[] { 0m, 1.1m, 10001m })
+            Assert.Equal(HttpStatusCode.BadRequest, (await SaveRulesAsync(scenario.Secretary, [Rule(target, value)])).Status);
+        await scenario.DecideRulesAsync(Rule(target, 1));
+        Assert.Empty(Waiting(await ReadRulesAsync(scenario.Dean)));
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.CloseAsync()).Status);
+        var page = await ReadListAsync(scenario.Dean);
+        foreach (var part in new[] { "teaching", "research" })
+            foreach (var field in new[] { "hours", "quota", "percent" })
+                Assert.Equal(JsonValueKind.Null, page.GetProperty("faculty").GetProperty(part).GetProperty(field).ValueKind);
+        Assert.Equal(Done, await SaveRulesAsync(scenario.Secretary, [Rule(target, 10000)]));
+        Assert.Equal([target], Waiting(await ReadRulesAsync(scenario.Dean)));
+    }
+
+    [Fact]
     public async Task The_secretary_enters_and_only_the_dean_approves()
     {
         var scenario = await CreateAsync(database);

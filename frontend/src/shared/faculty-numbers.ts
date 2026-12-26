@@ -22,6 +22,7 @@ const names: Record<string, string> = {
   THESIS_WEIGHT_COUNCIL: 'Trọng số điểm hội đồng',
   PASS_MARK: 'Mức điểm đạt',
   LEAD_AUTHOR_SHARE: 'Tỷ lệ giờ của tác giả chính',
+  INDEXED_PAPER_TARGET: 'Chỉ tiêu bài ISI và Scopus trong năm',
   ...Object.fromEntries(Object.entries(researchCategories).map(([id, name]) => [`${researchHoursPrefix}${id}`, `Số giờ cho loại ${name}`])),
 };
 
