@@ -12,10 +12,12 @@ import type { PlanDetail, Section, SectionLecturer } from './teaching-api';
 import { Hours, SessionList } from './TeachingParts';
 import { describeClash, describeHours } from './timetable';
 
-export function SectionsPanel({ detail, busy, onAssign, onExplain }: {
+export function SectionsPanel({ detail, busy, onAssign, onReplace, onExplain }: {
   detail: PlanDetail;
   busy: boolean;
   onAssign: (section: Section, lecturer: { id: string; name: string } | null) => void;
+  /** Only for a class of an approved plan. */
+  onReplace: (section: Section, lecturer: { id: string; name: string }) => void;
   onExplain: (section: Section) => void;
 }) {
   const { can, sections, schoolChanges } = detail;
@@ -69,7 +71,7 @@ export function SectionsPanel({ detail, busy, onAssign, onExplain }: {
                 <td data-label="Sĩ số" className="workspace-num">{formatNumber(section.studentCount)}</td>
                 <td data-label={roleLabels.Lecturer}><div className="section-lecturer">
                   <LecturerCell lecturer={section.lecturer} />
-                  {can.assign && (removedCodes.has(section.classCode)
+                  {(can.assign || (can.replace && !removedCodes.has(section.classCode))) && (removedCodes.has(section.classCode)
                     ? <button className="workspace-button workspace-danger" type="button" disabled={busy}
                       aria-label={`Bỏ gán giảng viên khỏi lớp ${section.classCode}`} onClick={() => onAssign(section, null)}>Bỏ gán</button>
                     : <button className="workspace-button workspace-edit" type="button" disabled={busy}
@@ -79,8 +81,10 @@ export function SectionsPanel({ detail, busy, onAssign, onExplain }: {
                 <td data-label="Giờ quy đổi" className="workspace-num">{section.lecturer ? <Hours value={section.convertedHours} /> : <span className="workspace-muted">—</span>}</td>
                 <td data-label="Cảnh báo"><Warnings section={section} removed={removedCodes.has(section.classCode)} missingReason={needsReason(section, sections)} onExplain={can.assign ? () => onExplain(section) : undefined} busy={busy} /></td>
               </tr>
-              {openId === section.id && can.assign && <tr className="section-open-row"><td colSpan={7}>
-                <LecturerPicker section={section} busy={busy} onCancel={close} onPick={lecturer => { onAssign(section, lecturer); close(); }} />
+              {openId === section.id && (can.assign || can.replace) && <tr className="section-open-row"><td colSpan={7}>
+                <LecturerPicker section={section} busy={busy} onCancel={close}
+                  onPick={lecturer => { (can.assign ? onAssign : onReplace)(section, lecturer); close(); }}
+                  onRemove={can.assign ? () => { onAssign(section, null); close(); } : undefined} />
               </td></tr>}
             </tbody>)}
           </table>

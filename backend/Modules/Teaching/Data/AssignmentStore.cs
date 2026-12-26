@@ -1,4 +1,5 @@
 using Fms.Lecturers.Interfaces;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Teaching.Models;
 using Npgsql;
@@ -8,7 +9,7 @@ namespace Fms.Teaching.Data;
 
 /// <summary>Gives a section its main lecturer. Callers check the role first.</summary>
 internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hours, SectionUpdater sections, IClosedYears closedYears,
-    IAuditLog audit)
+    IAuditLog audit, INotificationSender notifications)
 {
     /// <summary>An active person u with an academic role in the faculty of the department d.</summary>
     internal const string CanTeach = """
@@ -44,6 +45,51 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         if (content is null) await sections.UpdateAsync(connection, transaction, plan, actor, ct);
         await transaction.CommitAsync(ct);
         return null;
+    }
+
+    /// <summary>
+    /// The Dean gives one section of an approved plan another lecturer. The rest of the plan stays approved. The two lecturers and the
+    /// heads of the department are told. The reason also explains a load above 150% of the quota.
+    /// </summary>
+    internal async Task<Refusal?> ReplaceAsync(Guid sectionId, Guid lecturerId, string reason, DateTimeOffset? version, PlanScope scope,
+        Actor actor, CancellationToken ct)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        if (await PlanLock.BySectionAsync(connection, transaction, sectionId, scope, ct) is not { } plan) return Refusal.MissingSection;
+        if (plan.Status != PlanStatus.Approved) return Refusal.NotApproved;
+        if (version != plan.Version) return Refusal.Outdated;
+        var old = await FindAsync(connection, sectionId, ct);
+        if (old?.LecturerId == lecturerId) return new(400, "Giảng viên này đang dạy lớp. Hãy chọn người khác.");
+        Guid[] people = old is null ? [lecturerId] : [old.LecturerId, lecturerId];
+        if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, people, ct)) return Refusal.ClosedYear;
+        if (await WasRemovedAsync(connection, plan.Id, sectionId, ct)) return Refusal.RemovedSection;
+        if (!await CanTeachAsync(connection, plan.DepartmentId, lecturerId, ct))
+            return new(400, "Hãy chọn một giảng viên đang hoạt động trong Khoa.");
+
+        await RemoveAsync(connection, transaction, sectionId, ct);
+        if (await TeachingSql.CheckTimetableAsync(connection, transaction, sectionId, plan.SemesterId, lecturerId, ct) is { } clash) return clash;
+        await SaveAsync(connection, transaction, sectionId, new(lecturerId, null), ct);
+        await hours.RefreshAsync(connection, transaction, plan, ct);
+        if ((await hours.ReadLoadsAsync(connection, [lecturerId], plan.AcademicYear, ct))[lecturerId].Overloaded)
+            await SaveAsync(connection, transaction, sectionId, new(lecturerId, reason), ct);
+        await TouchAsync(connection, transaction, plan.Id, ct);
+
+        await audit.RecordAsync(connection, transaction, new(actor, "course_section.reassigned", "course_sections", sectionId,
+            old is null ? null : new { old.LecturerId }, new { lecturerId, reason }), ct);
+        await notifications.SendAsync(connection, transaction, new(people, "course_section.reassigned", "course_sections", sectionId), ct);
+        var heads = await TeachingSql.FindPeopleAsync(connection, transaction, Change.HeadsOfDepartment, plan.DepartmentId, ct);
+        await notifications.SendAsync(connection, transaction, new(heads, "teaching_plan.adjusted", "teaching_plans", plan.Id), ct);
+        await transaction.CommitAsync(ct);
+        return null;
+    }
+
+    /// <summary>Gives the plan a new version, so a page that was opened before is refused.</summary>
+    private static async Task TouchAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid planId, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("UPDATE teaching_plans SET updated_at = now() WHERE id=@id", connection, transaction);
+        command.Parameters.AddWithValue("id", planId);
+        await command.ExecuteNonQueryAsync(ct);
     }
 
     private static async Task<bool> WasRemovedAsync(NpgsqlConnection connection, Guid planId, Guid sectionId, CancellationToken ct)

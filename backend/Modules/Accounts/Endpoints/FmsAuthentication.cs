@@ -49,7 +49,7 @@ internal static class FmsAuthentication
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             options.ExpireTimeSpan = TimeSpan.FromHours(1);
-            options.SlidingExpiration = false;
+            options.SlidingExpiration = true;
             options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = 401; return Task.CompletedTask; };
             options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = 403; return Task.CompletedTask; };
             options.Events.OnValidatePrincipal = async context =>
@@ -58,7 +58,8 @@ internal static class FmsAuthentication
                 var store = context.HttpContext.RequestServices.GetService<AccountStore>();
                 if (store is not null && Guid.TryParse(principal?.FindFirstValue("sub"), out var userId))
                 {
-                    var selected = Guid.TryParse(principal?.FindFirstValue(AssignmentClaim), out var id) ? id : (Guid?)null;
+                    var selected = ReadTabAssignment(context.Request) ??
+                        (Guid.TryParse(principal?.FindFirstValue(AssignmentClaim), out var id) ? id : null);
                     var session = await store.FindSessionAsync(userId, selected, context.HttpContext.RequestAborted);
                     if (session is not null)
                     {
@@ -178,6 +179,13 @@ internal static class FmsAuthentication
 
     /// <summary>Marks the session of a sample account, whose sign-in and sign-out are not recorded.</summary>
     private const string SampleMark = "fms.sample";
+
+    /// <summary>
+    /// The role a browser tab works in, so two tabs can work in two roles. A file link cannot send a header and names it in the address.
+    /// Only an assignment of the signed-in person counts, any other value is ignored.
+    /// </summary>
+    private static Guid? ReadTabAssignment(HttpRequest request) =>
+        Guid.TryParse(request.Headers["X-FMS-Assignment"], out var id) || Guid.TryParse(request.Query["assignment"], out id) ? id : null;
 
     internal static AccountSession GetSession(HttpContext http) => (AccountSession)http.Features.Get<ICurrentUser>()!;
 

@@ -7,10 +7,11 @@ import { majorFits } from './teaching-api';
 import type { Candidate, Section } from './teaching-api';
 import { describeClash, describeHours } from './timetable';
 
-export function LecturerPicker({ section, busy, onPick, onCancel }: {
+export function LecturerPicker({ section, busy, onPick, onRemove, onCancel }: {
   section: Section;
   busy: boolean;
-  onPick: (lecturer: { id: string; name: string } | null) => void;
+  onPick: (lecturer: { id: string; name: string }) => void;
+  onRemove: (() => void) | undefined;
   onCancel: () => void;
 }) {
   const candidates = useServerData<Candidate[]>(`/course-sections/${section.id}/candidates`);
@@ -43,7 +44,7 @@ export function LecturerPicker({ section, busy, onPick, onCancel }: {
     </>}
     <div className="workspace-inline">
       <button className="workspace-button" type="button" onClick={onCancel}>Đóng</button>
-      {section.lecturer && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => onPick(null)}>Bỏ gán {section.lecturer.name}</button>}
+      {section.lecturer && onRemove && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={onRemove}>Bỏ gán {section.lecturer.name}</button>}
     </div>
   </div>;
 }

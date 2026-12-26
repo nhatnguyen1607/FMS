@@ -66,6 +66,81 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Dean_reviews_only_the_version_that_was_read()
+    {
+        var school = await TeachingScenario.CreateAsync(database);
+        await school.SubmitOneSectionAsync();
+        var read = await school.ReadVersionAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "reject", "Cân lại số giờ.")).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Head, "submit")).Status);
+
+        foreach (var step in new[] { "approve", "reject" })
+            Assert.Contains("đã thay đổi", (await school.MoveAsync(school.Dean, step, "Lý do", version: read)).Detail);
+        var shown = (await school.ReadPlanAsync(school.Dean)).GetProperty("plan").GetProperty("version").GetDateTimeOffset();
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "approve", version: shown)).Status);
+    }
+
+    [Fact]
+    public async Task Approval_tells_every_lecturer_once()
+    {
+        var school = await TeachingScenario.CreateAsync(database);
+        var lecturer = await school.AddLecturerAsync();
+        foreach (var weekday in new short[] { 1, 2 })
+            Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, await school.AddSectionAsync(school.Section(weekday: weekday)), lecturer)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Head, "submit")).Status);
+        var browser = database.SignIn(lecturer);
+        Assert.Empty((await GetAsync(browser, "/api/v1/notifications")).GetProperty("items").EnumerateArray());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "approve")).Status);
+        var message = Assert.Single((await GetAsync(browser, "/api/v1/notifications")).GetProperty("items").EnumerateArray());
+        Assert.Equal("teaching_plan.assigned", message.GetProperty("kind").GetString());
+        Assert.Contains("Test department", message.GetProperty("recordName").GetString());
+    }
+
+    [Fact]
+    public async Task Dean_gives_one_class_of_an_approved_plan_another_lecturer()
+    {
+        var school = await TeachingScenario.CreateAsync(database);
+        await school.ConfigureHoursAsync();
+        var (section, other) = (await school.AddSectionAsync(school.Section()), await school.AddSectionAsync(school.Section(weekday: 2)));
+        var (before, after, busy) = (await school.AddLecturerAsync(), await school.AddLecturerAsync(), await school.AddLecturerAsync());
+        await school.SetQuotaAsync(after, 20);
+        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, before)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, other, before)).Status);
+        var elsewhere = await school.AddSectionAsync(school.Section(course: school.OtherCourse));
+        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.OtherHead, elsewhere, busy)).Status);
+        async Task<(HttpStatusCode Status, string? Detail)> ReplaceAsync(HttpClient browser, Guid? lecturer, string? reason = "Nghỉ ốm", DateTimeOffset? version = null) =>
+            await WriteAsync(browser, HttpMethod.Post, $"{SectionsPath}/{section}/replace-lecturer",
+                new { lecturerId = lecturer, reason, version = version ?? await school.ReadVersionAsync() });
+
+        Assert.Equal(HttpStatusCode.Conflict, (await ReplaceAsync(school.Dean, after)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Head, "submit")).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "approve")).Status);
+        var read = await school.ReadVersionAsync();
+
+        foreach (var browser in new[] { school.Head, school.Secretary })
+            Assert.Equal(HttpStatusCode.Forbidden, (await ReplaceAsync(browser, after)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await ReplaceAsync(database.Dean, after)).Status);
+        foreach (var (lecturer, reason) in new (Guid?, string?)[] { (null, "Nghỉ ốm"), (after, " "), (before, "Nghỉ ốm"), (Guid.NewGuid(), "Nghỉ ốm") })
+            Assert.Equal(HttpStatusCode.BadRequest, (await ReplaceAsync(school.Dean, lecturer, reason)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await ReplaceAsync(school.Dean, busy)).Status);
+        Assert.Equal(before, (await school.ReadSectionAsync(school.Dean, section)).GetProperty("lecturer").GetProperty("id").GetGuid());
+
+        Assert.Equal((HttpStatusCode.NoContent, null), await ReplaceAsync(school.Dean, after));
+        Assert.Equal(HttpStatusCode.Conflict, (await ReplaceAsync(school.Dean, before, version: read)).Status);
+        var plan = await school.ReadPlanAsync(school.Dean);
+        Assert.Equal("DEAN_APPROVED", plan.GetProperty("plan").GetProperty("status").GetString());
+        var changed = (await school.ReadSectionAsync(school.Dean, section)).GetProperty("lecturer");
+        Assert.Equal((after, "Nghỉ ốm"), (changed.GetProperty("id").GetGuid(), changed.GetProperty("overloadReason").GetString()));
+        Assert.Equal(before, (await school.ReadSectionAsync(school.Dean, other)).GetProperty("lecturer").GetProperty("id").GetGuid());
+
+        var history = (await database.ReadHistoryAsync(section)).Last();
+        Assert.Equal(("course_section.reassigned", before), (history.Action, history.Old!.Value.GetProperty("lecturerId").GetGuid()));
+        foreach (var (person, kind) in new[] { (before, "course_section.reassigned"), (after, "course_section.reassigned"), (school.HeadId, "teaching_plan.adjusted") })
+            Assert.Equal(kind, (await GetAsync(database.SignIn(person), "/api/v1/notifications")).GetProperty("items")[0].GetProperty("kind").GetString());
+    }
+
+    [Fact]
     public async Task Step_that_does_not_fit_the_status_is_refused()
     {
         var school = await TeachingScenario.CreateAsync(database);

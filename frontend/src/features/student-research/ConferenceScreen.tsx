@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { FormDialog } from '../../shared/Dialogs';
 import { Icon } from '../../shared/Icons';
 import { findPdfProblem } from '../../shared/pdf-file';
@@ -92,7 +92,7 @@ export function ConferenceScreen({ conferenceId }: { conferenceId: string }) {
             <div>
               <dt>Kế hoạch hội thảo</dt>
               <dd>
-                <a className="file-link" href={`${api}/conferences/${data.id}/plan`}>
+                <a className="file-link" href={fileAddress(`/conferences/${data.id}/plan`)}>
                   <Icon name="document" size={17} />{data.planFile.name}
                 </a>
               </dd>
@@ -102,7 +102,7 @@ export function ConferenceScreen({ conferenceId }: { conferenceId: string }) {
             <dt>Kỷ yếu hội thảo</dt>
             <dd>
               {data.proceedingsFile
-                ? <a className="file-link" href={`${api}/conferences/${data.id}/proceedings`}><Icon name="book" size={17} />{data.proceedingsFile.name}</a>
+                ? <a className="file-link" href={fileAddress(`/conferences/${data.id}/proceedings`)}><Icon name="book" size={17} />{data.proceedingsFile.name}</a>
                 : <span className="workspace-muted">Chưa có</span>}
             </dd>
           </div>

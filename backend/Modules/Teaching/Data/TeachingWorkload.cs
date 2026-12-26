@@ -68,7 +68,7 @@ internal sealed class TeachingWorkload(ITeachingStandards standards, HoursKeeper
     public async Task ApplyAsync(Change change, Guid facultyId, short academicYear)
     {
         await using var command = change.CreateCommand("""
-            SELECT p.id,p.status,p.department_id,d.faculty_id,p.semester_id,sem.academic_year
+            SELECT p.id,p.status,p.department_id,d.faculty_id,p.semester_id,sem.academic_year,p.updated_at
             FROM teaching_plans p JOIN departments d ON d.id=p.department_id JOIN semesters sem ON sem.id=p.semester_id
             WHERE d.faculty_id=@faculty AND sem.academic_year=@year ORDER BY p.id
             """);

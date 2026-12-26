@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -103,7 +103,7 @@ function VersionPanel({ version, programs }: { version: SyllabusVersion; program
   return <section className="workspace-panel version-panel" aria-label="Phiên bản đề cương">
     <div className="record-head-title"><h2>Phiên bản {version.versionNo}</h2><SyllabusStatusBadge status={version.status} /></div>
     <dl className="record-facts">
-      <div><dt>Tệp đề cương</dt><dd><a className="file-link" href={`${api}/syllabuses/${version.id}/file`}><Icon name="document" size={17} />{version.fileName}</a></dd></div>
+      <div><dt>Tệp đề cương</dt><dd><a className="file-link" href={fileAddress(`/syllabuses/${version.id}/file`)}><Icon name="document" size={17} />{version.fileName}</a></dd></div>
       <div><dt>Người soạn</dt><dd>{version.writtenBy}</dd></div>
       {version.changeNote && <div className="wide-fact"><dt>Nội dung thay đổi</dt><dd>{version.changeNote}</dd></div>}
     </dl>

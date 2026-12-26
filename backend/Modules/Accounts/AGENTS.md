@@ -1,6 +1,6 @@
 # Accounts
 
-Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment.
+Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment. A browser tab names its own in the `X-FMS-Assignment` header (a file link in `?assignment=`), so two tabs can work in two roles; only an assignment of the signed-in person counts. A session ends after one hour without a request.
 
 - Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
 - A Vice Dean has one portfolio: training, research or facilities. The facilities portfolio approves laboratory bookings (document 04).

@@ -363,6 +363,8 @@ describe('resolveNotificationLink', () => {
 
   test('asks to switch scope only when the person has multiple assignments', () => {
     expect(resolveNotificationLink(session('Lecturer'), 'teaching_plans', otherId, 'KH')).toEqual({ kind: 'none' });
+    for (const recordType of ['own_teaching', 'course_sections'])
+      expect(resolveNotificationLink(session('Lecturer'), recordType, otherId, 'KH')).toMatchObject({ kind: 'open', href: '/my-teaching' });
     expect(resolveNotificationLink(session('Lecturer', 'DepartmentHead'), 'teaching_plans', otherId, 'KH')).toEqual({ kind: 'switch-scope' });
     expect(resolveNotificationLink(session('Secretary'), 'lecturer_workloads', otherId, 'Giờ')).toEqual({ kind: 'none' });
     expect(resolveNotificationLink(session('Secretary', 'Lecturer'), 'lecturer_workloads', otherId, 'Giờ')).toEqual({ kind: 'switch-scope' });

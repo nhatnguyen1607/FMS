@@ -1,4 +1,4 @@
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { formatMoney } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { nameWithCode } from '../../shared/names';
@@ -29,7 +29,7 @@ export function RequestFacts({ request }: { request: RequestDetail }) {
       <dt>Tệp đính kèm</dt>
       <dd>
         {request.fileName
-          ? <a className="file-link" href={`${api}/requests/${request.id}/file`}><Icon name="document" size={17} />{request.fileName}</a>
+          ? <a className="file-link" href={fileAddress(`/requests/${request.id}/file`)}><Icon name="document" size={17} />{request.fileName}</a>
           : <span className="workspace-muted">Không có</span>}
       </dd>
     </div>

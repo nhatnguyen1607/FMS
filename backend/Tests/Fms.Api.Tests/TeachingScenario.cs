@@ -154,8 +154,13 @@ internal sealed class TeachingScenario
         string? reason = null) => WriteAsync(head, HttpMethod.Put, $"{SectionsPath}/{section}/assignments",
             new { lecturerId = lecturer, overloadReason = reason });
 
-    internal Task<(HttpStatusCode Status, string? Detail)> MoveAsync(HttpClient browser, string step, string? reason = null, Guid? plan = null) =>
-        WriteAsync(browser, HttpMethod.Post, $"{PlansPath}/{plan ?? Plan}/{step}", new { reason });
+    /// <summary>Sends the current version of the plan unless the test names another one.</summary>
+    internal async Task<(HttpStatusCode Status, string? Detail)> MoveAsync(HttpClient browser, string step, string? reason = null, Guid? plan = null,
+        DateTimeOffset? version = null) => await WriteAsync(browser, HttpMethod.Post, $"{PlansPath}/{plan ?? Plan}/{step}",
+            new { reason, version = version ?? await ReadVersionAsync(plan) });
+
+    internal async Task<DateTimeOffset> ReadVersionAsync(Guid? plan = null) =>
+        new(await database.ReadAsync<DateTime>("SELECT updated_at FROM teaching_plans WHERE id=@id", plan ?? Plan));
 
     internal static Task<(HttpStatusCode Status, string? Detail)> WriteAsync(HttpClient browser, HttpMethod method, string path,
         object? body = null, bool includeHeader = true) => LecturerScenario.WriteAsync(browser, method, path, body, includeHeader);

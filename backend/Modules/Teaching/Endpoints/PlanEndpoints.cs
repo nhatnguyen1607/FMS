@@ -38,17 +38,17 @@ internal static class PlanEndpoints
         api.MapPost("/{id:guid}/submit", (Guid id, HttpContext http, PlanStore plans, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanAssign, async scope => Answer(await plans.SubmitAsync(id, scope, GetActor(http), ct))));
 
-        api.MapPost("/{id:guid}/approve", (Guid id, HttpContext http, PlanStore plans, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanReview, async scope => Answer(await plans.ApproveAsync(id, scope, GetActor(http), ct))));
+        api.MapPost("/{id:guid}/approve", (Guid id, VersionInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
+            ChangeAsync(http, scope => scope.CanReview, async scope => Answer(await plans.ApproveAsync(id, input.Version, scope, GetActor(http), ct))));
 
         api.MapPost("/{id:guid}/reject", (Guid id, ReasonInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanReview, async scope => input.TryRead(out var reason)
-                ? Answer(await plans.RejectAsync(id, reason, scope, GetActor(http), ct))
+                ? Answer(await plans.RejectAsync(id, reason, input.Version, scope, GetActor(http), ct))
                 : Error(400, ReasonInput.Problem)));
 
         api.MapPost("/{id:guid}/reopen", (Guid id, ReasonInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanReview, async scope => input.TryRead(out var reason)
-                ? Answer(await plans.ReopenAsync(id, reason, scope, GetActor(http), ct))
+                ? Answer(await plans.ReopenAsync(id, reason, input.Version, scope, GetActor(http), ct))
                 : Error(400, ReasonInput.Problem)));
     }
 

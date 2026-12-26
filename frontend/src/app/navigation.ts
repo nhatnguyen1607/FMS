@@ -323,6 +323,7 @@ export function screenOf(view: View, person: Omit<Person, 'assignments'>): Scree
 
 export function notificationTarget(recordType: string, openId: string): RequestedView | null {
   if (recordType === 'teaching_plans') return { area: 'plans', planId: openId };
+  if (recordType === 'own_teaching' || recordType === 'course_sections') return { area: 'my-teaching' };
   if (recordType === 'theses') return { area: 'theses', id: openId };
   if (recordType === 'thesis_councils') return { area: 'councils', id: openId };
   if (recordType === 'research_outputs') return { area: 'outputs', id: openId };
