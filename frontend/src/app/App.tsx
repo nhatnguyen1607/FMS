@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdvisingPage } from '../features/advising/AdvisingPage';
 import { AdministrationPage } from '../features/auth/administration/AdministrationPage';
 import { changeScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
@@ -27,11 +27,13 @@ import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
 import type { Session } from '../shared/session';
+import { onExpiredSession, rememberAssignment, rememberReturnAddress, takeReturnAddress } from '../shared/tab-session';
 import { confirmLeaving } from '../shared/unsaved-changes';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
 import { addressOf, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
 import { acceptMove, isAtCurrentPosition, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
 import type { RequestedView, View } from './navigation';
+import { SessionExpiredDialog } from './SessionExpiredDialog';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
@@ -87,7 +89,8 @@ function describeView(view: View, session: Session): string {
 
 export function App() {
   const [options, setOptions] = useState<AuthOptions | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, showSession] = useState<Session | null>(null);
+  const [expired, setExpired] = useState(false);
   const [requestedView, setRequestedView] = useState(readRequestedView);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -98,6 +101,22 @@ export function App() {
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
   const currentLocation = useRef<{ address: string; tab: string | null; keepsFilters: boolean }>({ address: '', tab: null, keepsFilters: false });
+
+  /** The role is remembered before the screens of the session load their data. */
+  const setSession = useCallback((next: Session | null) => {
+    rememberAssignment(next?.activeAssignment.id ?? null);
+    showSession(next);
+    if (next) setExpired(false);
+  }, []);
+
+  /** After a sign-in the tab goes on to the page that was asked for. */
+  const openReturnAddress = useCallback(() => {
+    const wanted = takeReturnAddress();
+    if (wanted === null) return false;
+    replacePage(wanted);
+    setRequestedView(readRequestedView());
+    return true;
+  }, []);
 
   const sessionId = session?.id ?? null;
   const view = session ? resolveView(session.activeAssignment, requestedView) : null;
@@ -110,6 +129,8 @@ export function App() {
     Promise.all([getAuthOptions(controller.signal), getSession(controller.signal)])
       .then(([nextOptions, nextSession]) => {
         if (controller.signal.aborted) return;
+        if (nextSession === null) rememberReturnAddress(`${window.location.pathname}${window.location.search}`);
+        else if (window.location.pathname === '/') openReturnAddress();
         setOptions(nextOptions);
         setSession(nextSession);
         setOffline(false);
@@ -120,7 +141,9 @@ export function App() {
         setError('Không thể kết nối với máy chủ FMS. Hãy kiểm tra kết nối và thử lại.');
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, setSession, openReturnAddress]);
+
+  useEffect(() => sessionId ? onExpiredSession(() => setExpired(true)) : undefined, [sessionId]);
 
   useEffect(() => {
     currentLocation.current = { address, tab: historyTab, keepsFilters: view !== null && keepsAddressFilters(view) };
@@ -225,7 +248,7 @@ export function App() {
     try {
       const next = await signInSample(code);
       setSession(next);
-      setRequestedView(landing);
+      if (!openReturnAddress()) setRequestedView(landing);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng tài khoản mẫu. Vui lòng thử lại.');
     } finally { setBusy(false); }
@@ -256,6 +279,13 @@ export function App() {
       setError('Không thể cập nhật quyền của bạn. Hãy tải lại trang.');
     }
   }
+
+  /** The person signed in again in another tab. What they typed here stays, unless another person signed in. */
+  const resumeSession = useCallback(async () => {
+    const next = await getSession().catch(() => null);
+    if (next) setSession(next);
+    return next !== null;
+  }, [setSession]);
 
   async function onLogout() {
     if (!confirmLeaving()) return;
@@ -305,7 +335,10 @@ export function App() {
       onExit: () => void onLogout(),
       exitDisabled: busy,
       sessionError: error,
-      accountControls: <>{assignmentPicker}{notificationBell}</>,
+      accountControls: <>
+        {assignmentPicker}{notificationBell}
+        {expired && <SessionExpiredDialog onResume={resumeSession} onClose={() => setExpired(false)} />}
+      </>,
     };
     const resolveTarget = (item: Pick<NotificationItem, 'recordType' | 'openId' | 'recordName'>): NotificationTarget => {
       const target = resolveNotificationLink(session, item.recordType, item.openId, item.recordName);

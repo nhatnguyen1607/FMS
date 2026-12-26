@@ -116,6 +116,7 @@ export const actionLabels: Record<string, string> = {
   'course_section.received': 'Nhận lớp học phần',
   'course_section.removed': 'Bỏ lớp học phần',
   'course_section.assigned': 'Phân công giảng viên',
+  'course_section.reassigned': 'Đổi giảng viên lớp đã duyệt',
   'thesis.registered': 'Đăng ký khóa luận',
   'thesis.changed': 'Cập nhật đề tài khóa luận',
   'thesis.reviewer_chosen': 'Chọn giảng viên phản biện',

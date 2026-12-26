@@ -15,7 +15,7 @@ Teaching plans: which lecturer teaches which class (FR-3.2, UC-01). The training
 | Role | Sees | May do |
 | --- | --- | --- |
 | Admin | Whole school | Nothing |
-| Dean | Own faculty | Approve, reject, reopen |
+| Dean | Own faculty | Approve, reject, reopen, give one class of an approved plan another lecturer |
 | ViceDean for training | Own faculty | Nothing |
 | ViceDean for research | Nothing | Nothing |
 | DepartmentHead | Own department | Assign, explain, submit |
@@ -36,6 +36,9 @@ Missing hours are only sent to the lecturer, the head of their department and th
 
 - A plan is submitted and reviewed as a whole. Its status goes `DRAFT`, `DEPT_PROPOSED`, `DEAN_APPROVED`, `SYNCED_SIS` (document 02, section 2.2) or `REJECTED` (document 04, UC-01 E3).
 - A rejection needs a reason. So does a Dean who reopens an approved plan, which returns to `DRAFT`.
+- The Dean can give one class of an approved plan another lecturer with a reason. The rest stays approved.
+- An approved plan tells every lecturer who has a class in it.
+- A review step carries the version of the plan that the Dean read.
 - Only a `DRAFT` or `REJECTED` plan can be edited. Every change starts with `PlanLock`.
 - Nobody adds, changes or deletes a class in FMS. A term opens only when the training office sent classes of the faculty for it.
 - `SectionUpdater` copies new data into plans that can be edited, at every load and when a plan is rejected or reopened. It never drops a lecturer: a removed class stays while it has one, and a timetable that now clashes keeps its lecturer and shows the clash.

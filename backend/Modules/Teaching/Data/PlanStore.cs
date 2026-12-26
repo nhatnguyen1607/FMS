@@ -37,20 +37,20 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
     }
 
     internal Task<Refusal?> SubmitAsync(Guid planId, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(PlanStatus.CanBeEdited, PlanStatus.Proposed, "teaching_plan.submitted", null, Reviewed: false), actor, ct,
+        MoveAsync(planId, scope, new(PlanStatus.CanBeEdited, PlanStatus.Proposed, "teaching_plan.submitted", null, null, Reviewed: false), actor, ct,
             CheckReadyAsync);
 
-    internal Task<Refusal?> ApproveAsync(Guid planId, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Approved, "teaching_plan.approved", null), actor, ct,
+    internal Task<Refusal?> ApproveAsync(Guid planId, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct) =>
+        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Approved, "teaching_plan.approved", null, version), actor, ct,
             CheckUnchangedAsync);
 
-    internal Task<Refusal?> RejectAsync(Guid planId, string reason, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Rejected, "teaching_plan.rejected", reason), actor, ct);
+    internal Task<Refusal?> RejectAsync(Guid planId, string reason, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct) =>
+        MoveAsync(planId, scope, new(status => status == PlanStatus.Proposed, PlanStatus.Rejected, "teaching_plan.rejected", reason, version), actor, ct);
 
-    internal Task<Refusal?> ReopenAsync(Guid planId, string reason, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(status => status == PlanStatus.Approved, PlanStatus.Draft, "teaching_plan.reopened", reason), actor, ct);
+    internal Task<Refusal?> ReopenAsync(Guid planId, string reason, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct) =>
+        MoveAsync(planId, scope, new(status => status == PlanStatus.Approved, PlanStatus.Draft, "teaching_plan.reopened", reason, version), actor, ct);
 
-    private sealed record Move(Func<string, bool> From, string To, string Action, string? Note, bool Reviewed = true);
+    private sealed record Move(Func<string, bool> From, string To, string Action, string? Note, DateTimeOffset? Version, bool Reviewed = true);
 
     private async Task<Refusal?> MoveAsync(Guid planId, PlanScope scope, Move move, Actor actor, CancellationToken ct,
         Func<NpgsqlConnection, NpgsqlTransaction, PlanLock, CancellationToken, Task<Refusal?>>? check = null)
@@ -60,8 +60,9 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         if (await PlanLock.ByPlanAsync(connection, transaction, planId, scope, ct) is not { } plan) return Refusal.MissingPlan;
         if (!move.From(plan.Status))
             return new(409, "Bản phân công vừa chuyển sang trạng thái khác. Hãy tải lại trang trước khi thao tác tiếp.");
-        if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, await ReadLecturersAsync(connection, planId, ct), ct))
-            return Refusal.ClosedYear;
+        var lecturers = await ReadLecturersAsync(connection, planId, ct);
+        if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, lecturers, ct)) return Refusal.ClosedYear;
+        if (move.Reviewed && move.Version != plan.Version) return Refusal.Outdated;
         if (check is not null && await check(connection, transaction, plan, ct) is { } refusal) return refusal;
 
         await SaveStatusAsync(connection, transaction, planId, move, actor, ct);
@@ -71,6 +72,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         await (move.Reviewed
             ? NotifyAsync(connection, transaction, move.Action, planId, Change.HeadsOfDepartment, plan.DepartmentId, ct)
             : NotifyAsync(connection, transaction, move.Action, planId, Change.DeansOfFaculty, plan.FacultyId, ct));
+        if (move.To == PlanStatus.Approved)
+            await notifications.SendAsync(connection, transaction, new(lecturers, "teaching_plan.assigned", "own_teaching", planId), ct);
         await transaction.CommitAsync(ct);
         return null;
     }
@@ -198,13 +201,7 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
     private async Task NotifyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string kind, Guid planId,
         string recipients, Guid placeId, CancellationToken ct)
     {
-        var people = new List<Guid>();
-        await using (var command = new NpgsqlCommand($"SELECT DISTINCT user_id FROM assignments WHERE {recipients}", connection, transaction))
-        {
-            command.Parameters.AddWithValue("place", placeId);
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) people.Add(reader.GetGuid(0));
-        }
+        var people = await TeachingSql.FindPeopleAsync(connection, transaction, recipients, placeId, ct);
         await notifications.SendAsync(connection, transaction, new(people, kind, "teaching_plans", planId), ct);
     }
 }

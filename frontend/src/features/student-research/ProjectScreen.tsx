@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { Icon } from '../../shared/Icons';
 import { nameWithCode } from '../../shared/names';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -98,7 +98,7 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
             <dt>Báo cáo nghiệm thu</dt>
             <dd>
               {data.reportFile
-                ? <a className="file-link" href={`${api}/student-projects/${data.id}/report`}><Icon name="document" size={17} />{data.reportFile.name}</a>
+                ? <a className="file-link" href={fileAddress(`/student-projects/${data.id}/report`)}><Icon name="document" size={17} />{data.reportFile.name}</a>
                 : <span className="workspace-muted">Chưa có</span>}
             </dd>
           </div>
@@ -106,7 +106,7 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
             <dt>Biên bản nghiệm thu</dt>
             <dd>
               {data.minutesFile
-                ? <a className="file-link" href={`${api}/student-projects/${data.id}/minutes`}><Icon name="document" size={17} />{data.minutesFile.name}</a>
+                ? <a className="file-link" href={fileAddress(`/student-projects/${data.id}/minutes`)}><Icon name="document" size={17} />{data.minutesFile.name}</a>
                 : <span className="workspace-muted">Chưa có</span>}
             </dd>
           </div>
@@ -224,7 +224,7 @@ function Corrections({ projectId, corrections }: { projectId: string; correction
         <span>Lý do: {correction.reason}</span>
         {correction.replacedMinutes && <span>Biên bản trước khi sửa: <a
           className="file-link"
-          href={`${api}/student-projects/${projectId}/corrections/${correction.id}/minutes`}><Icon name="document" size={17} />{correction.replacedMinutes.name}</a></span>}
+          href={fileAddress(`/student-projects/${projectId}/corrections/${correction.id}/minutes`)}><Icon name="document" size={17} />{correction.replacedMinutes.name}</a></span>}
       </li>)}
     </ul>
   </section>;

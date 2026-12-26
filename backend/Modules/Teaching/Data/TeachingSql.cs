@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fms.Shared.Infrastructure;
 using Fms.Teaching.Models;
 using Npgsql;
 using NpgsqlTypes;
@@ -119,4 +120,16 @@ internal static class TeachingSql
     internal static Guid? ReadId(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetGuid(index);
 
     private static string DescribeWeekday(short weekday) => weekday == 7 ? "Chủ nhật" : $"Thứ {weekday + 1}";
+
+    /// <summary>The people whose assignments match a condition of <see cref="Change"/> for one faculty or department.</summary>
+    internal static async Task<List<Guid>> FindPeopleAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string recipients,
+        Guid placeId, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand($"SELECT DISTINCT user_id FROM assignments WHERE {recipients}", connection, transaction);
+        command.Parameters.AddWithValue("place", placeId);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var people = new List<Guid>();
+        while (await reader.ReadAsync(ct)) people.Add(reader.GetGuid(0));
+        return people;
+    }
 }

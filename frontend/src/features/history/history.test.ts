@@ -49,7 +49,7 @@ describe('words', () => {
       'qualification.created', 'qualification.updated', 'qualification.deleted',
       'faculty_rules.saved', 'faculty_rules.approved', 'workload.quota_received', 'workload.closed',
       'teaching_plan.opened', 'teaching_plan.submitted', 'teaching_plan.approved', 'teaching_plan.rejected', 'teaching_plan.reopened',
-      'course_section.received', 'course_section.removed', 'course_section.assigned',
+      'course_section.received', 'course_section.removed', 'course_section.assigned', 'course_section.reassigned',
       'thesis.registered', 'thesis.changed', 'thesis.reviewer_chosen', 'thesis.deadlines_set',
       'thesis.outline_approved', 'thesis.draft_submitted', 'thesis.plagiarism_checked',
       'thesis.scored', 'thesis.graded', 'thesis.failed',

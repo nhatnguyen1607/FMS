@@ -1,4 +1,5 @@
 import { api, explainLostConnection } from './api';
+import { assignmentHeader, reportExpiredSession } from './tab-session';
 
 const errorMessages: Record<number, string> = {
   401: 'Phiên đã hết hạn. Hãy đăng nhập lại.',
@@ -34,10 +35,11 @@ export async function downloadExcel(path: string, fallbackName: string, signal: 
   const response = await fetch(`${api}${path}`, {
     method: 'GET',
     cache: 'no-store',
-    headers: { 'X-FMS-Request': '1' },
+    headers: { 'X-FMS-Request': '1', ...assignmentHeader() },
     signal,
   }).catch(explainLostConnection);
   if (!response.ok) {
+    if (response.status === 401) reportExpiredSession();
     const problem = await response.json().catch(() => null) as { detail?: string } | null;
     const message = problem?.detail ?? errorMessages[response.status] ?? 'Không thể xuất tệp Excel. Vui lòng thử lại.';
     throw new Error(message);

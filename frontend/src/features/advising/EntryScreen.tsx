@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { advisingEntryKindLabels } from './advising-words';
 import { Icon } from '../../shared/Icons';
 import { nameWithCode } from '../../shared/names';
@@ -90,7 +90,7 @@ export function EntryScreen({ entryId, onOpen }: {
             <dd>
               {data.file
                 ? (
-                  <a className="file-link" href={`${api}/advising/entries/${data.id}/file`}>
+                  <a className="file-link" href={fileAddress(`/advising/entries/${data.id}/file`)}>
                     <Icon name="document" size={17} />
                     {data.file.name} ({formatFileSize(data.file.size)})
                   </a>

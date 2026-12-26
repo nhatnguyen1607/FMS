@@ -6,7 +6,11 @@ namespace Fms.Teaching.Endpoints;
 
 internal sealed record OpenInput(Guid? SemesterId);
 
-internal sealed record ReasonInput(string? Reason)
+internal sealed record VersionInput(DateTimeOffset? Version);
+
+internal sealed record ReplacementInput(Guid? LecturerId, string? Reason, DateTimeOffset? Version);
+
+internal sealed record ReasonInput(string? Reason, DateTimeOffset? Version = null)
 {
     private const int ShortestReason = 2;
     private const int LongestReason = 500;

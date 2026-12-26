@@ -4,7 +4,8 @@ using Npgsql;
 namespace Fms.Teaching.Data;
 
 /// <summary>A plan that the current transaction has locked. Every change to a plan or its sections starts with this lock.</summary>
-internal sealed record PlanLock(Guid Id, string Status, Guid DepartmentId, Guid FacultyId, Guid SemesterId, short AcademicYear)
+internal sealed record PlanLock(Guid Id, string Status, Guid DepartmentId, Guid FacultyId, Guid SemesterId, short AcademicYear,
+    DateTimeOffset Version)
 {
     /// <summary>Returns null when there is no such plan in the scope.</summary>
     internal static async Task<PlanLock?> ByPlanAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid planId,
@@ -25,7 +26,7 @@ internal sealed record PlanLock(Guid Id, string Status, Guid DepartmentId, Guid 
         Guid? id, PlanScope scope, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand($"""
-            SELECT p.id,p.status,p.department_id,d.faculty_id,p.semester_id,sem.academic_year
+            SELECT p.id,p.status,p.department_id,d.faculty_id,p.semester_id,sem.academic_year,p.updated_at
             FROM teaching_plans p JOIN departments d ON d.id=p.department_id JOIN semesters sem ON sem.id=p.semester_id
             WHERE {condition} AND {TeachingSql.PlanInScope} ORDER BY p.id FOR UPDATE OF p
             """, connection, transaction);
@@ -39,5 +40,6 @@ internal sealed record PlanLock(Guid Id, string Status, Guid DepartmentId, Guid 
     }
 
     internal static PlanLock Read(NpgsqlDataReader reader) =>
-        new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetGuid(3), reader.GetGuid(4), reader.GetInt16(5));
+        new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetGuid(3), reader.GetGuid(4), reader.GetInt16(5),
+            reader.GetFieldValue<DateTimeOffset>(6));
 }

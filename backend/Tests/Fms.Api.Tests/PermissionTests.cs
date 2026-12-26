@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Fms.Accounts.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Fms.Api.Tests;
 
@@ -17,6 +19,37 @@ public class PermissionTests
     {
         Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the permission tests.");
         this.database = database;
+    }
+
+    [Fact]
+    public void Session_ends_after_an_hour_without_a_request_and_not_while_the_person_works()
+    {
+        var session = database.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        Assert.Equal((TimeSpan.FromHours(1), true), (session.ExpireTimeSpan, session.SlidingExpiration));
+    }
+
+    [Fact]
+    public async Task Two_tabs_work_in_two_roles_of_the_same_person_only()
+    {
+        var faculty = await database.CreateFacultyAsync();
+        var person = await database.CreateAccountAsync($"tabs-{Guid.NewGuid():N}", "Dean", faculty);
+        var lecturer = await database.AddAssignmentAsync(person, "Lecturer", faculty);
+        var foreign = await database.AddAssignmentAsync(await database.CreateAccountAsync($"tabs-{Guid.NewGuid():N}"), "Admin");
+        var browser = database.SignIn(person);
+        async Task<string?> ReadRoleAsync(Guid? tab, string query = "")
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{Auth}/me{query}");
+            if (tab is { } id) request.Headers.Add("X-FMS-Assignment", id.ToString());
+            using var response = await browser.SendAsync(request, Cancel);
+            return (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("activeAssignment").GetProperty("role").GetString();
+        }
+
+        Assert.Equal("Dean", await ReadRoleAsync(null));
+        Assert.Equal("Lecturer", await ReadRoleAsync(lecturer));
+        Assert.Equal("Lecturer", await ReadRoleAsync(null, $"?assignment={lecturer}"));
+        Assert.Equal("Dean", await ReadRoleAsync(null));
+        Assert.Equal("Dean", await ReadRoleAsync(foreign));
     }
 
     [Theory]

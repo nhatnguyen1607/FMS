@@ -29,6 +29,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   const [step, setStep] = useState<Step | null>(null);
   const [explainedId, setExplainedId] = useState<string | null>(null);
   const [assignedId, setAssignedId] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<{ section: Section; lecturer: { id: string; name: string } } | null>(null);
   const busy = action.busy || detail.loading;
 
   if (!detail.data) return <>
@@ -63,8 +64,17 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   }
 
   function move(next: Step, success: string, reason?: string) {
-    void action.run({ path: `${path}/${next}`, method: 'POST', body: reason === undefined ? undefined : { reason }, success, onSuccess: detail.reload });
+    void action.run({ path: `${path}/${next}`, method: 'POST', body: { reason, version: plan.version }, success, onSuccess: detail.reload });
     setStep(null);
+  }
+
+  function replace(section: Section, lecturer: { id: string; name: string }, reason: string) {
+    void action.run({
+      path: `/course-sections/${section.id}/replace-lecturer`, method: 'POST', body: { lecturerId: lecturer.id, reason, version: plan.version },
+      success: `Đã đổi lớp ${nameWithCode(section.course.name, section.classCode)} sang ${lecturer.name} và báo cho những người liên quan.`,
+      onSuccess: detail.reload,
+    });
+    setReplacement(null);
   }
 
   const submitObstacle = describeSubmitObstacle(detail.data);
@@ -90,11 +100,16 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
       {can.reopen && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('reopen')}>Mở lại bản phân công</button>}
     </div>}
     {comparisonRoles.includes(role) && <LoadComparison plan={plan} />}
-    <SectionsPanel detail={detail.data} busy={busy} onAssign={assign} onExplain={section => setExplainedId(section.id)} />
+    <SectionsPanel detail={detail.data} busy={busy} onAssign={assign} onReplace={(section, lecturer) => setReplacement({ section, lecturer })} onExplain={section => setExplainedId(section.id)} />
 
     {toExplain && <ReasonDialog key={toExplain.id} heading="Giải trình vượt 150% định mức" label="Lý do" confirmLabel="Lưu giải trình" busy={busy}
       initialReason={toExplain.lecturer?.overloadReason ?? ''} onConfirm={reason => explain(toExplain, reason)} onClose={closeReason}>
       <p className="workspace-notice tone-warning"><strong>{toExplain.lecturer?.name}</strong> vượt 150% định mức giờ giảng của năm học. Cần nhập lý do trước khi gửi Trưởng khoa.</p>
+    </ReasonDialog>}
+    {replacement && <ReasonDialog heading="Đổi giảng viên của một lớp" label="Lý do đổi" confirmLabel="Đổi giảng viên" busy={busy} onClose={() => setReplacement(null)}
+      onConfirm={reason => replace(replacement.section, replacement.lecturer, reason)}>
+      <p>Lớp {nameWithCode(replacement.section.course.name, replacement.section.classCode)} chuyển
+        {replacement.section.lecturer && <> từ <strong>{replacement.section.lecturer.name}</strong></>} sang <strong>{replacement.lecturer.name}</strong>. Các lớp khác giữ nguyên trạng thái đã duyệt. Hai giảng viên và Trưởng Bộ môn nhận được thông báo.</p>
     </ReasonDialog>}
     {step === 'submit' && <ConfirmDialog heading="Gửi Trưởng khoa duyệt" confirmLabel="Gửi" busy={busy} onClose={() => setStep(null)}
       onConfirm={() => move('submit', 'Đã gửi bản phân công cho Trưởng khoa.')}>
@@ -110,7 +125,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
     </ReasonDialog>}
     {step === 'reopen' && <ReasonDialog heading="Mở lại bản phân công" label="Lý do mở lại" confirmLabel="Mở lại" busy={busy} onClose={() => setStep(null)}
       onConfirm={reason => move('reopen', 'Đã mở lại. Bản phân công trở về bản nháp.', reason)}>
-      <p>Bản đã duyệt trở về bản nháp để {plan.departmentName} sửa và gửi lại.</p>
+      <p>Bản đã duyệt trở về bản nháp để {plan.departmentName} sửa và gửi lại. Nếu chỉ đổi giảng viên một lớp, hãy bấm Đổi ở lớp đó để không phải mở lại cả bản.</p>
     </ReasonDialog>}
   </>;
 }

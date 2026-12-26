@@ -24,7 +24,7 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
 
     private const string PlanColumns = $"""
         p.id,p.status,d.id,d.name,f.id,f.name,sem.id,sem.code,sem.academic_year,submission.full_name,submission.created_at,
-        reviewer.full_name,p.reviewed_at,p.review_note,{Overdue}
+        reviewer.full_name,p.reviewed_at,p.review_note,{Overdue},p.updated_at
         """;
 
     private const string SectionColumns = $"""
@@ -243,7 +243,8 @@ internal sealed class TeachingReader(NpgsqlDataSource database, HoursKeeper hour
     private static PlanHeader ReadHeader(NpgsqlDataReader reader) =>
         new(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3), reader.GetGuid(4), reader.GetString(5),
             reader.GetGuid(6), reader.GetString(7), reader.GetInt16(8), TeachingSql.ReadText(reader, 9), ReadTime(reader, 10),
-            TeachingSql.ReadText(reader, 11), ReadTime(reader, 12), TeachingSql.ReadText(reader, 13), reader.GetBoolean(14));
+            TeachingSql.ReadText(reader, 11), ReadTime(reader, 12), TeachingSql.ReadText(reader, 13), reader.GetBoolean(14),
+            reader.GetFieldValue<DateTimeOffset>(15));
 
     private static DateTime? ReadTime(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetDateTime(index);
 }

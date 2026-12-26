@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../shared/api';
+import { fileAddress } from '../../shared/api';
 import { describeMissing } from '../../shared/faculty-numbers';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
@@ -80,7 +80,7 @@ function OutputHead({ detail: { output, fileName, review } }: { detail: OutputDe
       <div><dt>Người kê khai</dt><dd>{output.declaredBy.name}</dd></div>
       <div><dt>Khoa</dt><dd>{output.facultyName ?? none}</dd></div>
       <div><dt>Tổng số tác giả</dt><dd>{formatNumber(content.totalAuthors)}</dd></div>
-      <div><dt>Minh chứng</dt><dd><a className="file-link" href={`${api}/research-outputs/${output.id}/evidence`}><Icon name="book" size={17} />{fileName}</a></dd></div>
+      <div><dt>Minh chứng</dt><dd><a className="file-link" href={fileAddress(`/research-outputs/${output.id}/evidence`)}><Icon name="book" size={17} />{fileName}</a></dd></div>
     </dl>
     {output.status === 'REJECTED' && review.note && <p className="workspace-notice tone-danger"><strong>Cần bổ sung:</strong> {review.note}</p>}
   </section>;

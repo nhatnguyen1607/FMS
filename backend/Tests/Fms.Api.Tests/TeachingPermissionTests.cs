@@ -48,9 +48,12 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await AssignAsync(browser, section, lecturer)).Status);
             Assert.Equal(HttpStatusCode.Forbidden, (await school.MoveAsync(browser, "submit")).Status);
+        }
+        foreach (var browser in new[] { school.Secretary, database.Admin })
             Assert.Equal(HttpStatusCode.Forbidden,
                 await LecturerScenario.GetStatusAsync(browser, $"{SectionsPath}/{section}/candidates"));
-        }
+        Assert.Equal(HttpStatusCode.OK, await LecturerScenario.GetStatusAsync(school.Dean, $"{SectionsPath}/{section}/candidates"));
+        Assert.Equal(HttpStatusCode.NotFound, await LecturerScenario.GetStatusAsync(database.Dean, $"{SectionsPath}/{section}/candidates"));
         Assert.Equal(HttpStatusCode.NotFound, (await AssignAsync(school.OtherHead, section, lecturer)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await school.MoveAsync(school.OtherHead, "submit")).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, lecturer)).Status);

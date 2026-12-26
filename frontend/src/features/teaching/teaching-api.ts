@@ -37,6 +37,8 @@ export type Plan = {
   semesterId: string; semesterCode: string; academicYear: number;
   submitterName: string | null; submittedAt: string | null; overdue: boolean;
   reviewerName: string | null; reviewedAt: string | null; reviewNote: string | null;
+  /** Sent back with a review step, which is refused when the plan changed in the meantime. */
+  version: string;
 };
 
 /** The hours are null while the school has not configured them. */
@@ -68,7 +70,7 @@ export type OwnSection = ClassInfo & { departmentName: string; planStatus: PlanS
 export type SchoolChange = { classCode: string; kind: 'ADDED' | 'CHANGED' | 'REMOVED'; sessions: ClassSession[] | null };
 
 export type PlanDetail = PlanSummary & {
-  can: { assign: boolean; submit: boolean; review: boolean; reopen: boolean };
+  can: { assign: boolean; submit: boolean; review: boolean; reopen: boolean; replace: boolean };
   sections: Section[];
   schoolChanges: SchoolChange[];
 };
