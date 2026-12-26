@@ -5,7 +5,7 @@ import type { Assignment, Session } from '../../../shared/session';
 import { StatusBadge } from '../../../shared/StatusBadge';
 import { WorkspaceUser } from '../../../shared/WorkspaceFrame';
 import { resolveAccountRowLocation } from './account-location';
-import { hasNoRights, statusLabels } from './administration-api';
+import { hasNoRights, missingLabel, statusLabels } from './administration-api';
 import type { Account, Department } from './administration-api';
 import { canChangeStatus, canManageAccounts, canRevoke } from './permissions';
 
@@ -63,6 +63,7 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
         <td className="account-cell-role" data-label="Vai trò"><RoleValue account={account} assignment={assignment} /></td>
         {index === 0 && <td rowSpan={rowSpan} className="account-cell-status" data-label="Trạng thái">
           <StatusBadge tone={isBlocked ? 'danger' : 'success'}>{statusLabels[account.status]}</StatusBadge>
+          {account.noLongerReceived && <div className="account-missing"><StatusBadge tone="warning">{missingLabel}</StatusBadge></div>}
         </td>}
         {canManage && <td className="account-cell-revoke">
           {assignment && canRevoke(session, account, assignment.role) && <button className="workspace-button workspace-danger" type="button" disabled={busy}

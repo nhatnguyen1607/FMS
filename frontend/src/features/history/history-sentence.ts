@@ -24,10 +24,11 @@ export function describeDeed(action: string): string {
   return `đã ${label.charAt(0).toLocaleLowerCase('vi-VN')}${label.slice(1)}`;
 }
 
-/** The record by name, empty for a sign-in. One that is gone is known by what its history still says about it. */
+/** The record by name, empty for a sign-in and a load of data. One that is gone is known by what its history still says about it. */
 export function describeRecord(item: Entry): string {
   const values = { ...flattenValue(item.oldValue), ...flattenValue(item.newValue) };
   const text = (key: string) => typeof values[key] === 'string' ? values[key] : null;
+  if (item.recordType === 'school_data') return '';
   if (item.recordType === 'sign_ins') return refusalLabels[text('refusal') ?? ''] ?? '';
   if (item.action === 'report.exported') return text('report') ?? describeRecordType(item.recordType);
   const nameOf = (key: string) => item.names[text(key) ?? ''];

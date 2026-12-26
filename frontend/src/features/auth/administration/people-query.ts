@@ -8,7 +8,7 @@ export type PeopleFilterValues = {
   facultyId: string;
   departmentId: string;
   role: RoleFilter;
-  status: '' | AccountStatus;
+  status: '' | AccountStatus | 'MISSING';
 };
 export type PeopleQuery = PeopleFilterValues & { page: number };
 

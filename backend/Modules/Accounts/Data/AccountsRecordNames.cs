@@ -8,6 +8,7 @@ internal sealed class AccountsRecordNames(NpgsqlDataSource source) : SqlRecordNa
     ["users"] = People,
     ["sign_ins"] = People,
     ["report_exports"] = People,
+    ["school_data"] = "SELECT record_id, 'Dữ liệu của các phòng', record_id FROM audit_logs WHERE record_type='school_data'",
     ["assignments"] = "SELECT a.id, u.full_name, a.id FROM assignments a JOIN users u ON u.id=a.user_id",
 })
 {

@@ -350,7 +350,7 @@ export function App() {
       return target ? { href: target.href, open: () => navigate(target.view) } : null;
     };
     if (view.area === 'dashboard') return <DashboardPage key={contextKey} {...frame} onOpenAddress={followAddress} RequestDialog={RequestReviewDialog} />;
-    if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
+    if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOpenTab={tab => navigate({ area: 'administration', tab })} onOwnRightsChange={reloadSession} />;
     if (view.area === 'notifications') return <NotificationsPage key={contextKey} {...frame} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />;
     if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} resolveTarget={resolveHistoryTarget} />;
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;

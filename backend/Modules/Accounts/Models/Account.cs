@@ -20,7 +20,7 @@ internal record ProfileAssignment(Guid Id, string Role, Guid? FacultyId, string?
 }
 
 internal record ManagedAccount(Guid Id, string Name, string? Email, string? StaffCode, string Status,
-    Guid? DepartmentId, bool AssignedElsewhere, List<Assignment> Assignments);
+    Guid? DepartmentId, bool AssignedElsewhere, bool NoLongerReceived, List<Assignment> Assignments);
 
 internal record UserPage(List<ManagedAccount> Items, int Total, int Page, int PageSize);
 

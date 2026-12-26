@@ -30,9 +30,10 @@ Người được tạo theo cách này tạm lấy email làm tên. Tên Google
 | `GET /departments` | Danh sách Bộ môn | Admin IT, Trưởng khoa |
 | `GET /users` | Tìm, lọc và phân trang người dùng | Admin IT, Trưởng khoa |
 | `PATCH /users/{id}/status` | Khóa, mở khóa | Admin IT |
+| `GET /school-data`, `POST /school-data/receive` | Mười lần nạp gần nhất kèm lỗi, số người đã rời danh sách nhân sự nhưng còn quyền; nạp lại dữ liệu của các phòng | Admin IT |
 | `POST /users/{id}/assignments`, `DELETE /assignments/{id}` | Cấp, thu hồi quyền | Admin IT |
 
-`GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20).
+`GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20). `status=MISSING` tìm người còn quyền nhưng không có trong lần nhận danh sách giảng viên mới nhất.
 
 ## Bộ lọc cho trang tổng quan
 
@@ -263,7 +264,7 @@ Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, gi�
 1. Các phòng xuất tệp theo mẫu dưới đây.
 2. Admin IT đặt các tệp vào một thư mục trên máy chủ, ngoài thư mục mã nguồn. Chỉ tài khoản chạy backend và Admin IT được đọc thư mục này vì tệp có dữ liệu cá nhân.
 3. Đặt `SchoolData:Folder` (biến môi trường `SchoolData__Folder`) là đường dẫn của thư mục đó. Đường dẫn tương đối tính từ thư mục của `Fms.Api`.
-4. Khởi động lại backend. Backend đọc lại thư mục mỗi lần khởi động và ghi kết quả vào log.
+4. Admin IT mở **Dữ liệu các phòng** và bấm **Nạp lại dữ liệu**. Backend cũng đọc lại thư mục mỗi lần khởi động.
 
 ### Mẫu tệp
 
@@ -296,7 +297,7 @@ Có thể gửi riêng từng tệp, dữ liệu không có tệp thì giữ ngu
 
 ### Khi tệp có lỗi
 
-FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là không lưu dòng nào, dữ liệu đang có giữ nguyên và FMS vẫn chạy. Log ghi tên tệp, số dòng và lỗi.
+FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là không lưu dòng nào, dữ liệu đang có giữ nguyên và FMS vẫn chạy. Màn hình **Dữ liệu các phòng** và log ghi tên tệp, số dòng và lỗi.
 
 ### Khi nạp lại
 

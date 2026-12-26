@@ -37,7 +37,7 @@ public sealed class AdvisingFilesTests(DatabaseFixture database) : IDisposable
                 (SELECT jsonb_agg(w ORDER BY w.id) FROM scholarship_awards w),
                 (SELECT jsonb_agg(r ORDER BY r.id) FROM course_results r),
                 (SELECT jsonb_agg(ss ORDER BY ss.student_id, ss.semester_id) FROM student_semesters ss),
-                (SELECT count(*) FROM audit_logs), (SELECT count(*) FROM notifications))
+                (SELECT count(*) FROM audit_logs WHERE record_type<>'school_data'), (SELECT count(*) FROM notifications))
             """;
         var before = await ReadAsync<string>(source, state);
         await StartAsync(db, samples);

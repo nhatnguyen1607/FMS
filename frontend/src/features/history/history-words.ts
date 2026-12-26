@@ -9,6 +9,7 @@ import { reviewStatuses } from '../../shared/review-statuses';
 import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { portfolioLabels } from '../../shared/session';
+import { schoolDataLabels } from '../../shared/school-data-words';
 import { studentResearchStateLabels } from '../../shared/student-research-words';
 import { studyStatusLabels } from '../../shared/student-status';
 import type { HistorySource } from './history-api';
@@ -59,6 +60,7 @@ export const recordTypeLabels = {
   lab_bookings: 'Lịch đặt phòng Lab',
   equipment_reports: 'Phiếu báo hỏng thiết bị',
   advising_entries: 'Sổ tay cố vấn',
+  school_data: 'Dữ liệu các phòng',
   report_exports: 'Báo cáo đã xuất',
   files: 'Tệp đã tải',
   sign_ins: 'Đăng nhập và đăng xuất',
@@ -95,6 +97,8 @@ export const actionLabels: Record<string, string> = {
   'scholarships.received': 'Nhận danh sách học bổng',
   'advising_entry.created': 'Ghi sổ tay cố vấn',
   'advising_entry.edited': 'Sửa sổ tay cố vấn',
+  'school_data.received': 'Nạp dữ liệu các phòng',
+  'school_data.refused': 'Nạp dữ liệu các phòng nhưng có lỗi',
   'major.received': 'Nhận dữ liệu ngành học',
   'program.received': 'Nhận chương trình đào tạo',
   'program.courses_received': 'Cập nhật học phần của chương trình',
@@ -317,6 +321,9 @@ const fieldLabels: Record<string, string> = {
   recordType: 'Loại dữ liệu',
   recordId: 'Tệp của',
   refusal: 'Lý do từ chối',
+  received: 'Số dòng đã nhận',
+  problems: 'Lỗi trong tệp',
+  problemCount: 'Số lỗi',
 };
 
 export const refusalLabels: Record<string, string> = {
@@ -431,6 +438,7 @@ export function describeField(key: string, recordType?: string): string {
     if (recordType === 'requests') return 'Tiêu đề';
     return 'Tên bằng cấp, chứng chỉ';
   }
+  if (recordType === 'school_data' && key in schoolDataLabels) return schoolDataLabels[key];
   if (key === 'members' && recordType === 'student_projects') return 'Nhóm sinh viên';
   if (key === 'fileId' && recordType === 'student_projects') return 'Biên bản nghiệm thu';
   return fieldLabels[key] ?? otherFieldText;

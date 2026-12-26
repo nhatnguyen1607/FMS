@@ -19,7 +19,7 @@ describe('menuFor', () => {
   test('Admin IT sees every group', () => {
     expect(labels('Admin')).toEqual([
       ['Tổng quan', 'Tổng quan'],
-      ['Danh mục', 'Khoa', 'Bộ môn'],
+      ['Danh mục', 'Khoa', 'Bộ môn', 'Dữ liệu các phòng'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
       ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],

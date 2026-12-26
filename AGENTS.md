@@ -15,6 +15,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 | `frontend/src/app/` | Navigation by session |
 | `frontend/src/features/<name>/` | One folder per feature |
 | `frontend/src/shared/`, `frontend/src/styles/` | Shared components, colours and fonts |
+| `deploy/` | Running FMS on the server of the school: settings, web server, backup, restore |
 | `handoff/` | Work handoff: process, templates, progress |
 | `docs/` | Requirements. New files here stay on this computer and are not in Git |
 
@@ -67,7 +68,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 | --- | --- |
 | Frontend | `npm --prefix frontend run lint`, `npm --prefix frontend test`, `npm --prefix frontend run build` |
 | Backend | `dotnet format backend/Fms.slnx --verify-no-changes`, `dotnet build backend/Fms.slnx -warnaserror`, `dotnet test --solution backend/Fms.slnx` |
-| Git rules | `node --test scripts/git-rules.test.mjs` |
+| Git rules, backup | `node --test scripts/git-rules.test.mjs scripts/backup.test.mjs` |
 
 If `dotnet` finds no SDK, use `.dotnet/dotnet.exe`. Permission tests are skipped unless `FMS_TEST_DB` is set; say so in the report.
 

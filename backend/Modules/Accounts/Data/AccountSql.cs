@@ -18,6 +18,12 @@ internal static class AccountSql
         )
         """;
 
+    /// <summary>Somebody who can still work in FMS although the newest list of the personnel office leaves them out.</summary>
+    internal const string NoLongerReceived = """
+        (u.status='ACTIVE' AND (u.last_received_at < (SELECT max(last_received_at) FROM users)) IS TRUE
+            AND EXISTS (SELECT 1 FROM assignments still WHERE still.user_id=u.id))
+        """;
+
     internal static Assignment ReadAssignment(NpgsqlDataReader reader, int offset) =>
         new(reader.GetGuid(offset), reader.GetString(offset + 1), ReadNullable<Guid?>(reader, offset + 2),
             ReadNullable<string>(reader, offset + 3), ReadNullable<Guid?>(reader, offset + 4),

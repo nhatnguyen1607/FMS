@@ -16,7 +16,7 @@ namespace Fms.Testing;
 
 internal sealed class ApiFactory(string connectionString = "", string environment = "Production", bool enableSampleAccounts = false,
     string? testDatabase = null, string firstAdminEmail = "", string schoolDataFolder = "",
-    string filesFolder = "") : WebApplicationFactory<Program>
+    string filesFolder = "", Dictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     internal static readonly IPAddress CallerAddress = IPAddress.Parse("203.0.113.7");
     private static readonly Uri BaseAddress = new("https://localhost");
@@ -29,6 +29,7 @@ internal sealed class ApiFactory(string connectionString = "", string environmen
         builder.UseSetting("Auth:FirstAdminEmail", firstAdminEmail);
         builder.UseSetting("SchoolData:Folder", schoolDataFolder);
         builder.UseSetting("Files:Folder", filesFolder);
+        foreach (var (name, value) in settings ?? []) builder.UseSetting(name, value);
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter, CallerAddressFilter>();

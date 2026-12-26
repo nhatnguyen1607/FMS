@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: node --test scripts/git-rules.test.mjs
+      - run: node --test scripts/git-rules.test.mjs scripts/backup.test.mjs
       - name: Check the pull request title, body and branch
         if: github.event_name == 'pull_request'
         env:

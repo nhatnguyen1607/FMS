@@ -39,7 +39,7 @@ describe('access, address and query', () => {
 
 describe('words', () => {
   test('covers all 32 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(32);
+    expect(Object.keys(recordTypeLabels)).toHaveLength(33);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -327,6 +327,7 @@ describe('what people read', () => {
     expect(describeActor({ action: 'user.sign_in_refused', person: null, newValue: { email: null } })).toBe('Người chưa xác định');
     expect(describeActor({ action: 'delegation.expired', person: null, newValue: null })).toBe('Hệ thống');
     expect(describeActor({ action: 'course.received', person: null, newValue: null })).toBe('Phòng ban của Trường');
+    expect(describeRecord({ ...entry, action: 'school_data.received', recordType: 'school_data', recordName: 'Dữ liệu của các phòng' })).toBe('');
     expect(describeRecord({ ...entry, action: 'user.signed_in', recordType: 'sign_ins', recordName: 'Trần Thị B' })).toBe('');
     expect(describeRecord({ ...entry, action: 'user.sign_in_refused', recordType: 'sign_ins', newValue: { refusal: 'BLOCKED' } })).toBe('Tài khoản đã bị khóa');
     const download = { ...entry, action: 'file.downloaded', recordType: 'files', newValue: { recordType: 'requests', recordId: courseId }, names: { [courseId]: 'Nghỉ phép (DT-000001)' } };
