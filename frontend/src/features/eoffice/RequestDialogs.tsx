@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nameWithCode } from '../../shared/names';
 import { ConfirmDialog, ReasonDialog } from '../../shared/Dialogs';
 import type { useAction } from '../../shared/use-action';
 import { approveAuditNotice } from './eoffice-api';
@@ -25,13 +26,13 @@ export function RequestDialogs({ step, detail, action, onDone, onClose }: {
   if (step === 'submit') {
     return <ConfirmDialog heading="Gửi duyệt đơn" confirmLabel="Gửi duyệt" {...shared}
       onConfirm={() => send('/submit', { version }, 'Đã gửi đơn để duyệt.')}>
-      <p>Gửi đơn <strong>{detail.code}</strong> để bắt đầu quy trình duyệt.</p>
+      <p>Gửi đơn <strong>{nameWithCode(detail.title, detail.code)}</strong> để bắt đầu quy trình duyệt.</p>
     </ConfirmDialog>;
   }
   if (step === 'withdraw') {
     return <ConfirmDialog heading="Rút đơn" confirmLabel="Rút đơn" danger {...shared}
       onConfirm={() => send('/withdraw', { version }, 'Đã rút đơn.')}>
-      <p>Đơn <strong>{detail.code}</strong> sẽ chuyển sang trạng thái đã rút và không thể sửa hoặc gửi lại.</p>
+      <p>Đơn <strong>{nameWithCode(detail.title, detail.code)}</strong> sẽ chuyển sang trạng thái đã rút và không thể sửa hoặc gửi lại.</p>
     </ConfirmDialog>;
   }
   if (step === 'approve') {

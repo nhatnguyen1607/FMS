@@ -19,7 +19,7 @@ internal static class PlanExport
         if (!scope.CanExport) return Forbidden();
         if (await reader.FindPlanAsync(id, scope, ct) is not { } plan)
             return TeachingRequests.Answer(Models.Refusal.MissingPlan);
-        return ExcelExport.Download(http, $"phan-cong-{plan.Plan.SemesterCode}.xlsx", "Phân công", Headers, plan.Sections.Select(Cells));
+        return await ExcelExport.DownloadAsync(http, $"phan-cong-{plan.Plan.SemesterCode}.xlsx", "Phân công", Headers, plan.Sections.Select(Cells));
     }
 
     private static object?[] Cells(Section section) =>

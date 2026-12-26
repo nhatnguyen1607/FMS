@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nameWithCode } from '../../shared/names';
 import { ConfirmDialog, ReasonDialog } from '../../shared/Dialogs';
 import { ExportButton } from '../../shared/ExportButton';
 import { formatNumber, notConfigured } from '../../shared/format-number';
@@ -48,7 +49,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
 
   function assign(section: Section, lecturer: { id: string; name: string } | null) {
     saveAssignment(section, { lecturerId: lecturer?.id ?? null },
-      lecturer ? `Đã gán ${lecturer.name} cho lớp ${section.classCode}.` : `Đã bỏ gán lớp ${section.classCode}.`, () => setAssignedId(section.id));
+      lecturer ? `Đã gán ${lecturer.name} cho lớp ${nameWithCode(section.course.name, section.classCode)}.` : `Đã bỏ gán lớp ${nameWithCode(section.course.name, section.classCode)}.`, () => setAssignedId(section.id));
   }
 
   function closeReason() {
@@ -74,7 +75,7 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
       <ExportButton path={planExportPath(plan.id)} fallbackName={`phan-cong-${plan.semesterCode}.xlsx`} />
     </div>}
     <PlanHead plan={plan} />
-    {schoolChanges.length > 0 && <SchoolChangeNotice plan={plan} changes={schoolChanges} />}
+    {schoolChanges.length > 0 && <SchoolChangeNotice plan={plan} sections={sections} changes={schoolChanges} />}
     <PlanNumbers totals={totals} />
     {(can.submit || can.review || can.reopen) && <div className={`record-steps${can.review ? ' is-review' : ''}`} role="group" aria-label="Xử lý bản phân công">
       {can.submit && <>
@@ -142,10 +143,11 @@ const schoolChangeAdvice: Record<Plan['status'], string> = {
   SYNCED_SIS: 'Bản đã chuyển được giữ nguyên.',
 };
 
-function SchoolChangeNotice({ plan, changes }: { plan: Plan; changes: SchoolChange[] }) {
+function SchoolChangeNotice({ plan, changes, sections }: { plan: Plan; changes: SchoolChange[]; sections: readonly Section[] }) {
+  const courseNames = new Map(sections.map(section => [section.classCode, section.course.name]));
   return <section className="workspace-notice tone-warning plan-school-changes" aria-label="Thay đổi từ Phòng Đào tạo">
     <p><strong>Phòng Đào tạo đã đổi dữ liệu của {formatNumber(changes.length)} lớp.</strong> {schoolChangeAdvice[plan.status]}</p>
-    <ul>{changes.map(change => <li key={change.classCode}><strong>{change.classCode}</strong>, {describeSchoolChange(change)}</li>)}</ul>
+    <ul>{changes.map(change => <li key={change.classCode}><strong>{nameWithCode(courseNames.get(change.classCode), change.classCode)}</strong>, {describeSchoolChange(change)}</li>)}</ul>
   </section>;
 }
 

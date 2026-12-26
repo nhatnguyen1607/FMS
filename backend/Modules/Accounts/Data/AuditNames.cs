@@ -7,7 +7,7 @@ namespace Fms.Accounts.Data;
 internal sealed class AuditNames(RecordNameLookup lookup)
 {
     private static readonly string[] ValueTypes =
-        ["users", "faculties", "departments", "semesters", "majors", "courses", "students", "program_outcomes", "theses"];
+        ["users", "faculties", "departments", "semesters", "majors", "courses", "students", "program_outcomes", "theses", "files"];
 
     internal async Task<List<AuditItem>> ResolveAsync(List<AuditItem> rows, CancellationToken ct)
     {

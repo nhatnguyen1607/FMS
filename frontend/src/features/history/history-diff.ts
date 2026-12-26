@@ -12,11 +12,13 @@ import {
   describeRole,
   describeStatus,
   languageLabels,
+  hiddenCodeText,
   milestoneNames,
+  missingFileText,
   missingRecordText,
-  newFileText,
   portfolioTextLabels,
   requestStatuses,
+  technicalFields,
 } from './history-words';
 
 export type DiffEntry = {
@@ -27,6 +29,7 @@ export type DiffEntry = {
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const hashPattern = /^[0-9a-f]{32,}$/i;
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 const dateTimePattern = /^\d{4}-\d{2}-\d{2}T/;
 
@@ -50,19 +53,16 @@ function nameList(before: unknown, after: unknown): string {
   return 'items';
 }
 
-function flattenValue(value: unknown, listName: string): Record<string, unknown> {
+const nestedFields: ReadonlySet<string> = new Set(['content', 'classChange']);
+
+export function flattenValue(value: unknown, listName = 'items'): Record<string, unknown> {
   if (isEmpty(value)) return {};
   if (Array.isArray(value)) return { [listName]: value };
   if (!isRecord(value)) return { value };
   const result: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value)) {
-    if (key === 'content' && isRecord(item)) {
-      for (const [nestedKey, nestedValue] of Object.entries(item)) {
-        result[nestedKey] = nestedValue;
-      }
-    } else {
-      result[key] = item;
-    }
+    if (nestedFields.has(key) && isRecord(item)) Object.assign(result, item);
+    else result[key] = item;
   }
   return result;
 }
@@ -175,8 +175,8 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
     return [formatNumber(value)];
   }
   if (typeof value !== 'string') return [String(value)];
-  if (key === 'fileId' && value.trim() !== '') return [newFileText];
-  if (uuidPattern.test(value)) return [resolveName(value, names)];
+  if (uuidPattern.test(value)) return [names[value] ?? names[value.toLowerCase()] ?? (key === 'fileId' ? missingFileText : missingRecordText)];
+  if (hashPattern.test(value)) return [hiddenCodeText];
   if (key === 'status') return [describeStatus(value, recordType)];
   if (key === 'role') return [describeRole(value)];
   if (key === 'portfolio') return [portfolioTextLabels[value] ?? value];
@@ -203,7 +203,7 @@ export function diffValues(
   const after = flattenValue(newValue, listName);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   return keys
-    .filter(key => !isSameAuditValue(before[key], after[key]))
+    .filter(key => !technicalFields.has(key) && !isSameAuditValue(before[key], after[key]))
     .map(key => ({
       key,
       label: describeField(key, recordType),

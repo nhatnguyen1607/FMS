@@ -19,7 +19,7 @@ internal static class LecturerExport
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
 
         var page = await directory.FindAsync(filter with { PageSize = ExcelExport.MaxRows + 1 }, scope, ct);
-        return ExcelExport.Download(http, "giang-vien.xlsx", "Giảng viên", Headers, page.Items.Select(Cells));
+        return await ExcelExport.DownloadAsync(http, "giang-vien.xlsx", "Giảng viên", Headers, page.Items.Select(Cells));
     }
 
     private static object?[] Cells(Lecturer lecturer) =>

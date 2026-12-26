@@ -21,7 +21,7 @@ internal static class OutputExport
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
 
         var page = await reader.FindAsync(filter with { PageSize = ExcelExport.MaxRows + 1 }, scope, ct);
-        return ExcelExport.Download(http, "nghien-cuu.xlsx", "Nghiên cứu", Headers, page.Items.Select(Cells));
+        return await ExcelExport.DownloadAsync(http, "nghien-cuu.xlsx", "Nghiên cứu", Headers, page.Items.Select(Cells));
     }
 
     private static object?[] Cells(OutputSummary output)

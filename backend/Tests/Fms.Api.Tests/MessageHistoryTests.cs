@@ -61,7 +61,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         var row = Assert.Single((await GetAsync(recipient, $"{Notifications}?state=unread&pageSize=1")).GetProperty("items").EnumerateArray());
         Assert.Equal(newer, row.GetProperty("id").GetGuid());
         Assert.Equal(scenario.Course, row.GetProperty("openId").GetGuid());
-        Assert.Equal("Học phần · phiên bản 1", row.GetProperty("recordName").GetString());
+        Assert.Matches(@"^Học phần \(.+\), phiên bản 1$", row.GetProperty("recordName").GetString());
 
         var second = await GetAsync(recipient, $"{Notifications}?page=2&pageSize=1");
         Assert.Equal(2, second.GetProperty("total").GetInt32());
@@ -116,7 +116,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         Assert.Equal("192.0.2.1", row.GetProperty("ipAddress").GetString());
         Assert.Equal(JsonValueKind.Null, row.GetProperty("recordName").ValueKind);
         Assert.Equal(unknown, row.GetProperty("newValue").GetProperty("nested")[2].GetGuid());
-        Assert.Equal(marker + "%_\\", row.GetProperty("names").GetProperty(user.ToString()).GetString());
+        Assert.StartsWith(marker + "%_\\", row.GetProperty("names").GetProperty(user.ToString()).GetString(), StringComparison.Ordinal);
         Assert.Equal(2, row.GetProperty("names").EnumerateObject().Count());
         var next = await GetAsync(database.Admin, query + "&page=2");
         Assert.NotNull(Assert.Single(next.GetProperty("items").EnumerateArray()).GetProperty("recordName").GetString());
@@ -170,8 +170,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         Assert.Equal(new("PLO9", curriculum.Program), names[("program_outcomes", outcome)]);
         Assert.Equal(names[("faculty_rules", theses.Faculty)].Name,
             await database.ReadAsync<string>("SELECT name FROM faculties WHERE id=@id", theses.Faculty));
-        Assert.EndsWith(" · 20261", names[("teaching_plans", teaching.Plan)].Name, StringComparison.Ordinal);
-        Assert.EndsWith(" · Đơn thử nghiệm", names[("requests", request)].Name, StringComparison.Ordinal);
+        Assert.EndsWith(" · Học kỳ 1, 2026–2027", names[("teaching_plans", teaching.Plan)].Name, StringComparison.Ordinal);
+        Assert.StartsWith("Đơn thử nghiệm (DT-", names[("requests", request)].Name, StringComparison.Ordinal);
         Assert.Equal(request, names[("requests", request)].OpenId);
         Assert.Equal(delegation, names[("delegations", delegation)].OpenId);
     }
@@ -195,7 +195,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         {
             "assignments", "course_sections", "courses", "departments", "faculties", "faculty_rules", "lecturer_profiles",
             "lecturer_qualifications", "lecturer_workloads", "majors", "program_outcomes", "programs", "research_outputs", "semesters", "students",
-            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations",
+            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations", "files",
         }.Order(StringComparer.Ordinal), types);
     }
 
@@ -231,8 +231,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
                 }
             }
         }
-        // An outcome never has an entry of its own; its code explains the links of a syllabus.
-        Assert.Equal(types.Except(["program_outcomes"]).Order(StringComparer.Ordinal), written.Order(StringComparer.Ordinal));
+        // Outcomes and files have no entry of their own. Their names explain the values of other entries.
+        Assert.Equal(types.Except(["program_outcomes", "files"]).Order(StringComparer.Ordinal), written.Order(StringComparer.Ordinal));
     }
 
     private static string ResolveTable(string expression, string path, Dictionary<string, string> sources)

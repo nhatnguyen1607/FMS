@@ -1,9 +1,10 @@
+import { nameWithCode } from '../../shared/names';
 import type { Clash, SchoolChange } from './teaching-api';
 import { formatNumber, notConfigured } from '../../shared/format-number';
 import { describePeriods, weekdayName } from '../../shared/timetable';
 
-export function describeClash({ classCode, room, ...session }: Clash): string {
-  return `Lớp ${classCode}, phòng ${room}, ${weekdayName(session.weekday)}, ${describePeriods(session)}`;
+export function describeClash({ classCode, courseName, room, ...session }: Clash): string {
+  return `Lớp ${nameWithCode(courseName, classCode)}, phòng ${room}, ${weekdayName(session.weekday)}, ${describePeriods(session)}`;
 }
 
 export function describeSchoolChange({ kind, sessions }: SchoolChange): string {

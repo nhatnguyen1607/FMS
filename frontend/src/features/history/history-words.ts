@@ -6,8 +6,13 @@ import { portfolioLabels } from '../../shared/session';
 import type { HistorySource } from './history-api';
 
 export const hiddenValuesNotice = 'Định mức và giờ chỉ Trưởng khoa và người đó được xem.';
-export const missingRecordText = 'Không còn dữ liệu';
-export const newFileText = 'Tệp đính kèm mới';
+export const missingRecordText = 'Dữ liệu đã xóa';
+export const missingFileText = 'Tệp đã xóa';
+export const hiddenCodeText = 'Mã kỹ thuật (không hiển thị)';
+export const otherFieldText = 'Thông tin khác';
+
+/** Fields that repeat what another field already says in words. */
+export const technicalFields: ReadonlySet<string> = new Set(['semesterCode']);
 
 export const sourceOptions: readonly { value: HistorySource; label: string }[] = [
   { value: 'person', label: 'Người dùng' },
@@ -93,8 +98,8 @@ export const actionLabels: Record<string, string> = {
   'thesis_council.reopened': 'Mở lại hội đồng bảo vệ',
   'research.declared': 'Kê khai công trình',
   'research.edited': 'Sửa kê khai công trình',
-  'research.author_joined': 'Đồng tác giả liên kết',
-  'research.author_left': 'Đồng tác giả rút tên',
+  'research.author_joined': 'Liên kết làm đồng tác giả',
+  'research.author_left': 'Rút tên khỏi công trình',
   'research.verified': 'Xác nhận minh chứng',
   'research.approved': 'Duyệt công trình',
   'research.returned': 'Trả lại công trình',
@@ -111,6 +116,7 @@ export const actionLabels: Record<string, string> = {
   'request.withdrawn': 'Rút đơn từ',
   'delegation.created': 'Ủy quyền duyệt đơn',
   'delegation.ended': 'Kết thúc ủy quyền duyệt đơn',
+  'report.exported': 'Xuất báo cáo Excel',
 };
 
 const fieldLabels: Record<string, string> = {
@@ -147,10 +153,9 @@ const fieldLabels: Record<string, string> = {
   rules: 'Hệ số và định mức',
   numbers: 'Số giờ',
   semesterId: 'Học kỳ',
-  semesterCode: 'Mã học kỳ',
   note: 'Ghi chú',
   reason: 'Lý do',
-  classCode: 'Mã lớp',
+  classCode: 'Lớp học phần',
   studentCount: 'Sĩ số',
   language: 'Ngôn ngữ',
   classType: 'Loại lớp',
@@ -198,6 +203,9 @@ const fieldLabels: Record<string, string> = {
   delegatedBy: 'Người ủy quyền',
   endedAt: 'Thời điểm kết thúc',
   result: 'Kết quả',
+  report: 'Báo cáo',
+  fileName: 'Tên tệp',
+  rows: 'Số dòng',
 };
 
 export const accountStatusLabels: Record<string, string> = {
@@ -280,11 +288,11 @@ export const portfolioTextLabels: Record<string, string> = portfolioLabels;
 export const milestoneNames = ['Đề cương', 'Bản thảo', 'Kiểm tra đạo văn', 'Bảo vệ'] as const;
 
 export function describeRecordType(type: string): string {
-  return (recordTypeLabels as Record<string, string>)[type] ?? type;
+  return (recordTypeLabels as Record<string, string>)[type] ?? 'Dữ liệu khác';
 }
 
 export function describeAction(action: string): string {
-  return actionLabels[action] ?? action;
+  return actionLabels[action] ?? 'Thao tác khác';
 }
 
 export function describeField(key: string, recordType?: string): string {
@@ -296,7 +304,7 @@ export function describeField(key: string, recordType?: string): string {
     if (recordType === 'requests') return 'Tiêu đề';
     return 'Tên bằng cấp, chứng chỉ';
   }
-  return fieldLabels[key] ?? key;
+  return fieldLabels[key] ?? otherFieldText;
 }
 
 export function describeStatus(status: string, recordType?: string): string {

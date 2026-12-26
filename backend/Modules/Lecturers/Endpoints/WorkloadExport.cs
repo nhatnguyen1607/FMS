@@ -23,7 +23,7 @@ internal static class WorkloadExport
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
 
         var page = await reader.FindAsync(filter with { PageSize = ExcelExport.MaxRows + 1 }, scope, ct);
-        return ExcelExport.Download(http, $"gio-ca-nam-{filter.AcademicYear}.xlsx", "Giờ cả năm", Headers, page.Items.Select(Cells));
+        return await ExcelExport.DownloadAsync(http, $"gio-ca-nam-{filter.AcademicYear}.xlsx", "Giờ cả năm", Headers, page.Items.Select(Cells));
     }
 
     private static object?[] Cells(WorkloadRow row)

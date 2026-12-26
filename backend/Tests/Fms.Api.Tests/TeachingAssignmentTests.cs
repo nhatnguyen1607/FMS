@@ -18,7 +18,7 @@ public sealed class TeachingAssignmentTests(DatabaseFixture database)
         var clashing = await school.AddSectionAsync(school.Section(weekday: 2, first: 3, last: 5));
         var (status, detail) = await AssignAsync(school.Head, clashing, lecturer);
         Assert.Equal(HttpStatusCode.Conflict, status);
-        Assert.Equal($"GV đã có lịch dạy lớp {code} tại phòng V.A205 (Thứ 3, tiết 1–3).", detail);
+        Assert.Equal($"Giảng viên đã có lịch dạy lớp Test course ({code}) tại phòng V.A205 (Thứ 3, tiết 1–3).", detail);
         var candidate = (await GetAsync(school.Head, $"{SectionsPath}/{clashing}/candidates")).EnumerateArray()
             .Single(item => item.GetProperty("id").GetGuid() == lecturer);
         Assert.Equal(code, candidate.GetProperty("clash").GetProperty("classCode").GetString());

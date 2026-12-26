@@ -26,9 +26,10 @@ internal static class TeachingSql
 
     /// <summary>The first session of each lecturer in @lecturers that meets a session of @section, in any department.</summary>
     private const string Clashes = """
-        SELECT DISTINCT ON (a.lecturer_id) a.lecturer_id,other.class_code,busy.room,busy.weekday,busy.first_period,busy.last_period
+        SELECT DISTINCT ON (a.lecturer_id) a.lecturer_id,other.class_code,course.name,busy.room,busy.weekday,busy.first_period,busy.last_period
         FROM teaching_assignments a
         JOIN course_sections other ON other.id=a.section_id
+        JOIN courses course ON course.id=other.course_id
         JOIN teaching_plans p ON p.id=other.plan_id
         JOIN section_sessions busy ON busy.section_id=other.id
         JOIN section_sessions wanted ON wanted.section_id=@section AND wanted.weekday=busy.weekday
@@ -57,7 +58,7 @@ internal static class TeachingSql
         await LockTextAsync(connection, transaction, $"teaching/{semesterId}/lecturer/{lecturerId}", ct);
         var clashes = await FindClashesAsync(connection, sectionId, semesterId, [lecturerId], ct);
         return clashes.TryGetValue(lecturerId, out var clash)
-            ? new(409, $"GV đã có lịch dạy lớp {clash.ClassCode} tại phòng {clash.Room} " +
+            ? new(409, $"Giảng viên đã có lịch dạy lớp {clash.CourseName} ({clash.ClassCode}) tại phòng {clash.Room} " +
                 $"({DescribeWeekday(clash.Weekday)}, tiết {clash.FirstPeriod}–{clash.LastPeriod}).")
             : null;
     }
@@ -66,12 +67,13 @@ internal static class TeachingSql
     internal static async Task<Dictionary<Guid, Clash>> FindClashesAsync(NpgsqlConnection connection, Guid[] planIds, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT DISTINCT ON (s.id) s.id,other.class_code,busy.room,busy.weekday,busy.first_period,busy.last_period
+            SELECT DISTINCT ON (s.id) s.id,other.class_code,course.name,busy.room,busy.weekday,busy.first_period,busy.last_period
             FROM course_sections s
             JOIN teaching_plans p ON p.id=s.plan_id
             JOIN teaching_assignments own ON own.section_id=s.id
             JOIN teaching_assignments a ON a.lecturer_id=own.lecturer_id AND a.section_id<>s.id
             JOIN course_sections other ON other.id=a.section_id
+            JOIN courses course ON course.id=other.course_id
             JOIN teaching_plans other_plan ON other_plan.id=other.plan_id AND other_plan.semester_id=p.semester_id
             JOIN section_sessions wanted ON wanted.section_id=s.id
             JOIN section_sessions busy ON busy.section_id=other.id AND busy.weekday=wanted.weekday
@@ -88,7 +90,8 @@ internal static class TeachingSql
         await using var reader = await command.ExecuteReaderAsync(ct);
         var clashes = new Dictionary<Guid, Clash>();
         while (await reader.ReadAsync(ct))
-            clashes.Add(reader.GetGuid(0), new(reader.GetString(1), reader.GetString(2), reader.GetInt16(3), reader.GetInt16(4), reader.GetInt16(5)));
+            clashes.Add(reader.GetGuid(0), new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetInt16(4),
+                reader.GetInt16(5), reader.GetInt16(6)));
         return clashes;
     }
 

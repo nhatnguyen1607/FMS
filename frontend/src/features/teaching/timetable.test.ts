@@ -16,7 +16,7 @@ describe('timetable words', () => {
 
   test('describes a clash and every change of the training office', () => {
     const sessions = [{ weekday: 5, firstPeriod: 1, lastPeriod: 2, room: 'B2' }, { weekday: 7, firstPeriod: 4, lastPeriod: 4, room: 'B3' }];
-    expect(describeClash({ classCode: 'K1', ...sessions[0] })).toBe('Lớp K1, phòng B2, Thứ 6, tiết 1–2');
+    expect(describeClash({ classCode: 'K1', courseName: 'Lập trình', ...sessions[0] })).toBe('Lớp Lập trình (K1), phòng B2, Thứ 6, tiết 1–2');
     expect(describeSchoolChange({ classCode: 'K1', kind: 'CHANGED', sessions })).toBe('lịch mới: Thứ 6, tiết 1–2, phòng B2; Chủ nhật, tiết 4, phòng B3');
     expect(describeSchoolChange({ classCode: 'K1', kind: 'ADDED', sessions: [sessions[0]] })).toBe('lớp mới: Thứ 6, tiết 1–2, phòng B2');
     expect(describeSchoolChange({ classCode: 'K1', kind: 'CHANGED', sessions: null })).toBe('đổi học phần, sĩ số hoặc loại lớp');

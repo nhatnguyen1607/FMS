@@ -1,4 +1,3 @@
-using System.Globalization;
 using Fms.Shared.Http;
 using Fms.Theses.Data;
 using Fms.Theses.Models;
@@ -22,20 +21,16 @@ internal static class ThesisExport
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
 
         var page = await reader.FindAsync(filter with { PageSize = ExcelExport.MaxRows + 1 }, scope, ct);
-        return ExcelExport.Download(http, "khoa-luan.xlsx", "Khóa luận", Headers, page.Items.Select(Cells));
+        return await ExcelExport.DownloadAsync(http, "khoa-luan.xlsx", "Khóa luận", Headers, page.Items.Select(Cells));
     }
 
     private static object?[] Cells(ThesisSummary thesis) =>
     [
-        SemesterName(thesis.SemesterCode), thesis.StudentCode, thesis.StudentName, thesis.TitleVi, thesis.FacultyName,
+        SemesterLabels.DisplayName(thesis.SemesterCode), thesis.StudentCode, thesis.StudentName, thesis.TitleVi, thesis.FacultyName,
         thesis.DepartmentName, thesis.Supervisor.Name, Milestone(thesis), thesis.Status == ThesisStatus.InProgress ? thesis.DueOn : null,
         thesis.Late ? "Trễ hạn" : null, thesis.PlagiarismRate, thesis.FinalScore,
         ResultName(thesis.Status),
     ];
-
-    private static string SemesterName(string code) => int.TryParse(code.AsSpan(0, Math.Min(code.Length, 4)),
-        CultureInfo.InvariantCulture, out var year) && code.Length > 4
-            ? $"Học kỳ {code[4..]}, {year}–{year + 1}" : code;
 
     private static string Milestone(ThesisSummary thesis)
     {

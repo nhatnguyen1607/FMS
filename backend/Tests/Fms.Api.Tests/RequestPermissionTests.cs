@@ -148,7 +148,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         Assert.All(rows, row =>
         {
             Assert.DoesNotContain(secret, row.ToString(), StringComparison.Ordinal);
-            Assert.StartsWith("DT-", row.GetProperty("recordName").GetString(), StringComparison.Ordinal);
+            Assert.StartsWith("Đơn chưa gửi (DT-", row.GetProperty("recordName").GetString(), StringComparison.Ordinal);
             Assert.False(string.IsNullOrEmpty(row.GetProperty("at").GetString()));
         });
 
@@ -159,7 +159,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         rows = await ReadHistoryRowsAsync();
         Assert.All(rows, row => Assert.DoesNotContain(secret, row.ToString(), StringComparison.Ordinal));
         Assert.Contains("Đơn đã gửi", rows[0].GetProperty("newValue").ToString(), StringComparison.Ordinal);
-        Assert.EndsWith(" · Đơn đã gửi", rows[0].GetProperty("recordName").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Đơn đã gửi (DT-", rows[0].GetProperty("recordName").GetString(), StringComparison.Ordinal);
 
         async Task<JsonElement[]> ReadHistoryRowsAsync() =>
             [.. (await GetAsync(scenario.Admin, "/api/v1/audit-logs?recordType=requests&pageSize=100")).GetProperty("items").EnumerateArray()

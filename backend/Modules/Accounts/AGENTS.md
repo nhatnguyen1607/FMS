@@ -19,6 +19,6 @@ Revoking a role calls every `IRoleRevocation` in the same transaction, so a modu
 
 Read foundation tables through SQL joins. Use the Faculties module to create the sample department.
 
-Admin can page and filter audit history. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.
+Admin can page and filter audit history, and search it by person or by the name or code of a record. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.
 
 Run `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` for the PostgreSQL checks.
