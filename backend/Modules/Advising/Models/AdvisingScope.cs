@@ -18,7 +18,7 @@ internal sealed record AdvisingScope(Guid Person, Assignment Active)
             WHEN 'DepartmentHead' THEN adviser.department_id=@department
             ELSE true END))
         """;
-    internal const string Studying = "s.study_status='STUDYING'";
+    internal const string Studying = $"s.{StudentSql.Studying}";
     internal const string StudentSource = $"""
         FROM students s LEFT JOIN student_classes c ON c.id=s.class_id
         {CurrentAdviser}

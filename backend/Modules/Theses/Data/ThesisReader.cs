@@ -145,7 +145,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
             SELECT st.id,st.student_code,st.full_name,failed.code FROM students st JOIN semesters chosen ON chosen.id=@semester
             LEFT JOIN LATERAL (SELECT s.code,s.starts_on FROM theses t JOIN semesters s ON s.id=t.semester_id
                 WHERE t.student_id=st.id ORDER BY s.starts_on DESC LIMIT 1) failed ON true
-            WHERE st.faculty_id=@faculty AND (@search IS NULL OR st.full_name ILIKE @search OR st.student_code ILIKE @search)
+            WHERE st.faculty_id=@faculty AND st.{StudentSql.Studying} AND (@search IS NULL OR st.full_name ILIKE @search OR st.student_code ILIKE @search)
                 AND NOT EXISTS (SELECT 1 FROM theses t WHERE t.student_id=st.id AND t.status<>'{ThesisStatus.Failed}')
                 AND (failed.starts_on IS NULL OR failed.starts_on<chosen.starts_on)
             ORDER BY st.student_code LIMIT {MostStudents}

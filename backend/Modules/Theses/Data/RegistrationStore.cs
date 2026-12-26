@@ -22,7 +22,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
         if (await FindPlaceAsync(change, content, scope) is not { } place)
             return (null, new(400, "Hãy chọn học kỳ và Bộ môn trong phạm vi của bạn."));
         if (await changes.IsYearClosedAsync(change, place.AcademicYear, place.FacultyId, content.Topic.SupervisorId)) return (null, ThesisChanges.ClosedYear);
-        if (!await LockStudentAsync(change, content.StudentId, place.FacultyId)) return (null, new(400, "Hãy chọn một sinh viên của Khoa."));
+        if (await LockStudentAsync(change, content.StudentId, place.FacultyId) is { } student) return (null, student);
         if (await CheckAttemptsAsync(change, content.StudentId, place.StartsOn) is { } attempts) return (null, attempts);
 
         var supervision = new Supervision(content.Topic.SupervisorId, place.FacultyId, content.SemesterId, place.AcademicYear);
@@ -150,12 +150,18 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
     }
 
     /// <summary>Two registrations of the same student wait for each other.</summary>
-    private static async Task<bool> LockStudentAsync(Change change, Guid studentId, Guid facultyId)
+    private static async Task<Refusal?> LockStudentAsync(Change change, Guid studentId, Guid facultyId)
     {
-        await using var command = change.CreateCommand("SELECT id FROM students WHERE id=@student AND faculty_id=@faculty FOR NO KEY UPDATE");
+        await using var command = change.CreateCommand(
+            $"SELECT {StudentSql.Studying} FROM students WHERE id=@student AND faculty_id=@faculty FOR NO KEY UPDATE");
         command.Parameters.AddWithValue("student", studentId);
         command.Parameters.AddWithValue("faculty", facultyId);
-        return await command.ExecuteScalarAsync(change.Ct) is not null;
+        return await command.ExecuteScalarAsync(change.Ct) switch
+        {
+            true => null,
+            false => new(409, "Sinh viên đã bị buộc thôi học hoặc đã tốt nghiệp nên không đăng ký khóa luận được."),
+            _ => new(400, "Hãy chọn một sinh viên của Khoa."),
+        };
     }
 
     private static async Task<Refusal?> CheckAttemptsAsync(Change change, Guid studentId, DateOnly startsOn)
