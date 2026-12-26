@@ -26,20 +26,21 @@ Update this file in the same commit as the work it describes.
 - E-Office: leave, travel, class changes and purchases go from the department head to the Dean, internship letters from the Secretary to the Dean. Approving uses the signed-in Google account and stores the person, the time and the IP address. A step that waits more than 48 hours is marked. The Dean can delegate the approval to a Vice Dean for a period, which ends early when the Dean loses that role. Every step sends messages and is recorded in the history.
 - Laboratories: Admin IT keeps the rooms and their equipment. Lecturers, department heads and the Secretary book a room; the Secretary or the Vice Dean for facilities approves, never the person who booked. A booking is compared with the timetable, approved class changes and other bookings when it is made, edited and approved, and a class change is compared with the bookings. Damage reports go to the Secretary, who records the result and the condition of the equipment.
 - Advising: the offices send student classes, advisers, course results and semester summaries as files, which FMS only shows. The adviser of today writes class meetings and counselling notes and may correct their own; earlier texts stay readable in the notebook and the general history hides them. The Dean, the Vice Dean for training and the Secretary see the results of the faculty, an adviser those of their classes, and a department head only grade distributions without any single grade. Warning levels come from the training office; a department head sees only how many students of a class have one, Admin IT does not. Everybody who is studying is advised, warned or not. Whoever was expelled or has graduated stays readable but gets no new notes. The list of scholarships is shown as the responsible office decided it.
+- Student research: a supervisor registers a group of 1 to 20 students with one leader. The Vice Dean for research endorses and the Dean approves; without another such Vice Dean the Dean decides alone. The supervisor hands in the report, the Secretary records passed or failed with the minutes and may correct the result with a reason. Nobody decides about their own project.
+- Conferences: the Secretary writes the plan, the same two people approve it, and the proceedings are added from the day of the conference. Lecturers see approved conferences without the plan.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Student research, then conferences, one complete module at a time.
-2. The dashboard, then connections to outside systems.
+1. The dashboard, then connections to outside systems.
 
 ## Decisions
 
 - One backend made of separate modules, one database, one schema, foundation tables shared by foreign key.
 - A table is added only when a document asks for it and its module is being built. The first 19 module tables were approved and created together, and so were the 16 of the remaining modules.
-- Student research and conferences are built last and on sample data. They may change when the school describes them.
+- Student research and conferences are built on sample data. They may change when the school describes them.
 - A student who takes a thesis again in a later semester failed the earlier one. Every attempt is kept.
 - A department head sees the missing hours of lecturers in their own department. A Dean may reopen an approved teaching plan with a reason.
 - Database, backend and frontend start separately.
@@ -70,7 +71,8 @@ Stop after each step so the result can be reviewed.
 - There is no transfer to the SIS yet.
 - A message about approved numbers or a closed year opens the screen at the current year. The person chooses the other year there.
 - A message about a syllabus opens the newest version of that course.
-- Only the forms of the adviser notebook ask before unsaved text is lost. The other forms do not use `useUnsavedChanges` yet.
+- A student project cannot be cancelled, and its due day cannot change after the approval. An approved conference cannot be moved to another day. The school has not said who may do this.
+- Only the forms of the adviser notebook, student projects and conferences ask before unsaved text is lost. The other forms do not use `useUnsavedChanges` yet.
 - Behind a proxy the history stores the proxy's address until deployment configures forwarded headers.
 - There is no deployment. It needs a target server, a domain and somewhere to keep secrets.
 - Google sign-in needs a client ID, a secret and the allowed email domain from the school.

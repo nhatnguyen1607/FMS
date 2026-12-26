@@ -109,13 +109,13 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
                 <td data-label="Người báo">
                   <div>
                     {item.reportedBy.name}
-                    <span className="lab-subtext workspace-tabular">{formatTime(item.createdAt)}</span>
+                    <span className="record-subtext workspace-tabular">{formatTime(item.createdAt)}</span>
                   </div>
                 </td>
                 <td data-label="Trạng thái">
                   <div className="badge-list">
                     <ReportStatusBadge status={item.status} />
-                    {item.handledBy && <span className="lab-subtext">{item.handledBy.name}</span>}
+                    {item.handledBy && <span className="record-subtext">{item.handledBy.name}</span>}
                   </div>
                 </td>
                 <td data-label="Kết quả xử lý" className="lab-text">{item.outcome ?? <span className="workspace-muted">—</span>}</td>

@@ -110,6 +110,30 @@ Giảng viên luôn xem và sửa được phần này trong hồ sơ của mìn
 
 Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
 
+## API sinh viên nghiên cứu và hội thảo khoa học
+
+Hai địa chỉ gốc là `/api/v1/student-projects` và `/api/v1/conferences`. Mọi yêu cầu cần đăng nhập. Khi thay đổi dữ liệu, gửi thêm header `X-FMS-Request: 1` và `version` của hồ sơ đang xem, trừ lúc tạo mới.
+
+| Đường dẫn chung | Công việc |
+| --- | --- |
+| `GET /`, `GET /{id}` | Xem danh sách có phân trang, số lượng theo trạng thái hoặc chi tiết kèm các thao tác được phép |
+| `POST /`, `PUT /{id}` | Tạo hoặc sửa trước khi duyệt sơ bộ hay sau khi bị trả lại |
+| `POST /{id}/endorse`, `POST /{id}/approve`, `POST /{id}/return` | Duyệt sơ bộ, duyệt hoặc trả lại kèm lý do |
+
+Phó Trưởng khoa phụ trách nghiên cứu duyệt sơ bộ, sau đó Trưởng khoa duyệt. Nếu không có người duyệt sơ bộ ngoài người lập, hồ sơ chuyển thẳng đến Trưởng khoa. Người lập không được tự duyệt hay ghi kết quả, người sửa kế hoạch hội thảo sau cùng cũng không được duyệt bản đó. Sửa hồ sơ bị trả lại sẽ bắt đầu lại quy trình.
+
+| Đường dẫn riêng | Công việc |
+| --- | --- |
+| Đề tài · `GET /departments`, `GET /students?search=`, `GET /{id}/students?search=` | Lọc theo Bộ môn hoặc tìm tối đa 20 sinh viên đang học trong Khoa; khi sửa đề tài thì tìm trong Khoa của đề tài |
+| Đề tài · `POST /{id}/report`, `POST /{id}/result` | Người hướng dẫn nộp hoặc thay báo cáo. Giáo vụ Khoa ghi kết quả đạt hoặc không đạt kèm biên bản |
+| Đề tài · `POST /{id}/result-correction` | Giáo vụ Khoa sửa kết quả đã ghi, bắt buộc có lý do, có thể thay biên bản |
+| Đề tài · `GET /{id}/corrections/{correctionId}/minutes` | Tải biên bản đã bị thay trong lần sửa đó |
+| Đề tài · `GET /{id}/report`, `GET /{id}/minutes` | Tải báo cáo hoặc biên bản |
+| Hội thảo · `GET /{id}/plan` | Tải kế hoạch trong phạm vi được phép |
+| Hội thảo · `POST /{id}/proceedings`, `GET /{id}/proceedings` | Giáo vụ Khoa tải lên hoặc thay kỷ yếu từ ngày tổ chức sau khi được duyệt. Người xem hội thảo có thể tải về |
+
+Người hướng dẫn gửi JSON đăng ký nhóm 1–20 sinh viên với đúng một trưởng nhóm. Giáo vụ Khoa lập hội thảo kèm kế hoạch, khi sửa có thể giữ tệp cũ. Yêu cầu có tệp dùng `multipart/form-data`, chỉ nhận PDF. Người chỉ xem được hội thảo đã duyệt không thấy kế hoạch.
+
 ## API hệ số và giờ cả năm
 
 Địa chỉ gốc là `/api/v1`. Quyền của từng vai trò nằm trong `backend/Modules/Lecturers/AGENTS.md`.
@@ -305,7 +329,7 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Notifications | `notifications` |
 | Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments`, `received_sections` |
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
-| Research | `research_outputs`, `research_authors` |
+| Research | `research_outputs`, `research_authors`, `student_projects`, `student_project_members`, `conferences` |
 | Syllabuses | `syllabuses`, `course_outcomes`, `outcome_links` |
 | Advising | `class_advisers`, `course_results`, `student_semesters`, `scholarship_awards`, `advising_entries` |
 

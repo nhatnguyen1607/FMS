@@ -84,7 +84,7 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
       </label>
     </div>
     {!isCreate && <p className="workspace-hint">Mã phòng và Khoa không thể thay đổi sau khi tạo vì thời khóa biểu tra cứu phòng theo mã.</p>}
-    <label className="lab-checkbox">
+    <label className="workspace-check">
       <input
         type="checkbox"
         checked={draft.inUse}

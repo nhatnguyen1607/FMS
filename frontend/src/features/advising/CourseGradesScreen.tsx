@@ -44,8 +44,8 @@ export function CourseGradesScreen({ courseId, semesterId, onOpen }: {
 
   return <>
     <ScreenMessages action={{ notice: '', error: '' }} sources={[semesters, detail]} />
-    <article className="workspace-panel advising-card" aria-label="Thông tin phổ điểm học phần">
-      <div className="advising-head">
+    <article className="workspace-panel record-card" aria-label="Thông tin phổ điểm học phần">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>{courseTitle}</h2>
           <HighFailureBadge highFailure={data.highFailure} />
@@ -76,7 +76,7 @@ export function CourseGradesScreen({ courseId, semesterId, onOpen }: {
           </div>
         </dl>
       </div>
-      {semesterChoice && <div className="advising-section">{semesterChoice}</div>}
+      {semesterChoice && <div className="record-section">{semesterChoice}</div>}
     </article>
 
     <section className="workspace-panel" aria-label="Biểu đồ phổ điểm toàn học phần">

@@ -183,7 +183,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (typeof value !== 'string') return [String(value)];
   if (uuidPattern.test(value)) return [names[value] ?? names[value.toLowerCase()] ?? (key === 'fileId' ? missingFileText : missingRecordText)];
   if (hashPattern.test(value)) return [hiddenCodeText];
-  if (key === 'status') return [describeStatus(value, recordType)];
+  if (key === 'status' || key === 'state') return [describeStatus(value, recordType)];
   if (key === 'studyStatus') return [studyStatusNames[value] ?? value];
   if (key === 'condition') return [equipmentConditionNames[value] ?? value];
   if (key === 'role') return [describeRole(value)];

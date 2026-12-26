@@ -40,7 +40,7 @@ internal sealed class BookingChanges(LabChanges changes, IClassDay days, LabClas
         var room = await RoomChanges.LockAsync(change, scope, input.RoomId);
         if (room is null || (old is not null && old.Faculty != room.FacultyId)) return Result.Deny(LabRules.Missing);
         await days.HoldAsync(change, input.UsedOn);
-        var today = old?.Today ?? await TodayAsync(change);
+        var today = old?.Today ?? await VietnamDate.ReadAsync(change);
         var purpose = InputText.Trim(input.Purpose);
         if (input.UsedOn < today) return Result.Deny(new(400, "Ngày sử dụng phải từ hôm nay trở đi."));
         if (input.FirstPeriod is < 1 or > 20 || input.LastPeriod < input.FirstPeriod || input.LastPeriod > 20)
@@ -179,11 +179,5 @@ internal sealed class BookingChanges(LabChanges changes, IClassDay days, LabClas
             """);
         command.Parameters.AddWithValue("faculty", faculty);
         return await Sql.ReadAllAsync(command, row => row.GetGuid(0), change.Ct);
-    }
-
-    private static async Task<DateOnly> TodayAsync(Change change)
-    {
-        await using var command = change.CreateCommand($"SELECT {VietnamDate.Today}");
-        return (await Sql.ReadAllAsync(command, row => row.GetFieldValue<DateOnly>(0), change.Ct)).Single();
     }
 }

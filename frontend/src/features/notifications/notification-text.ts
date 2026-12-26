@@ -50,6 +50,15 @@ export const notificationKinds: Record<string, string> = {
   'equipment_report.finished': 'Phiếu báo hỏng thiết bị của bạn đã được xử lý xong.',
   'class_adviser.received': 'Bạn được phân công làm cố vấn học tập của một lớp sinh viên.',
   'class_warnings.received': 'Lớp bạn cố vấn vừa có cập nhật danh sách cảnh báo học vụ.',
+  'student_project.waiting': 'Có đề tài sinh viên nghiên cứu đang chờ bạn duyệt.',
+  'student_project.approved': 'Đề tài sinh viên nghiên cứu của bạn đã được duyệt.',
+  'student_project.returned': 'Đề tài sinh viên nghiên cứu bị trả lại để chỉnh sửa.',
+  'student_project.submitted': 'Có đề tài sinh viên nghiên cứu đã nộp báo cáo và chờ nghiệm thu.',
+  'student_project.finished': 'Đề tài sinh viên nghiên cứu đã có kết quả nghiệm thu.',
+  'student_project.corrected': 'Kết quả nghiệm thu đề tài sinh viên nghiên cứu của bạn đã được sửa.',
+  'conference.waiting': 'Có kế hoạch hội thảo khoa học đang chờ bạn duyệt.',
+  'conference.approved': 'Kế hoạch hội thảo khoa học của bạn đã được duyệt.',
+  'conference.returned': 'Kế hoạch hội thảo khoa học bị trả lại để chỉnh sửa.',
 };
 
 export function describeNotification(kind: string): string {

@@ -67,8 +67,8 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
 
   return <>
     <ScreenMessages action={visibleAction} sources={[semesters, detail, students, entries]} />
-    <article className="workspace-panel advising-card" aria-label="Thông tin lớp sinh viên">
-      <div className="advising-head">
+    <article className="workspace-panel record-card" aria-label="Thông tin lớp sinh viên">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>Lớp {data.code}</h2>
           {data.adviser === null && <StatusBadge tone="warning">Chưa có cố vấn</StatusBadge>}
@@ -82,7 +82,7 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
               {data.adviser ? (
                 <>
                   {data.adviser.name}
-                  {data.adviser.department && <span className="advising-subtext">{data.adviser.department}</span>}
+                  {data.adviser.department && <span className="record-subtext">{data.adviser.department}</span>}
                 </>
               ) : <span className="workspace-muted">Chưa có</span>}
             </dd>
@@ -97,7 +97,7 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
               <dd>
                 <ClassWarningsValue warnings={data.warnings} warningsMissing={data.warningsMissing} />
                 {data.warnings && (
-                  <span className="advising-subtext">{semesterName(data.warnings.semester.code)}</span>
+                  <span className="record-subtext">{semesterName(data.warnings.semester.code)}</span>
                 )}
               </dd>
             </div>
@@ -105,7 +105,7 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
         </dl>
       </div>
       {(semesters.data?.length ?? 0) > 0 && (
-        <div className="advising-section">
+        <div className="record-section">
           <div className="workspace-toolbar" role="group" aria-label="Chọn học kỳ xem lớp">
             <div className="workspace-filters">
               <SemesterFilter

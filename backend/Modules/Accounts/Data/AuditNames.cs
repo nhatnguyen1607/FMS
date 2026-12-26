@@ -8,7 +8,7 @@ internal sealed class AuditNames(RecordNameLookup lookup)
 {
     private static readonly string[] ValueTypes =
         ["users", "faculties", "departments", "semesters", "majors", "courses", "students", "student_classes", "program_outcomes",
-            "theses", "files", "requests", "research_outputs", "syllabuses", "lab_rooms", "advising_entries"];
+            "theses", "files", "requests", "research_outputs", "student_projects", "conferences", "syllabuses", "lab_rooms", "advising_entries"];
 
     internal async Task<List<AuditItem>> ResolveAsync(List<AuditItem> rows, CancellationToken ct)
     {

@@ -210,7 +210,7 @@ export function EntryForm({
     </label>
 
     {edited?.file && !file && (
-      <label className="advising-remove-file">
+      <label className="workspace-check">
         <input
           type="checkbox"
           checked={removeFile}

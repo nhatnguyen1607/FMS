@@ -9,6 +9,7 @@ import { reviewStatuses } from '../../shared/review-statuses';
 import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { portfolioLabels } from '../../shared/session';
+import { studentResearchStateLabels } from '../../shared/student-research-words';
 import { studyStatusLabels } from '../../shared/student-status';
 import type { HistorySource } from './history-api';
 
@@ -48,6 +49,8 @@ export const recordTypeLabels = {
   theses: 'Khóa luận tốt nghiệp',
   thesis_councils: 'Hội đồng bảo vệ',
   research_outputs: 'Công trình nghiên cứu',
+  student_projects: 'Đề tài sinh viên nghiên cứu',
+  conferences: 'Hội thảo khoa học',
   syllabuses: 'Đề cương học phần',
   requests: 'Đơn từ',
   delegations: 'Ủy quyền duyệt đơn',
@@ -136,6 +139,20 @@ export const actionLabels: Record<string, string> = {
   'research.verified': 'Xác nhận minh chứng',
   'research.approved': 'Duyệt công trình',
   'research.returned': 'Trả lại công trình',
+  'student_project.created': 'Đăng ký đề tài sinh viên nghiên cứu',
+  'student_project.edited': 'Sửa đề tài sinh viên nghiên cứu',
+  'student_project.endorsed': 'Duyệt sơ bộ đề tài sinh viên nghiên cứu',
+  'student_project.approved': 'Duyệt đề tài sinh viên nghiên cứu',
+  'student_project.returned': 'Trả lại đề tài sinh viên nghiên cứu',
+  'student_project.submitted': 'Nộp báo cáo đề tài sinh viên nghiên cứu',
+  'student_project.finished': 'Ghi kết quả nghiệm thu đề tài sinh viên nghiên cứu',
+  'student_project.corrected': 'Sửa kết quả nghiệm thu đề tài sinh viên nghiên cứu',
+  'conference.created': 'Lập kế hoạch hội thảo khoa học',
+  'conference.edited': 'Sửa kế hoạch hội thảo khoa học',
+  'conference.endorsed': 'Duyệt sơ bộ hội thảo khoa học',
+  'conference.approved': 'Duyệt hội thảo khoa học',
+  'conference.returned': 'Trả lại hội thảo khoa học',
+  'conference.proceedings_added': 'Cập nhật kỷ yếu hội thảo khoa học',
   'syllabus.created': 'Tạo bản nháp đề cương',
   'syllabus.edited': 'Sửa đề cương',
   'syllabus.submitted': 'Gửi duyệt đề cương',
@@ -277,6 +294,16 @@ const fieldLabels: Record<string, string> = {
   outcome: 'Kết quả xử lý',
   result: 'Kết quả',
   report: 'Báo cáo',
+  dueOn: 'Hạn nghiệm thu',
+  heldOn: 'Ngày tổ chức',
+  place: 'Địa điểm',
+  state: 'Trạng thái',
+  returnReason: 'Lý do trả lại',
+  reportFile: 'Báo cáo nghiệm thu',
+  correctionReason: 'Lý do sửa kết quả',
+  planFile: 'Kế hoạch hội thảo',
+  proceedingsFile: 'Kỷ yếu hội thảo',
+  leader: 'Trưởng nhóm',
   fileName: 'Tên tệp',
   rows: 'Số dòng',
   recordType: 'Loại dữ liệu',
@@ -313,6 +340,8 @@ export const researchStatusLabels: Record<string, string> = {
   APPROVED: 'Đã duyệt',
   REJECTED: 'Cần bổ sung',
 };
+
+const studentResearchStatuses: Record<string, string> = studentResearchStateLabels;
 
 export const syllabusStatusLabels: Record<string, string> = {
   NONE: 'Chưa có',
@@ -385,13 +414,17 @@ export function describeAction(action: string): string {
 
 export function describeField(key: string, recordType?: string): string {
   if (key === 'name') {
+    if (recordType === 'conferences') return 'Tên hội thảo';
     return recordType === 'users' || recordType === 'students' ? 'Họ và tên' : 'Tên';
   }
   if (key === 'title') {
+    if (recordType === 'student_projects') return 'Tên đề tài';
     if (recordType === 'research_outputs') return 'Tên công trình';
     if (recordType === 'requests') return 'Tiêu đề';
     return 'Tên bằng cấp, chứng chỉ';
   }
+  if (key === 'members' && recordType === 'student_projects') return 'Nhóm sinh viên';
+  if (key === 'fileId' && recordType === 'student_projects') return 'Biên bản nghiệm thu';
   return fieldLabels[key] ?? otherFieldText;
 }
 
@@ -400,6 +433,7 @@ export function describeStatus(status: string, recordType?: string): string {
   if (recordType === 'teaching_plans' || recordType === 'thesis_councils') return planStatusLabels[status] ?? status;
   if (recordType === 'theses') return thesisStatusLabels[status] ?? status;
   if (recordType === 'research_outputs') return researchStatusLabels[status] ?? status;
+  if (recordType === 'student_projects' || recordType === 'conferences') return studentResearchStatuses[status] ?? status;
   if (recordType === 'syllabuses') return syllabusStatusLabels[status] ?? status;
   if (recordType === 'requests') return requestStatuses[status] ?? status;
   if (recordType === 'lab_bookings') return labBookingStatuses[status] ?? status;
@@ -408,6 +442,7 @@ export function describeStatus(status: string, recordType?: string): string {
     ?? planStatusLabels[status]
     ?? thesisStatusLabels[status]
     ?? researchStatusLabels[status]
+    ?? studentResearchStatuses[status]
     ?? syllabusStatusLabels[status]
     ?? requestStatuses[status]
     ?? labBookingStatuses[status]
