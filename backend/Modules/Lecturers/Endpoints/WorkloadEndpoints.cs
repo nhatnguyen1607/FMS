@@ -36,7 +36,7 @@ internal static class WorkloadEndpoints
         api.MapPost("/workloads/close", async (YearInput input, HttpContext http, WorkloadStore workloads, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            return GetActive(http) is { Role: "Dean", FacultyId: { } faculty }
+            return GetActive(http) is { IsDeanInPerson: true, FacultyId: { } faculty }
                 ? Answer(await workloads.CloseAsync(faculty, input.AcademicYear, GetActor(http), ct))
                 : Forbidden();
         });

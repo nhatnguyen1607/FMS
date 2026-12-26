@@ -36,6 +36,16 @@ internal static class RequestReadEndpoints
                     ? Results.Ok(await requests.StudentsAsync(faculty, term, ct)) : Error(400, "Từ khóa tìm kiếm không hợp lệ.")
                 : Forbidden()));
 
+        api.MapGet("/absence", (string? startsOn, string? endsOn, string? requestId, HttpContext http, RequestReader requests, CancellationToken ct) =>
+            ReadAsync(http, async scope =>
+            {
+                if (!QueryValues.TryReadDay(startsOn, out var start) || start is null || !QueryValues.TryReadDay(endsOn, out var end) || end is null ||
+                    end < start || !QueryValues.TryReadId(requestId, out var request))
+                    return Error(400, "Hãy nhập ngày bắt đầu và ngày kết thúc hợp lệ.");
+                var (absence, refusal) = await requests.AbsenceAsync(new(start.Value, end.Value), request, scope, ct);
+                return refusal is null ? Results.Ok(absence) : Answer(refusal);
+            }));
+
         api.MapGet("/class-options", (string? semesterId, string? requestId, HttpContext http, RequestReader requests, CancellationToken ct) =>
             ReadAsync(http, async scope =>
             {

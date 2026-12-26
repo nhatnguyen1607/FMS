@@ -11,7 +11,7 @@ import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { useAction } from '../../shared/use-action';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
-import { canCreateReferral, canDecideRequests, isDeanOfFaculty, isDepartmentHeadForOwnRequest } from './eoffice-access';
+import { canCreateReferral, canDecideRequests, isDeanOfFaculty, ownRequestKindsFor, skipsDepartmentStep } from './eoffice-access';
 import { deanCannotCreateNotice, noDelegationNotice, requestStatuses } from './eoffice-api';
 import type { DepartmentOption, RequestKind, RequestPage, RequestStatus } from './eoffice-api';
 import type { OpenView } from './EOfficeParts';
@@ -22,7 +22,7 @@ import { RequestsTable } from './RequestsTable';
 import { RequestStrip } from './RequestStrip';
 
 const noun = 'đơn';
-const allStatuses: readonly RequestStatus[] = ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'];
+const allStatuses: readonly RequestStatus[] = ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'];
 
 export function RequestsScreen({ area, active, assignments, query, onQueryChange, onOpen }: {
   area: 'requests' | 'my-requests';
@@ -131,7 +131,8 @@ export function RequestsScreen({ area, active, assignments, query, onQueryChange
     {creating && <RequestForm
       mode="create"
       fixedKind={allowCreateReferral ? 'REFERRAL' : undefined}
-      isDepartmentHead={isDepartmentHeadForOwnRequest(active, assignments)}
+      kinds={ownRequestKindsFor(active)}
+      skipsDepartment={skipsDepartmentStep(active, assignments)}
       action={action}
       onDone={finishCreating}
       onCancel={() => setCreating(false)} />}

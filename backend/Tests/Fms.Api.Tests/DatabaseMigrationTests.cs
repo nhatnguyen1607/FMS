@@ -41,7 +41,7 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
             "202612252030_audit_log_time.sql", "202612260901_facilities_portfolio.sql", "202612260902_student_classes.sql",
             "202612260903_eoffice.sql", "202612260904_labs.sql", "202612260905_advising.sql", "202612260906_student_research.sql",
             "202612260907_student_statuses.sql", "202612260908_scholarships.sql",
-            "202612261915_conference_editor.sql"], names);
+            "202612261915_conference_editor.sql", "202612270010_absent_approvers.sql"], names);
 
         await reader.DisposeAsync();
         await using var faculties = database.CreateCommand("SELECT count(*) FROM faculties");

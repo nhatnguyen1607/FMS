@@ -61,6 +61,7 @@ describe('words', () => {
       'conference.created', 'conference.edited', 'conference.endorsed', 'conference.approved', 'conference.returned', 'conference.proceedings_added',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
       'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
+      'request.cancel_requested', 'request.cancelled', 'request.cancel_refused',
       'delegation.created', 'delegation.ended', 'delegation.expired',
       'lab_room.created', 'lab_room.edited', 'lab_room.deleted',
       'lab_equipment.created', 'lab_equipment.edited', 'lab_equipment.deleted',

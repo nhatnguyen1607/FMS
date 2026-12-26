@@ -10,7 +10,8 @@ import {
   canSeeOwnRequests,
   canSeeRequests,
   isDeanOfFaculty,
-  isDepartmentHeadForOwnRequest,
+  ownRequestKindsFor,
+  skipsDepartmentStep,
 } from './eoffice-access';
 import { eofficeAddress, readEOfficeAddress } from './eoffice-address';
 import type { RequestDetail } from './eoffice-api';
@@ -45,9 +46,14 @@ describe('access and addresses', () => {
     expect(canSeeOwnRequests({ role: 'Lecturer', portfolio: null })).toBe(true);
     expect(canSeeOwnRequests({ role: 'DepartmentHead', portfolio: null })).toBe(true);
     expect(canSeeOwnRequests({ role: 'Dean', portfolio: null })).toBe(false);
-    expect(canSeeOwnRequests({ role: 'Secretary', portfolio: null })).toBe(false);
+    expect(canSeeOwnRequests({ role: 'Admin', portfolio: null })).toBe(false);
+    expect(canSeeOwnRequests({ role: 'Secretary', portfolio: null })).toBe(true);
+    expect(canSeeOwnRequests({ role: 'ViceDean', portfolio: 'training' })).toBe(true);
+    expect(ownRequestKindsFor({ role: 'Secretary' })).not.toContain('CLASS_CHANGE');
+    expect(ownRequestKindsFor({ role: 'ViceDean' })).toContain('CLASS_CHANGE');
 
     expect(canManageDelegations({ role: 'Dean', portfolio: null })).toBe(true);
+    expect(canManageDelegations({ role: 'Dean', portfolio: null, actingUntil: '2026-12-31' })).toBe(false);
     expect(canManageDelegations({ role: 'Admin', portfolio: null })).toBe(false);
     expect(canCreateReferral({ role: 'Secretary', portfolio: null })).toBe(true);
     expect(canCreateReferral({ role: 'Dean', portfolio: null })).toBe(false);
@@ -58,21 +64,24 @@ describe('access and addresses', () => {
   test('a Dean creates no request under another role of the same faculty', () => {
     expect(isDeanOfFaculty({ facultyId }, [{ role: 'Lecturer', facultyId }, { role: 'Dean', facultyId }])).toBe(true);
     expect(isDeanOfFaculty({ facultyId }, [{ role: 'Lecturer', facultyId }, { role: 'Dean', facultyId: otherDeptId }])).toBe(false);
+    expect(isDeanOfFaculty({ facultyId }, [{ role: 'ViceDean', facultyId }, { role: 'Dean', facultyId, actingUntil: '2026-12-31' }])).toBe(false);
   });
 
-  test('detects when a Lecturer also holds DepartmentHead in the same scope', () => {
-    expect(isDepartmentHeadForOwnRequest(
+  test('a department head, a Vice Dean and a Secretary send their own requests straight to the Dean', () => {
+    expect(skipsDepartmentStep(
       { role: 'DepartmentHead', facultyId, departmentId },
       [{ role: 'DepartmentHead', facultyId, departmentId }],
     )).toBe(true);
-    expect(isDepartmentHeadForOwnRequest(
+    expect(skipsDepartmentStep(
       { role: 'Lecturer', facultyId, departmentId: null },
       [{ role: 'DepartmentHead', facultyId, departmentId }],
     )).toBe(true);
-    expect(isDepartmentHeadForOwnRequest(
+    expect(skipsDepartmentStep(
       { role: 'Lecturer', facultyId, departmentId: otherDeptId },
       [{ role: 'DepartmentHead', facultyId, departmentId }],
     )).toBe(false);
+    expect(skipsDepartmentStep({ role: 'ViceDean', facultyId, departmentId: null }, [])).toBe(true);
+    expect(skipsDepartmentStep({ role: 'Secretary', facultyId, departmentId: null }, [])).toBe(true);
   });
 
   test('reads and builds E-Office addresses', () => {
@@ -229,6 +238,9 @@ describe('request form rules and payloads', () => {
       student: null,
       createdAt: '2026-12-20T08:00:00Z',
       current: null,
+      cancelRequestedAt: null,
+      cancelReason: null,
+      absence: null,
       classCheck: null,
       classChange: {
         semesterId: sampleId,
@@ -245,7 +257,7 @@ describe('request form rules and payloads', () => {
       fileName: null,
       version: 'v1',
       steps: [],
-      actions: { canEdit: true, canSubmit: true, canWithdraw: true, canDecide: false },
+      actions: { canEdit: true, canSubmit: true, canWithdraw: true, canDecide: false, canCopy: false, canCancel: false, canSettleCancel: false },
     };
     const draft = requestDraftOf(detail);
     expect(draft.sessionKey).toBe('1:4');
@@ -268,10 +280,10 @@ describe('query and delegation helpers', () => {
   test('validates delegation draft dates and candidate', () => {
     const today = '2026-12-26';
     expect(findDelegationProblem(emptyDelegationDraft(today), today)).toContain(roleLabels.ViceDean);
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: '2026-12-25', endsOn: '2026-12-26' }, today))
+    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: '2026-12-25', endsOn: '2026-12-26', covers: 'REQUESTS' }, today))
       .toContain('hôm nay');
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-25' }, today))
+    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-25', covers: 'REQUESTS' }, today))
       .toContain('ngày bắt đầu');
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-30' }, today)).toBe('');
+    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-30', covers: 'ALL' }, today)).toBe('');
   });
 });

@@ -8,7 +8,8 @@ using Npgsql;
 
 namespace Fms.EOffice.Data;
 
-internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files, ILecturerTimetable timetable, ClassChangeClashes clashes)
+internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files, ILecturerTimetable timetable, ClassChangeClashes clashes,
+    AbsenceReader absences)
 {
     internal async Task<object?> FindAsync(Guid id, RequestScope scope, CancellationToken ct)
     {
@@ -21,11 +22,13 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         var steps = await ReadStepsAsync(connection, transaction, id, ct);
         var classChange = await ClassChanges.FindAsync(connection, transaction, id, ct);
         var classCheck = classChange is null ? null : await CheckClassAsync(connection, transaction, item, classChange, ct);
+        var absence = RequestKind.IsAbsence(item.Kind) && item.Status is RequestStatus.Draft or RequestStatus.Pending or RequestStatus.Approved
+            ? await absences.FindAsync(connection, transaction, item.Author.Id, id, new(item.StartsOn!.Value, item.EndsOn!.Value), ct) : null;
         return new
         {
             item.Id, item.Code, item.Kind, item.Status, item.Title, item.Author, item.Faculty, item.Department, item.StartsOn,
             item.EndsOn, item.Amount, item.StudentName, item.CreatedAt, item.Current, record.Content.Content, record.Student,
-            classChange, classCheck, record.FileName, record.Version, steps, actions = RequestRules.Actions(record.Facts, scope),
+            classChange, classCheck, absence, item.CancelRequestedAt, record.CancelReason, record.FileName, record.Version, steps, actions = RequestRules.Actions(record.Facts, scope),
         };
     }
 
@@ -45,16 +48,16 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         await using var command = new NpgsqlCommand($"""
             SELECT s.step_no,s.approver_role,s.received_at,s.decided_at,u.full_name,s.result,s.reason,
                 (r.status='PENDING' AND s.decided_at IS NULL AND {RequestSql.Overdue}),
-                s.approver_role='Dean' AND s.decided_at IS NOT NULL AND EXISTS (SELECT 1 FROM delegations d
+                (s.approver_role='Dean' OR s.in_place) AND s.decided_at IS NOT NULL AND EXISTS (SELECT 1 FROM delegations d
                     WHERE d.faculty_id=r.faculty_id AND d.vice_dean_id=s.decided_by AND d.created_at <= s.decided_at
                         AND coalesce(d.ended_at >= s.decided_at,true)
-                        AND (s.decided_at AT TIME ZONE {VietnamDate.Zone})::date BETWEEN d.starts_on AND d.ends_on)
+                        AND (s.decided_at AT TIME ZONE {VietnamDate.Zone})::date BETWEEN d.starts_on AND d.ends_on),s.in_place
             FROM request_steps s JOIN requests r ON r.id=s.request_id LEFT JOIN users u ON u.id=s.decided_by
             WHERE s.request_id=@id ORDER BY s.step_no
             """, connection, transaction);
         command.Parameters.AddWithValue("id", id);
         return await Sql.ReadAllAsync(command, row => new RequestStep(row.GetInt16(0), row.GetString(1), Sql.ReadValue<DateTime>(row, 2),
-            Sql.ReadValue<DateTime>(row, 3), Sql.ReadText(row, 4), row.GetBoolean(8), Sql.ReadText(row, 5), Sql.ReadText(row, 6),
+            Sql.ReadValue<DateTime>(row, 3), Sql.ReadText(row, 4), row.GetBoolean(8), row.GetBoolean(9), Sql.ReadText(row, 5), Sql.ReadText(row, 6),
             row.GetBoolean(7)), ct);
     }
 
@@ -96,20 +99,34 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         if (requestId is null && !scope.CanWriteClasses) return (null, Refusal.NotAllowed);
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var lecturer = scope.Person;
-        if (requestId is { } id)
-        {
-            var delegation = await DelegationSql.FindAsync(connection, transaction, scope, ct);
-            var record = await RequestSql.FindAsync(connection, transaction, id, scope, delegation is not null, ct);
-            if (record is null) return (null, RequestRules.Missing);
-            if (RequestRules.Edit.Check(record.Facts, scope) is { } refusal) return (null, refusal);
-            if (record.Item.Kind != RequestKind.ClassChange) return (null, new(400, "Hãy chọn đơn đổi lịch giảng."));
-            lecturer = record.Facts.Author;
-        }
+        var (lecturer, kind, refusal) = await FindAuthorAsync(connection, transaction, requestId, scope, ct);
+        if (refusal is not null) return (null, refusal);
+        if (kind is not (null or RequestKind.ClassChange)) return (null, new(400, "Hãy chọn đơn đổi lịch giảng."));
 
         await using var command = new NpgsqlCommand(RequestSql.SemesterById, connection, transaction);
         var semester = await RequestSql.ReadSemesterAsync(command, semesterId, ct);
         if (semester is null) return (null, new(400, "Hãy chọn một học kỳ."));
         return (new { semester.StartsOn, semester.EndsOn, classes = await timetable.ReadAsync(connection, transaction, lecturer, semesterId, ct) }, null);
+    }
+
+    /// <summary>What the days that somebody types into a leave or travel request meet, before it is sent.</summary>
+    internal async Task<(object? Absence, Refusal? Refusal)> AbsenceAsync(Period days, Guid? requestId, RequestScope scope, CancellationToken ct)
+    {
+        if (!scope.CanCreate) return (null, Refusal.NotAllowed);
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var (author, _, refusal) = await FindAuthorAsync(connection, transaction, requestId, scope, ct);
+        return refusal is null ? (await absences.FindAsync(connection, transaction, author, requestId, days, ct), null) : (null, refusal);
+    }
+
+    /// <summary>A Secretary also edits what others wrote, and the form then shows the classes of the author.</summary>
+    private static async Task<(Guid Author, string? Kind, Refusal? Refusal)> FindAuthorAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Guid? requestId, RequestScope scope, CancellationToken ct)
+    {
+        if (requestId is not { } id) return (scope.Person, null, null);
+        var delegation = await DelegationSql.FindAsync(connection, transaction, scope, ct);
+        var record = await RequestSql.FindAsync(connection, transaction, id, scope, delegation is not null, ct);
+        return record is null ? (default, null, RequestRules.Missing)
+            : (record.Facts.Author, record.Item.Kind, RequestRules.Edit.Check(record.Facts, scope));
     }
 }

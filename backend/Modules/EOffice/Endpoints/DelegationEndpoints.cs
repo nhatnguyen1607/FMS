@@ -13,12 +13,12 @@ internal static class DelegationEndpoints
     {
         var delegations = api.MapGroup("/delegations");
         delegations.MapGet("", (HttpContext http, DelegationStore store, CancellationToken ct) =>
-            ReadAsync(http, async scope => scope.Role == "Dean" ? Results.Ok(await store.ReadAsync(scope, ct)) : Forbidden()));
+            ReadAsync(http, async scope => scope.Active.IsDeanInPerson ? Results.Ok(await store.ReadAsync(scope, ct)) : Forbidden()));
         delegations.MapPost("", (DelegationInput input, HttpContext http, DelegationStore store, CancellationToken ct) =>
-            ChangeAsync(http, async scope => scope.Role == "Dean"
+            ChangeAsync(http, async scope => scope.Active.IsDeanInPerson
                 ? AnswerNew(await store.CreateAsync(input, scope, GetActor(http), ct)) : Forbidden()));
         delegations.MapPost("/{id:guid}/end", (Guid id, HttpContext http, DelegationStore store, CancellationToken ct) =>
-            ChangeAsync(http, async scope => scope.Role == "Dean"
+            ChangeAsync(http, async scope => scope.Active.IsDeanInPerson
                 ? Answer(await store.EndAsync(id, scope, GetActor(http), ct)) : Forbidden()));
     }
 }

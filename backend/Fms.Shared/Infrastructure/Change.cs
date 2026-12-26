@@ -7,7 +7,12 @@ namespace Fms.Shared.Infrastructure;
 public sealed class Change(NpgsqlConnection connection, NpgsqlTransaction transaction, Actor actor, IAuditLog audit,
     INotificationSender notifications, CancellationToken ct) : IAsyncDisposable
 {
-    public const string DeansOfFaculty = "role='Dean' AND faculty_id=@place";
+    /// <summary>Everybody who decides for the Dean today, also the Vice Dean who acts in that role.</summary>
+    public const string DeansOfFaculty = """
+        (role='Dean' OR (role='ViceDean' AND EXISTS (
+            SELECT 1 FROM acting_deans WHERE person_id=user_id AND for_faculty=faculty_id))) AND faculty_id=@place
+        """;
+    public const string DeansInPerson = "role='Dean' AND faculty_id=@place";
     public const string SecretariesOfFaculty = "role='Secretary' AND faculty_id=@place";
     public const string HeadsOfDepartment = "role='DepartmentHead' AND department_id=@place";
 

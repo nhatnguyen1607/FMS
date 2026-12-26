@@ -13,28 +13,33 @@ Requests approved online: leave, travel, class changes, internship letters and p
 
 | Role | Sees | May do |
 | --- | --- | --- |
-| Lecturer | Own requests | Write and submit own requests, withdraw before a decision |
-| DepartmentHead | Own requests and submitted requests of the department | Write and submit own requests, withdraw before a decision, decide the department step |
-| Dean | Submitted requests of the faculty | Decide the faculty step, grant and end delegations |
-| ViceDean | Submitted requests of the faculty during a valid delegation | Decide the faculty step during that delegation |
-| Secretary | Submitted requests and referral drafts of the faculty | Write referral letters, edit before a decision |
+| Lecturer | Own requests | Write and submit own requests, withdraw before a decision, copy a closed one, ask to cancel an approved one |
+| DepartmentHead | Own requests and submitted requests of the department | The same as a Lecturer, and decide the department step |
+| Dean | Submitted requests of the faculty | Decide the faculty step, a department step that waits over 48 hours and cancellations, grant and end delegations |
+| ViceDean | Own requests, and submitted requests of the faculty during a valid delegation | The same as a Lecturer, and decide like the Dean during that delegation |
+| Secretary | Own requests, submitted requests and referral drafts of the faculty | Write referral letters and own requests except class changes, edit before a decision |
 | Admin IT | Submitted requests of the whole school | Read |
 
-`RequestScope` restricts reads. `RequestRules` drives both the actions in a detail and changes. A Dean cannot create requests in their faculty under another role. An author never decides their own request, and only reads it while working as Dean, Vice Dean or Admin IT.
+`RequestScope` restricts reads. `RequestRules` drives both the actions in a detail and changes. A Dean cannot create requests in their faculty under another role. An author never decides their own request, and only reads it while working as Dean or Admin IT.
 
 ## Interfaces
 
 - Uses: `ILecturerTimetable` from Teaching, `IFileStore` from Files, and the shared current user, audit and notification interfaces.
 - Offers: `IClassDay`, the timetable for a date after approved class moves, and the day lock shared with Labs.
 - Uses room bookings through `IRoomBookings`, implemented by Labs.
-- Implements: `IRecordNames` for requests and delegations, `IRoleRevocation` to end delegations, and `ILateHistory` to record delegations that ran out, once, before the history is read.
+- Offers the view `acting_deans`, which `Change.DeansOfFaculty` reads for messages to the Dean.
+- Implements: `IDelegatedRoles` for a Vice Dean who acts as the Dean, `IRecordNames` for requests and delegations, `IRoleRevocation` to end delegations, and `ILateHistory` to record delegations that ran out, once, before the history is read.
 
 ## Business rules
 
 - With `overdue=true`, sort by the time the current step started, oldest first, within the existing scope.
 
 - A referral letter is for an internship, so students who were expelled or have graduated get no new one and none is submitted or edited for them. FMS chose this; the school has not described it. Letters already sent stay readable and can be decided.
-- Submission records the approver roles. Referral letters and requests from a department head in their own department go straight to the Dean. Other requests start at the department step.
+- Submission records the approver roles. Referral letters and requests from a department head in their own department go straight to the Dean. Requests of a Vice Dean and a Secretary have no department and also go straight to the Dean. Other requests start at the department step.
+- When the department step is overdue, the Dean or the delegated Vice Dean may decide it too (`in_place`). Their approval counts for both steps, and the department head is told.
+- An approved request holds until the faculty confirms the cancellation that the author asked for, then it is `CANCELLED`. Not once its days have passed. A cancelled class change needs the old time to be free again.
+- `AbsenceReader` tells the author and the approver about a leave or travel request: days in the past, other requests for these days and the classes they teach. It only warns. FMS chose these four rules; the school has not described them.
+- A delegation covers requests only or everything (`covers`). With everything, the Vice Dean gets the role of the Dean until its last day, in every module. `Assignment.IsDeanInPerson` keeps granting delegations and closing a year with the Dean.
 - The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam. A delegation ends when the Dean who gave it loses that role in the faculty.
 - Changes to existing requests lock the row and compare the version. Class changes also lock by new day and by session. A decision holds the delegation it relies on, so the Dean cannot end it halfway.
 - An approved class change frees its original slot and takes the new one. A class code is unique in a semester, so one session is moved once in the whole school.

@@ -18,7 +18,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
         await using var change = await changes.StartAsync(actor, ct);
         var (department, denied) = await ReadAuthorScopeAsync(change, scope);
         if (denied is not null) return (null, denied);
-        if (scope.Role == "Secretary" ? input.Kind != RequestKind.Referral : !RequestKind.Own.Contains(input.Kind))
+        if (!RequestKind.For(scope.Role).Contains(input.Kind))
             return (null, new(400, "Hãy chọn loại đơn phù hợp với vai trò của bạn."));
 
         var (content, move, refusal) = await ReadAsync(change, input, input.Kind, scope.Person, scope.Faculty!.Value, null);
@@ -155,7 +155,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
     private static async Task<(Guid? Department, Refusal? Refusal)> ReadAuthorScopeAsync(Change change, RequestScope scope)
     {
         if (await RequestWorkflow.IsDeanAsync(change, scope.Person, scope.Faculty!.Value)) return (null, RequestWorkflow.DeanWritesNothing);
-        return await AuthorDepartment.FindAsync(change, scope.Role, scope.Faculty, scope.Department);
+        return scope.IsOutsideDepartments ? (null, null) : await AuthorDepartment.FindAsync(change, scope.Role, scope.Faculty, scope.Department);
     }
 
     private static void AddContent(NpgsqlCommand command, RequestContent content, Guid? file)

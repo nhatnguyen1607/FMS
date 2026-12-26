@@ -67,7 +67,7 @@ public sealed class RemainingTableConstraintTests(DatabaseFixture database) : Ta
     [InlineData("requests_amount", "UPDATE requests SET amount=NULL WHERE id=@purchase")]
     [InlineData("requests_amount", "UPDATE requests SET amount=1 WHERE id=@request")]
     [InlineData("requests_amount_check", "UPDATE requests SET amount=0 WHERE id=@purchase")]
-    [InlineData("requests_department_scope", "UPDATE requests SET department_id=NULL WHERE id=@request")]
+    [InlineData("requests_department_scope", "UPDATE requests SET department_id=(SELECT department_id FROM requests WHERE id=@request) WHERE id=@referral")]
     [InlineData("requests_department", "UPDATE requests SET faculty_id=(SELECT id FROM faculties WHERE id<>@faculty LIMIT 1) WHERE id=@request")]
     [InlineData("request_steps_pkey", "INSERT INTO request_steps (request_id,step_no,approver_role) VALUES (@request,1,'Dean')")]
     [InlineData("request_steps_waiting", "UPDATE request_steps SET received_at=now() WHERE request_id=@request")]

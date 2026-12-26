@@ -2,7 +2,7 @@ import { AppLink } from '../../shared/AppLink';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { eofficeAddress } from './eoffice-address';
 import type { EOfficeView } from './eoffice-address';
-import { delegationStates, overdueLabel, requestStatuses } from './eoffice-api';
+import { cancelWaitingLabel, delegationStates, overdueLabel, requestStatuses } from './eoffice-api';
 import type { DelegationState, RequestStatus } from './eoffice-api';
 
 export type OpenView = (view: EOfficeView) => void;
@@ -14,6 +14,10 @@ export function RequestStatusBadge({ status }: { status: RequestStatus }) {
 
 export function OverdueBadge() {
   return <StatusBadge tone="danger">{overdueLabel}</StatusBadge>;
+}
+
+export function CancelWaitingBadge() {
+  return <StatusBadge tone="warning">{cancelWaitingLabel}</StatusBadge>;
 }
 
 export function DelegationStateBadge({ state }: { state: DelegationState }) {

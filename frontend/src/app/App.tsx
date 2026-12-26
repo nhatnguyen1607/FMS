@@ -74,7 +74,7 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'my-workload') return 'Giờ của tôi';
   if (view.area === 'requests') return view.id === null ? 'Đơn từ' : 'Chi tiết đơn từ';
   if (view.area === 'my-requests') return 'Đơn của tôi';
-  if (view.area === 'delegations') return 'Ủy quyền duyệt đơn';
+  if (view.area === 'delegations') return 'Ủy quyền';
   if (view.area === 'labs') return view.id === null ? 'Phòng và thiết bị' : 'Chi tiết phòng Lab';
   if (view.area === 'lab-bookings') return view.id === null ? 'Lịch đặt phòng' : 'Chi tiết lịch đặt phòng';
   if (view.area === 'equipment-reports') return 'Phiếu báo hỏng';

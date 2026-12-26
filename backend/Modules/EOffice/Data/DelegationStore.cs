@@ -6,10 +6,10 @@ using Npgsql;
 
 namespace Fms.EOffice.Data;
 
-internal sealed record DelegationInput(Guid? ViceDeanId, DateOnly? StartsOn, DateOnly? EndsOn);
+internal sealed record DelegationInput(Guid? ViceDeanId, DateOnly? StartsOn, DateOnly? EndsOn, string? Covers);
 internal sealed record ViceDean(Guid Id, string Name, string? Portfolio);
 internal sealed record DelegationItem(Guid Id, ViceDean ViceDean, DateOnly StartsOn, DateOnly EndsOn, string DelegatedBy,
-    DateTime? EndedAt, string State);
+    DateTime? EndedAt, string State, string Covers);
 
 internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit, INotificationSender messages)
 {
@@ -22,7 +22,7 @@ internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit
         """;
     private const string Items = $"""
         SELECT d.id,d.vice_dean_id,u.full_name,candidate.portfolio,d.starts_on,d.ends_on,author.full_name,d.ended_at,
-            CASE WHEN NOT {DelegationSql.Open} THEN 'ENDED' WHEN d.starts_on>{VietnamDate.Today} THEN 'UPCOMING' ELSE 'ACTIVE' END
+            CASE WHEN NOT {DelegationSql.Open} THEN 'ENDED' WHEN d.starts_on>{VietnamDate.Today} THEN 'UPCOMING' ELSE 'ACTIVE' END,d.covers
         FROM delegations d JOIN users u ON u.id=d.vice_dean_id JOIN users author ON author.id=d.delegated_by
         LEFT JOIN LATERAL (SELECT a.portfolio FROM assignments a WHERE a.user_id=d.vice_dean_id AND a.faculty_id=d.faculty_id
             AND a.role='ViceDean' ORDER BY a.portfolio LIMIT 1) candidate ON true
@@ -55,21 +55,24 @@ internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit
             return (null, new(400, "Ngày bắt đầu không được trước hôm nay và ngày kết thúc không được trước ngày bắt đầu."));
 
         await using var candidate = change.CreateCommand($"SELECT id FROM ({Candidates}) options WHERE id=@candidate");
+        var covers = input.Covers ?? "REQUESTS";
+        if (covers is not ("REQUESTS" or "ALL")) return (null, new(400, "Hãy chọn việc được ủy quyền."));
         scope.Add(candidate);
         Sql.AddId(candidate, "candidate", input.ViceDeanId);
         if (await candidate.ExecuteScalarAsync(ct) is not Guid viceDean) return (null, new(400, "Hãy chọn một Phó Trưởng khoa của Khoa."));
         try
         {
             await using var command = change.CreateCommand("""
-                INSERT INTO delegations (faculty_id,vice_dean_id,starts_on,ends_on,delegated_by)
-                VALUES (@faculty,@candidate,@startsOn,@endsOn,@person) RETURNING id
+                INSERT INTO delegations (faculty_id,vice_dean_id,starts_on,ends_on,delegated_by,covers)
+                VALUES (@faculty,@candidate,@startsOn,@endsOn,@person,@covers) RETURNING id
                 """);
             scope.Add(command);
             command.Parameters.AddWithValue("candidate", viceDean);
             command.Parameters.AddWithValue("startsOn", start);
             command.Parameters.AddWithValue("endsOn", end);
+            command.Parameters.AddWithValue("covers", covers);
             var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
-            await change.RecordAsync("delegation.created", Table, id, null, new { viceDeanId = viceDean, startsOn = start, endsOn = end });
+            await change.RecordAsync("delegation.created", Table, id, null, new { viceDeanId = viceDean, startsOn = start, endsOn = end, covers });
             await change.NotifyAsync("delegation.created", Table, id, [viceDean]);
             await change.CommitAsync();
             return (id, null);
@@ -118,5 +121,5 @@ internal sealed class DelegationStore(NpgsqlDataSource database, IAuditLog audit
 
     private static DelegationItem ReadItem(NpgsqlDataReader row) =>
         new(row.GetGuid(0), new(row.GetGuid(1), row.GetString(2), Sql.ReadText(row, 3)), row.GetFieldValue<DateOnly>(4),
-            row.GetFieldValue<DateOnly>(5), row.GetString(6), Sql.ReadValue<DateTime>(row, 7), row.GetString(8));
+            row.GetFieldValue<DateOnly>(5), row.GetString(6), Sql.ReadValue<DateTime>(row, 7), row.GetString(8), row.GetString(9));
 }

@@ -36,6 +36,15 @@ export function RequestFacts({ request }: { request: RequestDetail }) {
   </dl>;
 }
 
+/** Shown while the faculty decides about the cancellation, and after the request is cancelled. */
+export function CancelReason({ request }: { request: RequestDetail }) {
+  if (!request.cancelReason || !request.cancelRequestedAt) return null;
+  return <div className="request-notes" role="note">
+    <strong>{request.status === 'CANCELLED' ? 'Đơn đã hủy' : 'Người tạo xin hủy đơn, chờ Trưởng khoa xác nhận'}</strong>
+    <p>Lý do: {request.cancelReason} <span className="workspace-muted workspace-tabular">({formatTime(request.cancelRequestedAt)})</span></p>
+  </div>;
+}
+
 function describeDate(day: string): string {
   return `${weekdayName(weekdayOf(day))}, ${formatDay(day)}`;
 }

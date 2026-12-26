@@ -73,7 +73,7 @@ internal sealed class ProposalChanges(NpgsqlDataSource database, IAuditLog audit
     /// <summary>Nobody could approve what the Dean of the faculty writes, also under another role.</summary>
     private static async Task<Refusal?> CheckDeanAsync(Change change, ProposalSql sql, ResearchScope scope)
     {
-        var deans = await change.FindPeopleAsync(Change.DeansOfFaculty, scope.FacultyId!.Value);
+        var deans = await change.FindPeopleAsync(Change.DeansInPerson, scope.FacultyId!.Value);
         if (!deans.Contains(change.ActorId)) return null;
         return new(403, $"{RoleLabels.DisplayName("Dean")} chưa {(sql == ProposalSql.Projects ? "đăng ký đề tài" : "lập kế hoạch hội thảo")} trên FMS được.");
     }

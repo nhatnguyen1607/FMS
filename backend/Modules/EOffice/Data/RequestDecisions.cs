@@ -19,11 +19,15 @@ internal sealed class RequestDecisions(RequestChanges changes, ClassChanges clas
             if (rejection is null && facts.Kind == RequestKind.ClassChange && await classes.CheckAgainAsync(change, id) is { } clash) return clash;
             var step = facts.Current!;
             var result = rejection is null ? "APPROVED" : "REJECTED";
+            var inPlace = step.Role == "DepartmentHead" && scope.Role != "DepartmentHead";
+            // The Dean who approves in place of the head has said yes to both steps and is not asked again.
             await using var decide = change.CreateCommand("""
-                UPDATE request_steps SET decided_by=@person,decided_at=clock_timestamp(),decided_ip=@ip,result=@result,
-                    reason=@reason,updated_at=clock_timestamp()
-                WHERE request_id=@id AND step_no=@step
+                UPDATE request_steps SET received_at=coalesce(received_at,moment.at),decided_by=@person,decided_at=moment.at,decided_ip=@ip,
+                    result=@result,reason=@reason,updated_at=moment.at,in_place=@inPlace AND step_no=@step
+                FROM (SELECT clock_timestamp() AS at) moment
+                WHERE request_id=@id AND (step_no=@step OR (@inPlace AND @result='APPROVED' AND step_no>@step))
                 """);
+            decide.Parameters.AddWithValue("inPlace", inPlace);
             decide.Parameters.AddWithValue("person", scope.Person);
             decide.Parameters.AddWithValue("ip", NpgsqlDbType.Inet, (object?)actor.IpAddress ?? DBNull.Value);
             decide.Parameters.AddWithValue("result", result);
@@ -32,12 +36,15 @@ internal sealed class RequestDecisions(RequestChanges changes, ClassChanges clas
             Sql.AddText(decide, "reason", reason);
             await decide.ExecuteNonQueryAsync(ct);
 
-            var forwarded = result == "APPROVED" && step.Role == "DepartmentHead";
+            var forwarded = result == "APPROVED" && step.Role == "DepartmentHead" && !inPlace;
             var status = forwarded ? RequestStatus.Pending : result;
             await SetStatusAsync(change, id, status);
             await change.RecordAsync(rejection is null ? "request.approved" : "request.rejected", RequestChanges.Table, id,
                 new { facts.Status },
-                new { step.StepNo, step.Role, status, byDelegation = scope.Role == "ViceDean", reason });
+                new { step.StepNo, step.Role, status, byDelegation = scope.ActsForDean && (inPlace || step.Role == "Dean"), inPlace, reason });
+            if (inPlace)
+                await change.NotifyAsync("request.decided_in_place", RequestChanges.Table, id,
+                    await RequestWorkflow.RecipientsAsync(change, facts, "DepartmentHead"));
 
             if (forwarded)
             {

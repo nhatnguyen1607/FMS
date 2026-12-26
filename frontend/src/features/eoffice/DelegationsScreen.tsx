@@ -9,8 +9,8 @@ import { useServerData } from '../../shared/server-data';
 import { portfolioLabels } from '../../shared/session';
 import { useAction } from '../../shared/use-action';
 import { emptyDelegationDraft, findDelegationProblem } from './delegation-form';
-import { noViceDeanNotice } from './eoffice-api';
-import type { DelegationItem, DelegationsResponse, ViceDeanCandidate } from './eoffice-api';
+import { delegationCovers, noViceDeanNotice } from './eoffice-api';
+import type { DelegationCover, DelegationItem, DelegationsResponse, ViceDeanCandidate } from './eoffice-api';
 import { DelegationStateBadge } from './EOfficeParts';
 
 export function DelegationsScreen() {
@@ -69,11 +69,12 @@ export function DelegationsScreen() {
     )}
     {data.data && <section className="workspace-panel" aria-label="Danh sách ủy quyền" aria-busy={data.loading}>
       {items.length > 0
-        ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng ủy quyền duyệt đơn">
+        ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng ủy quyền">
           <table className="workspace-table workspace-stack-table">
             <thead><tr>
               <th scope="col">{roleLabels.ViceDean}</th>
               <th scope="col">Thời gian</th>
+              <th scope="col">Việc được ủy quyền</th>
               <th scope="col">Người ủy quyền</th>
               <th scope="col">Trạng thái</th>
               <th scope="col">Thao tác</th>
@@ -84,6 +85,7 @@ export function DelegationsScreen() {
                 {item.viceDean.portfolio && <span className="request-code">{portfolioLabels[item.viceDean.portfolio]}</span>}
               </th>
               <td data-label="Thời gian" className="workspace-tabular">{formatDay(item.startsOn)} – {formatDay(item.endsOn)}</td>
+              <td data-label="Việc được ủy quyền">{delegationCovers[item.covers]}</td>
               <td data-label="Người ủy quyền">{item.delegatedBy}</td>
               <td data-label="Trạng thái">
                 <div className="badge-list">
@@ -103,7 +105,7 @@ export function DelegationsScreen() {
         </div>
         : <p className="workspace-empty">
           {candidates.length > 0
-            ? 'Chưa có lượt ủy quyền nào. Chọn Ủy quyền để giao quyền duyệt đơn cho Phó Trưởng khoa.'
+            ? 'Chưa có lượt ủy quyền nào. Chọn Ủy quyền để giao việc duyệt cho Phó Trưởng khoa khi bạn vắng.'
             : 'Chưa có lượt ủy quyền nào.'}
         </p>}
     </section>}
@@ -116,7 +118,7 @@ export function DelegationsScreen() {
       error={endSent ? action.error : ''}
       onConfirm={confirmEnd}
       onClose={closeEndDialog}>
-      <p>Kết thúc ủy quyền duyệt đơn của <strong>{ending.viceDean.name}</strong> ({formatDay(ending.startsOn)} – {formatDay(ending.endsOn)}) ngay bây giờ?</p>
+      <p>Kết thúc ủy quyền của <strong>{ending.viceDean.name}</strong> ({formatDay(ending.startsOn)} – {formatDay(ending.endsOn)}) ngay bây giờ?</p>
     </ConfirmDialog>}
   </>;
 }
@@ -145,14 +147,15 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
         viceDeanId: draft.viceDeanId,
         startsOn: draft.startsOn,
         endsOn: draft.endsOn,
+        covers: draft.covers,
       },
-      success: 'Đã tạo ủy quyền duyệt đơn.',
+      success: 'Đã tạo ủy quyền.',
       onSuccess: onDone,
     });
   }
 
   return <form className="workspace-panel workspace-form eoffice-form" noValidate onSubmit={submit}>
-    <h2>Ủy quyền duyệt đơn</h2>
+    <h2>Ủy quyền cho Phó Trưởng khoa</h2>
     <div className="workspace-form-grid">
       <label>{roleLabels.ViceDean}
         <select
@@ -165,6 +168,14 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
               {candidate.name}{candidate.portfolio ? ` · ${portfolioLabels[candidate.portfolio]}` : ''}
             </option>
           ))}
+        </select>
+      </label>
+      <label>Việc được ủy quyền
+        <select
+          value={draft.covers}
+          disabled={action.busy}
+          onChange={event => setDraft(old => ({ ...old, covers: event.target.value as DelegationCover }))}>
+          {Object.entries(delegationCovers).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
         </select>
       </label>
       <label>Từ ngày
@@ -184,6 +195,10 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
           onChange={event => { setDraft(old => ({ ...old, endsOn: event.target.value })); setProblem(''); }} />
       </label>
     </div>
+    {draft.covers === 'ALL' && <p className="workspace-hint">
+      Trong thời gian này, Phó Trưởng khoa chọn được vai trò Trưởng khoa ở đầu trang để duyệt phân công, hội đồng, đề cương, nghiên cứu, hệ số và đơn từ.
+      Riêng ủy quyền và chốt năm học vẫn chỉ bạn làm được.
+    </p>}
     {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
     {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
     <div className="workspace-inline">

@@ -13,4 +13,5 @@ export const requestStatusLabels = {
   APPROVED: 'Đã duyệt',
   REJECTED: 'Bị từ chối',
   WITHDRAWN: 'Đã rút',
+  CANCELLED: 'Đã hủy',
 } as const;

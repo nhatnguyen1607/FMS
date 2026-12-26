@@ -264,6 +264,76 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         Assert.Equal(0, options.GetProperty("classes").GetArrayLength());
     }
 
+    [Fact]
+    public async Task A_cancelled_move_gives_the_old_time_back_only_while_nobody_else_took_it()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
+        var first = await ApproveAsync(Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 7, 9));
+        Assert.Equal((HttpStatusCode.Conflict, "Thời gian trong đơn đã qua nên không hủy được nữa."),
+            await scenario.MoveAsync(scenario.Author, first, "cancel", "Không cần đổi nữa"));
+        var second = await ApproveAsync(Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-17", 1, 3));
+        // The timetable of the tests lies in the past, so both moves go ten years ahead on the same weekdays.
+        await using (var ahead = database.Source.CreateCommand(
+            "UPDATE class_changes SET old_date=old_date+3654,new_date=new_date+3654 WHERE request_id=ANY(@ids)"))
+        {
+            ahead.Parameters.AddWithValue("ids", new[] { first, second });
+            await ahead.ExecuteNonQueryAsync(Cancel);
+        }
+
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, first, "cancel", "Không cần đổi nữa")).Status);
+        var (status, message) = await scenario.MoveAsync(scenario.Dean, first, "cancel/approve");
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.StartsWith("Buổi học chưa trở về lịch cũ được. Giảng viên", message, StringComparison.Ordinal);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, second, "cancel", "Không cần đổi nữa")).Status);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, second, "cancel/approve")).Status);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, first, "cancel/approve")).Status);
+        Assert.Equal("CANCELLED", (await scenario.ReadAsync(first)).GetProperty("status").GetString());
+
+        async Task<Guid> ApproveAsync(Dictionary<string, string> form)
+        {
+            var id = await SubmitAsync(scenario, form);
+            Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+            Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, id, "approve")).Status);
+            return id;
+        }
+    }
+
+    [Fact]
+    public async Task A_leave_shows_the_classes_it_misses_at_their_moved_time_and_other_requests_for_these_days()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
+        var move = await SubmitAsync(scenario, Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 7, 9));
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, move, "approve")).Status);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, move, "approve")).Status);
+
+        const string week = $"{Requests}/absence?startsOn=2026-08-17&endsOn=2026-08-23";
+        var absence = await GetAsync(scenario.Author, week);
+        Assert.True(absence.GetProperty("startsInPast").GetBoolean());
+        Assert.Empty(absence.GetProperty("others").EnumerateArray());
+        Assert.Equal([$"{scenario.Class("B")} 2026-08-18 4", $"{scenario.Class("A")} 2026-08-19 7"], Classes(absence));
+
+        var leave = Form();
+        (leave["startsOn"], leave["endsOn"]) = ("2026-08-18", "2026-08-18");
+        var id = await SubmitAsync(scenario, leave);
+        Assert.Equal([$"{scenario.Class("B")} 2026-08-18 4"], Classes((await scenario.ReadAsync(id, scenario.Head)).GetProperty("absence")));
+        Assert.Empty((await scenario.ReadAsync(id)).GetProperty("absence").GetProperty("others").EnumerateArray());
+        Assert.Equal(id, Assert.Single((await GetAsync(scenario.Author, week)).GetProperty("others").EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Empty(Classes(await GetAsync(scenario.Vice, week)));
+
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Dean, week));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(scenario.Vice, $"{week}&requestId={id}"));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(scenario.Author, $"{Requests}/absence?startsOn=2026-08-23&endsOn=2026-08-17"));
+
+        static string[] Classes(System.Text.Json.JsonElement found) => [.. found.GetProperty("classes").EnumerateArray().Select(item =>
+            $"{item.GetProperty("classCode").GetString()} {item.GetProperty("day").GetString()} {item.GetProperty("firstPeriod").GetInt32()}")];
+    }
+
     private static async Task<Guid> SubmitAsync(EOfficeScenario scenario, Dictionary<string, string> form, HttpClient? browser = null)
     {
         form["submit"] = "true";

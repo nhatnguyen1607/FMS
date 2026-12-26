@@ -73,6 +73,7 @@ export type DashboardRequestItem = {
   author: { name: string };
   createdAt: string;
   current: { receivedAt: string; overdue: boolean } | null;
+  cancelRequestedAt: string | null;
 };
 
 export type DashboardPlanItem = {
