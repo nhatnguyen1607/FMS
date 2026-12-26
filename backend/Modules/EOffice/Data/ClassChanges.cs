@@ -14,8 +14,8 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         c.new_date,c.new_first_period,c.new_last_period,c.new_room
         """;
 
-    internal async Task<(ClassChange? Move, Refusal? Refusal)> CheckAsync(Change change, Guid author, Guid faculty,
-        Guid? id, ProposedClassChange input)
+    internal async Task<(ClassChange? Move, Refusal? Refusal)> CheckAsync(Change change, Guid author, Guid? id,
+        ProposedClassChange input)
     {
         await change.LockTextAsync($"request-timetable:{author}");
         var classes = await timetable.ReadAsync(author, input.SemesterId, change.Ct);
@@ -41,9 +41,9 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         if (move.OldDate == newDate && move.OldFirstPeriod == first && move.OldLastPeriod == last && session.Room == move.NewRoom)
             return (null, new(400, "Lịch mới phải khác lịch cũ."));
 
-        await change.LockTextAsync($"request-session:{faculty}:{move.SemesterId}:{move.ClassCode}:{move.OldDate:O}:{move.OldFirstPeriod}");
-        if (await IsSessionTakenAsync(change, faculty, id, move)) return (null, new(409, "Buổi học này đã có đơn đổi lịch khác."));
-        var moves = await FindMovesAsync(change, author, faculty, id, move);
+        await change.LockTextAsync($"request-session:{move.SemesterId}:{move.ClassCode}:{move.OldDate:O}:{move.OldFirstPeriod}");
+        if (await IsSessionTakenAsync(change, id, move)) return (null, new(409, "Buổi học này đã có đơn đổi lịch khác."));
+        var moves = await FindMovesAsync(change, author, [.. classes.Select(item => item.ClassCode)], id, move);
 
         foreach (var item in classes)
         {
@@ -56,7 +56,7 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
             }
         }
 
-        var clash = moves.Where(other => other.Own).Select(other => other.Move).FirstOrDefault(other =>
+        var clash = moves.Select(other => other.Move).FirstOrDefault(other =>
             other.NewDate == newDate && other.NewFirstPeriod <= last && other.NewLastPeriod >= first);
         return clash is null ? (move, null) : (null, Busy(clash.ClassCode, clash.NewRoom, newDate, clash.NewFirstPeriod, clash.NewLastPeriod));
     }
@@ -98,15 +98,14 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         row.GetFieldValue<DateOnly>(3), row.GetInt16(4), row.GetInt16(5), row.GetFieldValue<DateOnly>(6), row.GetInt16(7),
         row.GetInt16(8), row.GetString(9));
 
-    /// <summary>Several lecturers can teach one class, so requests of the whole faculty count.</summary>
-    private static async Task<bool> IsSessionTakenAsync(Change change, Guid faculty, Guid? id, ClassChange move)
+    /// <summary>Several lecturers, also of two faculties, can teach one class. Its code is unique in a semester.</summary>
+    private static async Task<bool> IsSessionTakenAsync(Change change, Guid? id, ClassChange move)
     {
         await using var command = change.CreateCommand("""
             SELECT EXISTS (SELECT 1 FROM class_changes c JOIN requests r ON r.id=c.request_id
-                WHERE r.faculty_id=@faculty AND r.id IS DISTINCT FROM @id AND r.status IN ('PENDING','APPROVED')
+                WHERE r.id IS DISTINCT FROM @id AND r.status IN ('PENDING','APPROVED')
                     AND c.semester_id=@semester AND c.class_code=@class AND c.old_date=@oldDate AND c.old_first_period=@oldFirst)
             """);
-        command.Parameters.AddWithValue("faculty", faculty);
         Sql.AddId(command, "id", id);
         command.Parameters.AddWithValue("semester", move.SemesterId);
         command.Parameters.AddWithValue("class", move.ClassCode);
@@ -115,23 +114,24 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         return (bool)(await command.ExecuteScalarAsync(change.Ct))!;
     }
 
-    /// <summary>The moves of the author onto the new day, and the approved ones of the faculty that free a session on it.</summary>
-    private static async Task<List<(ClassChange Move, bool Approved, bool Own)>> FindMovesAsync(Change change, Guid author, Guid faculty,
+    /// <summary>The moves of the author onto the new day, and the approved ones of the own classes from or onto it, whoever asked.</summary>
+    private static async Task<List<(ClassChange Move, bool Approved)>> FindMovesAsync(Change change, Guid author, string[] classes,
         Guid? id, ClassChange move)
     {
         await using var command = change.CreateCommand($"""
-            SELECT {Columns},r.status='APPROVED',r.created_by=@author
+            SELECT {Columns},r.status='APPROVED'
             FROM class_changes c JOIN semesters t ON t.id=c.semester_id JOIN requests r ON r.id=c.request_id
             WHERE r.id IS DISTINCT FROM @id AND (
                 (r.created_by=@author AND r.status IN ('PENDING','APPROVED') AND c.new_date=@newDate)
-                OR (r.faculty_id=@faculty AND r.status='APPROVED' AND c.old_date=@newDate))
+                OR (r.status='APPROVED' AND c.semester_id=@semester AND c.class_code=ANY(@classes) AND @newDate IN (c.old_date,c.new_date)))
             ORDER BY c.new_first_period,r.id
             """);
         command.Parameters.AddWithValue("author", author);
-        command.Parameters.AddWithValue("faculty", faculty);
+        command.Parameters.AddWithValue("semester", move.SemesterId);
+        command.Parameters.AddWithValue("classes", classes);
         Sql.AddId(command, "id", id);
         command.Parameters.AddWithValue("newDate", move.NewDate);
-        return await Sql.ReadAllAsync(command, row => (Read(row), row.GetBoolean(10), row.GetBoolean(11)), change.Ct);
+        return await Sql.ReadAllAsync(command, row => (Read(row), row.GetBoolean(10)), change.Ct);
     }
 
     private static bool IsMoved(ClassChange move, TaughtClass item, WeeklySession session, DateOnly day, Guid semester) =>

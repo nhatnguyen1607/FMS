@@ -100,7 +100,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
             if (record.Facts.Kind == "CLASS_CHANGE")
             {
                 var saved = (await ClassChanges.FindAsync(change.Connection, change.Transaction, id, ct))!;
-                var (move, refusal) = await classes.CheckAsync(change, record.Facts.Author, record.Facts.Faculty, id, ProposedClassChange.From(saved));
+                var (move, refusal) = await classes.CheckAsync(change, record.Facts.Author, id, ProposedClassChange.From(saved));
                 if (refusal is not null) return refusal;
                 if (move != saved) await ClassChanges.SaveAsync(change, id, move!);
             }
@@ -131,7 +131,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
             if (await command.ExecuteScalarAsync(change.Ct) is null) return (null, null, new(400, "Hãy chọn một sinh viên của Khoa."));
         }
         if (kind != "CLASS_CHANGE") return (content, null, null);
-        var (move, wrong) = await classes.CheckAsync(change, author, faculty, id, input.ReadClassChange());
+        var (move, wrong) = await classes.CheckAsync(change, author, id, input.ReadClassChange());
         return (content, move, wrong);
     }
 

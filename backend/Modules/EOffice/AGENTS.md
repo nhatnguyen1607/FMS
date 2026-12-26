@@ -32,7 +32,7 @@ Requests approved online: leave, travel, class changes, internship letters and p
 - Submission records the approver roles. Referral letters and requests from a department head in their own department go straight to the Dean. Other requests start at the department step.
 - The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam.
 - Changes to existing requests lock the row and compare the version. Class changes also lock by author and by session. A decision holds the delegation it relies on, so the Dean cannot end it halfway.
-- An approved class change frees its original slot for every lecturer of the class. The training office still owns and updates the timetable.
+- An approved class change frees its original slot and takes the new one for every lecturer of the class. A class code is unique in a semester, so one session is moved once in the whole school. The training office still owns and updates the timetable.
 - History and messages are saved in the transaction that makes the change.
 
 ## Checks
