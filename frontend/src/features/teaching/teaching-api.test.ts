@@ -13,7 +13,7 @@ function section(id: string, lecturer: Partial<SectionLecturer> | null): Section
   };
 }
 
-const clash = { classCode: 'K2', weekday: 1, firstPeriod: 1, lastPeriod: 3, room: 'A1' };
+const clash = { classCode: 'K2', courseName: 'Lập trình', weekday: 1, firstPeriod: 1, lastPeriod: 3, room: 'A1' };
 
 describe('needsReason', () => {
   test('asks once for each lecturer above the limit', () => {

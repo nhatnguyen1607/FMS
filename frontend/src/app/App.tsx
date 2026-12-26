@@ -5,6 +5,7 @@ import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
+import { EOfficePage } from '../features/eoffice/EOfficePage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { NotificationBell } from '../features/notifications/NotificationBell';
@@ -57,6 +58,9 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'faculty-rules') return 'Hệ số và định mức';
   if (view.area === 'workloads') return 'Giờ cả năm';
   if (view.area === 'my-workload') return 'Giờ của tôi';
+  if (view.area === 'requests') return view.id === null ? 'Đơn từ' : 'Chi tiết đơn từ';
+  if (view.area === 'my-requests') return 'Đơn của tôi';
+  if (view.area === 'delegations') return 'Ủy quyền duyệt đơn';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -245,6 +249,7 @@ export function App() {
     if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
+    if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 

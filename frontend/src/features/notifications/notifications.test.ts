@@ -33,6 +33,14 @@ const allKinds = [
   'thesis_council.approved',
   'thesis_council.rejected',
   'thesis_council.reopened',
+  'request.waiting',
+  'request.forwarded',
+  'request.approved',
+  'request.rejected',
+  'request.withdrawn',
+  'request.edited',
+  'delegation.created',
+  'delegation.ended',
 ];
 
 describe('notification text', () => {

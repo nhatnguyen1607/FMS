@@ -138,6 +138,23 @@ Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa s�
 
 Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
 
+## API E-Office
+
+Địa chỉ gốc là `/api/v1`. Yêu cầu thay đổi dữ liệu gửi header `X-FMS-Request: 1`. Phạm vi xem và quyền theo vai trò nằm trong `backend/Modules/EOffice/AGENTS.md`.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /requests`, `GET /requests/{id}` | Lọc, phân trang đơn theo phạm vi, đếm theo trạng thái và xem từng bước duyệt |
+| `GET /requests/departments`, `class-options`, `students` | Bộ môn để lọc, lớp và buổi dạy, sinh viên để lập giấy giới thiệu |
+| `GET /requests/{id}/file` | Tải tệp PDF đính kèm |
+| `POST /requests`, `PUT /requests/{id}` | Tạo hoặc sửa đơn nghỉ phép, công tác, đổi lịch giảng, mua sắm vật tư hoặc giấy giới thiệu thực tập |
+| `POST /requests/{id}/submit`, `withdraw`, `approve`, `reject` | Gửi duyệt, rút đơn, duyệt hoặc từ chối kèm lý do |
+| `GET /delegations`, `POST /delegations`, `POST /delegations/{id}/end` | Trưởng khoa xem, tạo hoặc kết thúc ủy quyền duyệt đơn trong Khoa |
+
+Yêu cầu thay đổi đơn đã có gửi kèm `version`. Nếu đơn vừa được sửa, API trả về 409. Bước đang chờ quá 48 giờ được tính là quá hạn. Ngày ủy quyền tính theo giờ Việt Nam và gồm cả ngày bắt đầu lẫn ngày kết thúc.
+
+FMS ghi người duyệt, thời điểm và địa chỉ IP vào lịch sử. Đơn được duyệt không tự đổi thời khóa biểu. Phòng Đào tạo cập nhật thời khóa biểu.
+
 ## Thông báo, lịch sử và xuất Excel
 
 Địa chỉ gốc là `/api/v1`. Người dùng chỉ xem và đánh dấu thông báo của chính mình, kể cả khi đổi vai trò.

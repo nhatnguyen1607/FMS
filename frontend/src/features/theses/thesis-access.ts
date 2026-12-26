@@ -1,9 +1,9 @@
 import type { Role } from '../../shared/roles';
-import { isResearchViceDean } from '../../shared/session';
+import { isViceDeanOutsideTraining } from '../../shared/session';
 import type { ActiveRole } from '../../shared/session';
 
 export function canSeeTheses(active: ActiveRole): boolean {
-  return !isResearchViceDean(active);
+  return !isViceDeanOutsideTraining(active);
 }
 
 export function canRegister(role: Role): boolean {

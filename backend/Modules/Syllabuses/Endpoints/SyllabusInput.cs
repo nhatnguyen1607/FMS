@@ -24,8 +24,7 @@ internal sealed record SyllabusInput(SyllabusContent Content, VersionCheck Versi
         var note = InputText.Trim(form["changeNote"]);
         if (note is not null && !InputText.HasLength(note, 1, LongestNote)) return $"Nội dung thay đổi dài tối đa {LongestNote} ký tự.";
         if (ReadOutcomes(form["outcomes"], out var outcomes) is { } problem) return problem;
-        DateTimeOffset? version = DateTimeOffset.TryParse(form["version"], CultureInfo.InvariantCulture, out var read) ? read : null;
-        input = new(new(note, outcomes), new(version));
+        input = new(new(note, outcomes), VersionCheck.From(form["version"]));
         return null;
     }
 

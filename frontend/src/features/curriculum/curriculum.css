@@ -19,7 +19,6 @@
 .version-picker .workspace-button[aria-pressed="true"] { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-info-surface); }
 .version-panel { display: grid; gap: var(--space-base); padding: 20px; }
 .record-facts .wide-fact { grid-column: span 2; }
-.review-steps .is-returned > .review-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
 
 .matrix-table td, .matrix-table thead :is(.group-start, tr:last-child th:not([rowspan])) { text-align: center; }
 .matrix-table .group-start { border-left: 1px solid var(--color-border); }

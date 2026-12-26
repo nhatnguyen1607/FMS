@@ -28,7 +28,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 ## Boundaries
 
 - A module or feature uses another one only through its public interface. It never uses the other's internal types or components.
-- There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Shared lists: `semesters`, `majors`, `courses`, `students`, `programs`, `program_courses`, `program_outcomes`, `files`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
+- There is one PostgreSQL database and one schema. Foundation tables: `users`, `faculties`, `departments`, `assignments`, `audit_logs`. Shared lists: `semesters`, `majors`, `courses`, `student_classes`, `students`, `programs`, `program_courses`, `program_outcomes`, `files`. Any module may point foreign keys at them and read them with a JOIN. Only the owning module writes a table. Tables of a business module are private to it.
 - Add a table only when a requirement document asks for it and its module is being built. Never copy data that a foundation table already holds.
 - Shared code holds no business rules.
 - Faculties, departments, semesters, courses, classes with their timetables, majors, curricula with their outcomes (PLO), and the name, department, rank and degree of lecturers belong to the offices of the school. FMS receives them through `ISchoolDataSource` and only shows them. Never add an endpoint, form or button that adds, changes or deletes them, not even for Admin IT. FMS adds its own work to them: assigning lecturers, approving, and the CV part of a profile.
@@ -39,6 +39,7 @@ Faculty management system for VKU. Backend: ASP.NET Core (`net10.0`) with Postgr
 ## Names
 
 - Role names on screens: `Trưởng khoa`, `Phó Trưởng khoa`, `Trưởng Bộ môn`, `Giảng viên`, `Giáo vụ Khoa`, `Admin IT`. Admin IT works for the whole school and there is no other administrator role. Take them from `frontend/src/shared/roles.ts` or `backend/Fms.Shared/Http/RoleLabels.cs`, never write them again.
+- People read names. Screens, messages, history and Excel files show the name first and the business code beside it: `nameWithCode` in `frontend/src/shared/names.ts`, `IRecordNames` in the backend. They never show an id, a hash, a storage key or an English key.
 - Sample account codes: `<role>.<faculty>`, for example `truongkhoa.khmt`; `adminit` has no faculty. One role per account. The full list is in `backend/README.md`.
 
 ## Security

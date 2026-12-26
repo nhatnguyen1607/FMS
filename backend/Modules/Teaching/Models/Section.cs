@@ -31,7 +31,7 @@ internal sealed record Section(Guid Id, string ClassCode, int StudentCount, stri
         (Lecturer?.Clash is null ? 0 : 1);
 }
 
-internal sealed record Clash(string ClassCode, string Room, short Weekday, short FirstPeriod, short LastPeriod);
+internal sealed record Clash(string ClassCode, string CourseName, string Room, short Weekday, short FirstPeriod, short LastPeriod);
 
 internal sealed record Candidate(Guid Id, string Name, bool InDepartment, string MajorFit, bool HoursVisible, decimal? MissingHours,
     Clash? Clash);

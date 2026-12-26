@@ -74,7 +74,7 @@ function OutcomeFields({ row, programs, onChange, onRemove }: {
       <button className="workspace-button workspace-quiet" type="button" onClick={onRemove}>Xóa<span className="sr-only"> {row.code}</span></button>
     </div>
     {programs.map(program => <div className="outcome-links" role="group" aria-label={`PLO của ${program.name} mà ${row.code} đáp ứng`} key={program.id}>
-      <span>{programs.length > 1 ? `PLO của ${program.code}` : 'PLO đáp ứng'}</span>
+      <span>{programs.length > 1 ? `PLO của ${program.name}` : 'PLO đáp ứng'}</span>
       {program.outcomes.map(({ id, code, content }) => <label key={id} title={content}>
         <input type="checkbox" checked={row.links.includes(id)} onChange={() => onChange(toggleLink(row, id))} />{code}
       </label>)}

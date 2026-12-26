@@ -1,4 +1,3 @@
-using System.Globalization;
 using static Fms.Shared.Http.QueryValues;
 
 namespace Fms.Accounts.Models;
@@ -9,6 +8,9 @@ internal sealed record AuditQuery(string? Search, string? RecordType, string? So
 internal sealed record AuditFilter(string? Search, string? RecordType, string? Source, DateOnly? From, DateOnly? To,
     int Page, int PageSize)
 {
+    /// <summary>Without a type the many sign-ins and downloads are left out, so they do not bury the changes. This asks for them too.</summary>
+    internal const string EveryType = "all";
+
     internal static AuditFilter? Read(AuditQuery query)
     {
         var source = NullIfEmpty(query.Source);
@@ -16,12 +18,5 @@ internal sealed record AuditFilter(string? Search, string? RecordType, string? S
             !TryReadDay(query.From, out var from) || !TryReadDay(query.To, out var to) ||
             !TryReadPage(query.Page, out var page) || !TryReadPageSize(query.PageSize, out var pageSize)) return null;
         return new(search, NullIfEmpty(query.RecordType), source, from, to, page, pageSize);
-    }
-
-    private static bool TryReadDay(string? value, out DateOnly? day)
-    {
-        day = DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
-            ? parsed : null;
-        return day is not null || string.IsNullOrEmpty(value);
     }
 }

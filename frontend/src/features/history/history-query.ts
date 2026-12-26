@@ -1,10 +1,12 @@
 import { listPath } from '../../shared/list-query';
 import type { HistorySource } from './history-api';
-import type { RecordType } from './history-words';
+import type { everyTypeLabels, RecordType } from './history-words';
+
+export type TypeFilter = keyof typeof everyTypeLabels | RecordType;
 
 export type HistoryQuery = {
   search: string;
-  recordType: '' | RecordType;
+  recordType: TypeFilter;
   source: HistorySource;
   from: string;
   to: string;

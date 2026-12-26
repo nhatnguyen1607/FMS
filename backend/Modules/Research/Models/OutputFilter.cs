@@ -13,14 +13,14 @@ internal sealed record OutputFilter(string? Search, short? AcademicYear, Guid? F
     /// <summary>Returns null when a parameter is not valid. An empty parameter counts as absent.</summary>
     internal static OutputFilter? Read(OutputQuery query)
     {
-        var (category, status, mine) = (NullIfEmpty(query.Category), NullIfEmpty(query.Status), NullIfEmpty(query.Mine));
+        var (category, status) = (NullIfEmpty(query.Category), NullIfEmpty(query.Status));
         if (category is not null && !Models.Category.All.Contains(category)) return null;
         if (status is not null && !OutputStatus.All.Contains(status)) return null;
-        if (mine is not null && mine != "true") return null;
+        if (!TryReadFlag(query.Mine, out var mine)) return null;
         if (!TryReadSearch(query.Search, out var search) || !TryReadYear(query.AcademicYear, out var year)) return null;
         if (!TryReadId(query.FacultyId, out var faculty) || !TryReadId(query.DepartmentId, out var department)) return null;
         if (!TryReadPage(query.Page, out var page) || !TryReadPageSize(query.PageSize, out var pageSize)) return null;
-        return new(search, year, faculty, department, category, status, mine is not null, page, pageSize);
+        return new(search, year, faculty, department, category, status, mine, page, pageSize);
     }
 
     private static bool TryReadYear(string? value, out short? year)

@@ -33,8 +33,7 @@ internal sealed record DeclarationInput(OutputContent Content, string Role, Vers
         if (!AuthorRole.All.Contains(role)) return "Hãy chọn vai trò tác giả của bạn.";
         if (!TryReadNumber(form["totalAuthors"], MostAuthors, out var authors) || authors < 1)
             return $"Tổng số tác giả cần từ 1 đến {MostAuthors}.";
-        DateTimeOffset? version = DateTimeOffset.TryParse(form["version"], CultureInfo.InvariantCulture, out var read) ? read : null;
-        input = new(new((short)year, category, title, doi, issn, authors), role, new(version));
+        input = new(new((short)year, category, title, doi, issn, authors), role, VersionCheck.From(form["version"]));
         return null;
     }
 

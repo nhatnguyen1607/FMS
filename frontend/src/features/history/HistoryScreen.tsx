@@ -9,17 +9,17 @@ import { useServerData } from '../../shared/server-data';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import type { HistoryItem, HistoryPage, HistorySource } from './history-api';
 import { diffValues } from './history-diff';
+import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import type { HistoryQuery } from './history-query';
+import type { HistoryQuery, TypeFilter } from './history-query';
 import {
   describeAction,
   describeRecordType,
+  everyTypeLabels,
   hiddenValuesNotice,
-  missingRecordText,
   recordTypeLabels,
   sourceOptions,
 } from './history-words';
-import type { RecordType } from './history-words';
 
 const noun = 'lượt thao tác';
 
@@ -62,11 +62,10 @@ export function HistoryScreen({ query, onQueryChange }: {
     </SourceErrors>
     <div className="history-toolbar">
       <FilterBar label="Bộ lọc lịch sử thao tác" total={data?.total} noun={noun} active={filtered} onClear={clearFilters}>
-        <SearchFilter label="Người thực hiện" placeholder="Tên, email hoặc mã cán bộ" value={searchText} onChange={setSearchText} />
+        <SearchFilter label="Tìm kiếm" placeholder="Người, tên hoặc mã" value={searchText} onChange={setSearchText} />
         <label>Loại dữ liệu
-          <select value={query.recordType} onChange={event => change({ recordType: event.target.value as '' | RecordType })}>
-            <option value="">Tất cả loại dữ liệu</option>
-            {Object.entries(recordTypeLabels).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+          <select value={query.recordType} onChange={event => change({ recordType: event.target.value as TypeFilter })}>
+            {Object.entries({ ...everyTypeLabels, ...recordTypeLabels }).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
           </select>
         </label>
         <label>Nguồn
@@ -88,42 +87,32 @@ export function HistoryScreen({ query, onQueryChange }: {
           <table className="workspace-table workspace-stack-table history-table">
             <thead><tr>
               <th scope="col">Thời gian</th>
-              <th scope="col">Người thực hiện</th>
               <th scope="col">Thao tác</th>
               <th scope="col">Loại dữ liệu</th>
-              <th scope="col">Dữ liệu</th>
-              <th scope="col">Địa chỉ IP</th>
-              <th scope="col">Thay đổi</th>
+              <th scope="col">Chi tiết</th>
             </tr></thead>
             <tbody>{data.items.map(item => {
               const expanded = Boolean(openIds[item.id]);
+              const record = describeRecord(item);
               return <Fragment key={item.id}>
                 <tr>
                   <td data-label="Thời gian" className="workspace-tabular history-time">{formatTime(item.at)}</td>
-                  <td data-label="Người thực hiện">
-                    {item.person
-                      ? <>
-                        <strong>{item.person.name}</strong>
-                        {item.person.email && <span className="history-person-email">{item.person.email}</span>}
-                      </>
-                      : <span>Hệ thống</span>}
+                  <td data-label="Thao tác" className="history-sentence">
+                    <span><strong>{describeActor(item)}</strong> {describeDeed(item.action)}{record && <>: <strong>{record}</strong></>}</span>
                   </td>
-                  <td data-label="Thao tác">{describeAction(item.action)}</td>
                   <td data-label="Loại dữ liệu">{describeRecordType(item.recordType)}</td>
-                  <td data-label="Dữ liệu">{item.recordName ?? <span className="workspace-muted">{missingRecordText}</span>}</td>
-                  <td data-label="Địa chỉ IP" className="workspace-tabular history-ip">{item.ipAddress ?? <span className="workspace-muted">—</span>}</td>
-                  <td data-label="Thay đổi">
+                  <td data-label="Chi tiết">
                     <button
                       className="workspace-button workspace-quiet"
                       type="button"
                       aria-expanded={expanded}
-                      aria-label={`${expanded ? 'Ẩn' : 'Xem'} thay đổi: ${describeAction(item.action)}, ${item.recordName ?? missingRecordText}, ${formatTime(item.at)}`}
+                      aria-label={`${expanded ? 'Ẩn' : 'Xem'} chi tiết: ${[describeAction(item.action), record].filter(Boolean).join(', ')}, ${formatTime(item.at)}`}
                       onClick={() => toggleRow(item.id)}>
-                      {expanded ? 'Ẩn thay đổi' : 'Xem thay đổi'}
+                      {expanded ? 'Ẩn chi tiết' : 'Xem chi tiết'}
                     </button>
                   </td>
                 </tr>
-                {expanded && <HistoryDetailRow item={item} />}
+                {expanded && <HistoryDetailRow item={item} record={record} />}
               </Fragment>;
             })}</tbody>
           </table>
@@ -134,31 +123,36 @@ export function HistoryScreen({ query, onQueryChange }: {
   </>;
 }
 
-function HistoryDetailRow({ item }: { item: HistoryItem }) {
-  if (item.valuesHidden) {
-    return <tr className="history-detail-row"><td colSpan={7}>
-      <p className="workspace-muted">{hiddenValuesNotice}</p>
-    </td></tr>;
-  }
-  const diffs = diffValues(item.oldValue, item.newValue, item.names, item.recordType);
-  if (diffs.length === 0) {
-    return <tr className="history-detail-row"><td colSpan={7}>
-      <p className="workspace-muted">Không có thay đổi chi tiết.</p>
-    </td></tr>;
-  }
-  return <tr className="history-detail-row"><td colSpan={7}>
-    <ul className="history-diff-list">
-      {diffs.map(diff => <li key={diff.key} className="history-diff-item">
-        <span className="history-diff-field">{diff.label}</span>
-        <div className="history-diff-side">
-          <span className="history-diff-side-label">Trước</span>
-          <ul className="history-diff-lines">{diff.before.map((line, index) => <li key={index}>{line}</li>)}</ul>
-        </div>
-        <div className="history-diff-side">
-          <span className="history-diff-side-label">Sau</span>
-          <ul className="history-diff-lines">{diff.after.map((line, index) => <li key={index}>{line}</li>)}</ul>
-        </div>
-      </li>)}
-    </ul>
+function HistoryDetailRow({ item, record }: { item: HistoryItem; record: string }) {
+  return <tr className="history-detail-row"><td colSpan={4}>
+    <dl className="history-facts">
+      <div><dt>Người thực hiện</dt><dd>{describeActor(item)}{item.person?.email && <span className="history-person-email">{item.person.email}</span>}</dd></div>
+      <div><dt>Thời gian</dt><dd className="workspace-tabular">{formatTime(item.at)}</dd></div>
+      <div><dt>Thao tác</dt><dd>{describeAction(item.action)}</dd></div>
+      {record && <div><dt>{describeRecordType(item.recordType)}</dt><dd>{record}</dd></div>}
+      {item.ipAddress && <div><dt>Địa chỉ IP</dt><dd className="workspace-tabular">{item.ipAddress}</dd></div>}
+    </dl>
+    <HistoryChanges item={item} />
   </td></tr>;
+}
+
+function HistoryChanges({ item }: { item: HistoryItem }) {
+  if (item.valuesHidden) return <p className="workspace-muted">{hiddenValuesNotice}</p>;
+  const diffs = diffValues(item.oldValue, item.newValue, item.names, item.recordType);
+  if (diffs.length === 0) return <p className="workspace-muted">Không có thay đổi chi tiết.</p>;
+  const isNew = item.oldValue === null;
+  return <ul className={isNew ? 'history-diff-list is-new' : 'history-diff-list'} aria-label="Nội dung thay đổi">
+    {diffs.map(diff => <li key={diff.key} className="history-diff-item">
+      <span className="history-diff-field">{diff.label}</span>
+      {!isNew && <DiffSide label="Trước" lines={diff.before} />}
+      <DiffSide label={isNew ? 'Giá trị' : 'Sau'} lines={diff.after} />
+    </li>)}
+  </ul>;
+}
+
+function DiffSide({ label, lines }: { label: string; lines: readonly string[] }) {
+  return <div className="history-diff-side">
+    <span className="history-diff-side-label">{label}</span>
+    <ul className="history-diff-lines">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>
+  </div>;
 }

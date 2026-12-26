@@ -17,11 +17,11 @@ internal sealed record ThesisFilter(string? Search, Guid? SemesterId, Guid? Facu
     {
         if (!TryReadSearch(query.Search, out var search) || !TryReadStep(query.Step, out var step)) return null;
         if (NullIfEmpty(query.Status) is { } status && !ThesisStatus.All.Contains(status)) return null;
-        if (NullIfEmpty(query.Late) is { } late && late != "true") return null;
+        if (!TryReadFlag(query.Late, out var late)) return null;
         if (!TryReadId(query.SemesterId, out var semester) || !TryReadId(query.FacultyId, out var faculty) ||
             !TryReadId(query.DepartmentId, out var department)) return null;
         if (!TryReadPage(query.Page, out var page) || !TryReadPageSize(query.PageSize, out var pageSize)) return null;
-        return new(search, semester, faculty, department, step, NullIfEmpty(query.Status), NullIfEmpty(query.Late) is not null, page, pageSize);
+        return new(search, semester, faculty, department, step, NullIfEmpty(query.Status), late, page, pageSize);
     }
 
     private static bool TryReadStep(string? value, out int? step)

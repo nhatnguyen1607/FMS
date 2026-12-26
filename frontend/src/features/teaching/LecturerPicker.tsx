@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nameWithCode } from '../../shared/names';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import { StatusBadge } from '../../shared/StatusBadge';
@@ -18,7 +19,7 @@ export function LecturerPicker({ section, busy, onPick, onCancel }: {
   const shown = candidates.data?.filter(({ name }) => name.toLocaleLowerCase('vi-VN').includes(text)) ?? [];
 
   return <div className="lecturer-picker workspace-form">
-    <h2>Chọn giảng viên cho lớp {section.classCode}</h2>
+    <h2>Chọn giảng viên cho lớp {nameWithCode(section.course.name, section.classCode)}</h2>
     <SourceErrors sources={[candidates]} />
     {candidates.loading && !candidates.data && <LoadingPanel />}
     {candidates.data && <>

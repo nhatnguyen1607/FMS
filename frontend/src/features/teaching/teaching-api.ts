@@ -49,7 +49,7 @@ export type PlanSummary = { plan: Plan; totals: PlanTotals };
 export type PlanPage = Page<PlanSummary>;
 
 export type ClassSession = { weekday: number; firstPeriod: number; lastPeriod: number; room: string };
-export type Clash = ClassSession & { classCode: string };
+export type Clash = ClassSession & { classCode: string; courseName: string };
 export type SectionCourse = { id: string; code: string; name: string; credits: number; majorId: string | null; majorName: string | null };
 
 export type SectionLecturer = {

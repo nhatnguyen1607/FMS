@@ -11,14 +11,17 @@ public static class ExcelExport
     public static DateOnly? LocalDate(DateTimeOffset? value) => value is { } date
         ? DateOnly.FromDateTime(date.ToOffset(TimeSpan.FromHours(7)).DateTime) : null;
 
-    public static IResult Download(HttpContext http, string file, string sheet, string[] headers,
+    /// <summary>Data that leaves FMS is recorded in the history of the person who took it.</summary>
+    public static async Task<IResult> DownloadAsync(HttpContext http, string file, string sheet, string[] headers,
         IEnumerable<object?[]> rows)
     {
         http.Response.Headers.CacheControl = "no-store";
         var limited = rows.Take(MaxRows + 1).ToArray();
-        return limited.Length > MaxRows
-            ? ApiResponses.Error(409, "Có hơn 5.000 dòng. Hãy lọc bớt rồi xuất lại.")
-            : Results.File(ExcelWorkbook.Write(sheet, headers, limited),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file);
+        if (limited.Length > MaxRows) return ApiResponses.Error(409, "Có hơn 5.000 dòng. Hãy lọc bớt rồi xuất lại.");
+        var workbook = ExcelWorkbook.Write(sheet, headers, limited);
+        var actor = ApiResponses.GetActor(http);
+        await AccessHistory.RecordAsync(http, new(actor, "report.exported", "report_exports", actor.UserId!.Value, null,
+            new { report = sheet, fileName = file, rows = limited.Length }));
+        return Results.File(workbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file);
     }
 }

@@ -19,7 +19,8 @@ public interface IFileStore
 /// <summary>The content can be read from the start and has a known length.</summary>
 public sealed record UploadedFile(string Name, Stream Content);
 
-public sealed record StoredFile(string Name, string ContentType, Stream Content);
+/// <summary>Without an id the history of a download does not tell the name of the file.</summary>
+public sealed record StoredFile(Guid? Id, string Name, string ContentType, Stream Content);
 
 public sealed class NewFile(Guid id, string path) : IDisposable
 {

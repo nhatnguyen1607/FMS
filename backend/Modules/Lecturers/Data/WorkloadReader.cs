@@ -130,9 +130,9 @@ internal sealed class WorkloadReader(NpgsqlDataSource database, IEnumerable<IWor
     /// <summary>Returns the last day of the year when it is not over yet.</summary>
     private static async Task<DateOnly?> FindRunningYearEndAsync(NpgsqlConnection connection, short academicYear, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("""
+        await using var command = new NpgsqlCommand($"""
             SELECT max(ends_on) FROM semesters WHERE academic_year=@year
-            HAVING max(ends_on)>=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+            HAVING max(ends_on)>={VietnamDate.Today}
             """, connection);
         command.Parameters.AddWithValue("year", academicYear);
         var ends = await Sql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly>(0), ct);

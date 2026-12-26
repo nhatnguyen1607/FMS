@@ -18,7 +18,7 @@ internal static class AuditEndpoints
     {
         http.Response.Headers.CacheControl = "no-store";
         if (FmsAuthentication.GetSession(http).ActiveAssignment.Role != "Admin") return Forbidden();
-        if (AuditFilter.Read(query) is not { } filter || (filter.RecordType is { } type && !names.Knows(type)))
+        if (AuditFilter.Read(query) is not { } filter || (filter.RecordType is { } type and not AuditFilter.EveryType && !names.Knows(type)))
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
         if (filter.From > filter.To) return Error(400, "Ngày bắt đầu phải trước ngày kết thúc.");
         return Results.Ok(await audit.FindAsync(filter, ct));

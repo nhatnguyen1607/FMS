@@ -1,12 +1,18 @@
 import { researchCategories } from '../../shared/faculty-numbers';
 import { reviewStatuses } from '../../shared/review-statuses';
+import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { portfolioLabels } from '../../shared/session';
 import type { HistorySource } from './history-api';
 
 export const hiddenValuesNotice = 'Định mức và giờ chỉ Trưởng khoa và người đó được xem.';
-export const missingRecordText = 'Không còn dữ liệu';
-export const newFileText = 'Tệp đính kèm mới';
+export const missingRecordText = 'Dữ liệu đã xóa';
+export const missingFileText = 'Tệp đã xóa';
+export const hiddenCodeText = 'Mã kỹ thuật (không hiển thị)';
+export const otherFieldText = 'Thông tin khác';
+
+/** Fields that repeat what another field already says in words. */
+export const technicalFields: ReadonlySet<string> = new Set(['semesterCode']);
 
 export const sourceOptions: readonly { value: HistorySource; label: string }[] = [
   { value: 'person', label: 'Người dùng' },
@@ -34,9 +40,20 @@ export const recordTypeLabels = {
   thesis_councils: 'Hội đồng bảo vệ',
   research_outputs: 'Công trình nghiên cứu',
   syllabuses: 'Đề cương học phần',
+  requests: 'Đơn từ',
+  delegations: 'Ủy quyền duyệt đơn',
+  report_exports: 'Báo cáo đã xuất',
+  files: 'Tệp đã tải',
+  sign_ins: 'Đăng nhập và đăng xuất',
 } as const;
 
 export type RecordType = keyof typeof recordTypeLabels;
+
+/** Sign-ins and downloads are many, so the list leaves them out until somebody asks for them. */
+export const everyTypeLabels = {
+  '': 'Tất cả thay đổi dữ liệu',
+  all: 'Tất cả, gồm đăng nhập và tải tệp',
+} as const;
 
 export const actionLabels: Record<string, string> = {
   'user.first_sign_in': 'Đăng nhập lần đầu',
@@ -90,8 +107,8 @@ export const actionLabels: Record<string, string> = {
   'thesis_council.reopened': 'Mở lại hội đồng bảo vệ',
   'research.declared': 'Kê khai công trình',
   'research.edited': 'Sửa kê khai công trình',
-  'research.author_joined': 'Đồng tác giả liên kết',
-  'research.author_left': 'Đồng tác giả rút tên',
+  'research.author_joined': 'Liên kết làm đồng tác giả',
+  'research.author_left': 'Rút tên khỏi công trình',
   'research.verified': 'Xác nhận minh chứng',
   'research.approved': 'Duyệt công trình',
   'research.returned': 'Trả lại công trình',
@@ -100,6 +117,20 @@ export const actionLabels: Record<string, string> = {
   'syllabus.submitted': 'Gửi duyệt đề cương',
   'syllabus.approved': 'Duyệt đề cương',
   'syllabus.returned': 'Trả lại đề cương',
+  'request.created': 'Tạo đơn từ',
+  'request.edited': 'Sửa đơn từ',
+  'request.submitted': 'Gửi duyệt đơn từ',
+  'request.approved': 'Duyệt đơn từ',
+  'request.rejected': 'Từ chối đơn từ',
+  'request.withdrawn': 'Rút đơn từ',
+  'delegation.created': 'Ủy quyền duyệt đơn',
+  'delegation.ended': 'Kết thúc ủy quyền duyệt đơn',
+  'delegation.expired': 'Ghi nhận ủy quyền hết hạn',
+  'user.signed_in': 'Đăng nhập',
+  'user.signed_out': 'Đăng xuất',
+  'user.sign_in_refused': 'Bị từ chối đăng nhập',
+  'file.downloaded': 'Tải tệp PDF',
+  'report.exported': 'Xuất báo cáo Excel',
 };
 
 const fieldLabels: Record<string, string> = {
@@ -138,7 +169,7 @@ const fieldLabels: Record<string, string> = {
   semesterId: 'Học kỳ',
   note: 'Ghi chú',
   reason: 'Lý do',
-  classCode: 'Mã lớp',
+  classCode: 'Lớp học phần',
   studentCount: 'Sĩ số',
   language: 'Ngôn ngữ',
   classType: 'Loại lớp',
@@ -171,6 +202,34 @@ const fieldLabels: Record<string, string> = {
   versionNo: 'Phiên bản',
   changeNote: 'Nội dung thay đổi',
   outcomes: 'Chuẩn đầu ra',
+  amount: 'Số tiền',
+  classChange: 'Chi tiết đổi lịch giảng',
+  oldDate: 'Ngày học cũ',
+  oldFirstPeriod: 'Tiết bắt đầu cũ',
+  oldLastPeriod: 'Tiết kết thúc cũ',
+  newDate: 'Ngày học mới',
+  newFirstPeriod: 'Tiết bắt đầu mới',
+  newLastPeriod: 'Tiết kết thúc mới',
+  newRoom: 'Phòng học mới',
+  stepNo: 'Bước duyệt',
+  byDelegation: 'Theo ủy quyền',
+  viceDeanId: roleLabels.ViceDean,
+  delegatedBy: 'Người ủy quyền',
+  endedAt: 'Thời điểm kết thúc',
+  result: 'Kết quả',
+  report: 'Báo cáo',
+  fileName: 'Tên tệp',
+  rows: 'Số dòng',
+  recordType: 'Loại dữ liệu',
+  recordId: 'Tệp của',
+  refusal: 'Lý do từ chối',
+};
+
+export const refusalLabels: Record<string, string> = {
+  BLOCKED: 'Tài khoản đã bị khóa',
+  NO_ROLE: 'Tài khoản chưa được cấp quyền',
+  OTHER_GOOGLE_ACCOUNT: 'Email đã gắn với một tài khoản Google khác',
+  NOT_SCHOOL_ACCOUNT: 'Không phải tài khoản Google của Trường',
 };
 
 export const accountStatusLabels: Record<string, string> = {
@@ -205,6 +264,9 @@ export const syllabusStatusLabels: Record<string, string> = {
   APPROVED: 'Đã duyệt',
   RETURNED: 'Bị trả lại',
 };
+
+const requestKinds: Record<string, string> = requestKindLabels;
+export const requestStatuses: Record<string, string> = requestStatusLabels;
 
 export const academicRankLabels: Record<string, string> = {
   GS: 'Giáo sư',
@@ -250,11 +312,11 @@ export const portfolioTextLabels: Record<string, string> = portfolioLabels;
 export const milestoneNames = ['Đề cương', 'Bản thảo', 'Kiểm tra đạo văn', 'Bảo vệ'] as const;
 
 export function describeRecordType(type: string): string {
-  return (recordTypeLabels as Record<string, string>)[type] ?? type;
+  return (recordTypeLabels as Record<string, string>)[type] ?? 'Dữ liệu khác';
 }
 
 export function describeAction(action: string): string {
-  return actionLabels[action] ?? action;
+  return actionLabels[action] ?? 'Thao tác khác';
 }
 
 export function describeField(key: string, recordType?: string): string {
@@ -262,9 +324,11 @@ export function describeField(key: string, recordType?: string): string {
     return recordType === 'users' || recordType === 'students' ? 'Họ và tên' : 'Tên';
   }
   if (key === 'title') {
-    return recordType === 'research_outputs' ? 'Tên công trình' : 'Tên bằng cấp, chứng chỉ';
+    if (recordType === 'research_outputs') return 'Tên công trình';
+    if (recordType === 'requests') return 'Tiêu đề';
+    return 'Tên bằng cấp, chứng chỉ';
   }
-  return fieldLabels[key] ?? key;
+  return fieldLabels[key] ?? otherFieldText;
 }
 
 export function describeStatus(status: string, recordType?: string): string {
@@ -273,12 +337,19 @@ export function describeStatus(status: string, recordType?: string): string {
   if (recordType === 'theses') return thesisStatusLabels[status] ?? status;
   if (recordType === 'research_outputs') return researchStatusLabels[status] ?? status;
   if (recordType === 'syllabuses') return syllabusStatusLabels[status] ?? status;
+  if (recordType === 'requests') return requestStatuses[status] ?? status;
   return accountStatusLabels[status]
     ?? planStatusLabels[status]
     ?? thesisStatusLabels[status]
     ?? researchStatusLabels[status]
     ?? syllabusStatusLabels[status]
+    ?? requestStatuses[status]
     ?? status;
+}
+
+export function describeKind(kind: string, recordType?: string): string {
+  if (recordType === 'requests') return requestKinds[kind] ?? kind;
+  return qualificationKindLabels[kind] ?? requestKinds[kind] ?? kind;
 }
 
 export function describeRole(role: string): string {
@@ -286,8 +357,4 @@ export function describeRole(role: string): string {
     ?? authorRoleLabels[role]
     ?? councilRoleLabels[role]
     ?? role;
-}
-
-export function describeWeekday(weekday: number): string {
-  return weekday === 7 ? 'Chủ nhật' : `Thứ ${weekday + 1}`;
 }

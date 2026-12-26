@@ -12,13 +12,13 @@ export function Dialog({ heading, error, onClose, children }: { heading: string;
   </dialog>;
 }
 
-export function ConfirmDialog({ heading, children, confirmLabel, error, busy, onConfirm, onClose }: {
-  heading: string; children: ReactNode; confirmLabel: string; error?: string; busy: boolean; onConfirm: () => void; onClose: () => void;
+export function ConfirmDialog({ heading, children, confirmLabel, danger, error, busy, onConfirm, onClose }: {
+  heading: string; children: ReactNode; confirmLabel: string; danger?: boolean; error?: string; busy: boolean; onConfirm: () => void; onClose: () => void;
 }) {
   return <Dialog heading={heading} error={error} onClose={onClose}>
     {children}
     <div className="workspace-inline">
-      <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
+      <button className={`workspace-button ${danger ? 'workspace-danger' : 'workspace-primary'}`} type="button" disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
       <button className="workspace-button" type="button" onClick={onClose}>Hủy</button>
     </div>
   </Dialog>;

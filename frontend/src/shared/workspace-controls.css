@@ -155,6 +155,7 @@
 .review-steps li:last-child { padding-bottom: 0; }
 .review-steps li:not(:last-child)::before { content: ''; position: absolute; top: 24px; bottom: 0; left: 11px; width: 2px; background: var(--color-border); }
 .review-steps li.is-done:not(:last-child)::before { background: var(--color-success); }
+.review-steps .is-returned > .review-mark { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
 .review-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--color-border); border-radius: 50%; background: var(--color-surface); }
 .is-done > .review-mark { color: var(--color-surface); border-color: var(--color-success); background: var(--color-success); }
 .badge-list { display: grid; justify-items: start; gap: 6px; }

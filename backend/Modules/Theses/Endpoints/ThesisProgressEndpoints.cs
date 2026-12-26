@@ -20,19 +20,15 @@ internal static class ThesisProgressEndpoints
                 Answer(await progress.ApproveOutlineAsync(id, scope, GetActor(http), ct))));
 
         api.MapPut("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanTeach, async scope =>
-            {
-                var (file, problem) = await PdfUpload.ReadAsync(http, ct);
-                if (file is null) return problem!;
-                await using var content = file.OpenReadStream();
-                return Answer(await progress.SubmitDraftAsync(id, new(file.FileName, content), scope, GetActor(http), ct));
-            })).WithMetadata(new PdfUpload.Limit());
+            ChangeAsync(http, scope => scope.CanTeach, scope => PdfUpload.WithFileAsync(http, async draft =>
+                Answer(await progress.SubmitDraftAsync(id, draft, scope, GetActor(http), ct)), ct)))
+            .WithMetadata(new PdfUpload.Limit());
 
         api.MapGet("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope =>
             {
                 if (await progress.OpenDraftAsync(id, scope, ct) is not { } draft) return Error(404, "Không tìm thấy bản thảo trong phạm vi của bạn.");
-                return PdfUpload.Send(http, draft);
+                return await PdfUpload.SendAsync(http, draft, "theses", id);
             }));
 
         api.MapPut("/plagiarism", (Guid id, PlagiarismInput input, HttpContext http, ProgressStore progress, CancellationToken ct) =>

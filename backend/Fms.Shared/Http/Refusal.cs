@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Fms.Shared.Http;
 
 /// <summary>Why a change was not made, with the HTTP status that fits.</summary>
@@ -8,4 +10,9 @@ public sealed record Refusal(int Status, string Message)
 }
 
 /// <summary>The version of the record that the person had on screen. Null when the request did not send one.</summary>
-public sealed record VersionCheck(DateTimeOffset? Read);
+public sealed record VersionCheck(DateTimeOffset? Read)
+{
+    /// <summary>Reads the version from the text field of a form.</summary>
+    public static VersionCheck From(string? text) =>
+        new(DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, out var read) ? read : null);
+}

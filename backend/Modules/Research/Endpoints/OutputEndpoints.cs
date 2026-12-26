@@ -39,7 +39,7 @@ internal static class OutputEndpoints
 
         api.MapGet("/{id:guid}/evidence", (Guid id, HttpContext http, OutputReader outputs, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await outputs.OpenEvidenceAsync(id, scope, ct) is { } evidence
-                ? PdfUpload.Send(http, evidence)
+                ? await PdfUpload.SendAsync(http, evidence, "research_outputs", id)
                 : Error(404, "Không tìm thấy minh chứng trong phạm vi của bạn.")));
 
         api.MapGet("/departments", (HttpContext http, OutputReader outputs, CancellationToken ct) =>
@@ -53,25 +53,18 @@ internal static class OutputEndpoints
     private static void MapDeclaring(RouteGroupBuilder api)
     {
         api.MapPost("", (HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanDeclare, async _ =>
-            {
-                var (file, problem) = await PdfUpload.ReadAsync(http, ct);
-                if (file is null) return problem!;
-                if (DeclarationInput.Read(http.Request.Form, out var input) is { } wrong) return Error(400, wrong);
-                await using var content = file.OpenReadStream();
-                return AnswerNew(await outputs.DeclareAsync(input!.Content, input.Role, new(file.FileName, content), GetActor(http), ct));
-            })).WithMetadata(new PdfUpload.Limit());
+            ChangeAsync(http, scope => scope.CanDeclare, _ => PdfUpload.WithFileAsync(http, async evidence =>
+                DeclarationInput.Read(http.Request.Form, out var input) is { } wrong
+                    ? Error(400, wrong)
+                    : AnswerNew(await outputs.DeclareAsync(input!.Content, input.Role, evidence, GetActor(http), ct)), ct)))
+            .WithMetadata(new PdfUpload.Limit());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanDeclare, async scope =>
-            {
-                var (file, problem) = await PdfUpload.ReadIfSentAsync(http, ct);
-                if (problem is not null) return problem;
-                if (DeclarationInput.Read(http.Request.Form, out var input) is { } wrong) return Error(400, wrong);
-                await using var content = file?.OpenReadStream();
-                var evidence = content is null ? null : new UploadedFile(file!.FileName, content);
-                return Answer(await outputs.EditAsync(id, input!.Content, input.Role, evidence, input.Version, scope, GetActor(http), ct));
-            })).WithMetadata(new PdfUpload.Limit());
+            ChangeAsync(http, scope => scope.CanDeclare, scope => PdfUpload.WithFileIfSentAsync(http, async evidence =>
+                DeclarationInput.Read(http.Request.Form, out var input) is { } wrong
+                    ? Error(400, wrong)
+                    : Answer(await outputs.EditAsync(id, input!.Content, input.Role, evidence, input.Version, scope, GetActor(http), ct)), ct)))
+            .WithMetadata(new PdfUpload.Limit());
 
         api.MapPost("/{id:guid}/join", (Guid id, JoinInput input, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanDeclare, async scope => input.Role is { } role && AuthorRole.All.Contains(role)

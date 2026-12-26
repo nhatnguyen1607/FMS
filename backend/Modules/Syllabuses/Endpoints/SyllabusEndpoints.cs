@@ -41,32 +41,25 @@ internal static class SyllabusEndpoints
 
         api.MapGet("/{id:guid}/file", (Guid id, HttpContext http, SyllabusReader syllabuses, CancellationToken ct) =>
             ReadAsync(http, async scope => await syllabuses.OpenFileAsync(id, scope, ct) is { } file
-                ? PdfUpload.Send(http, file)
+                ? await PdfUpload.SendAsync(http, file, "syllabuses", id)
                 : Answer(SyllabusRules.Missing)));
     }
 
     private static void MapWriting(RouteGroupBuilder api)
     {
         api.MapPost("/courses/{courseId:guid}", (Guid courseId, HttpContext http, DraftStore drafts, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanWrite, async scope =>
-            {
-                var (file, problem) = await PdfUpload.ReadAsync(http, ct);
-                if (file is null) return problem!;
-                if (SyllabusInput.Read(http.Request.Form, out var input) is { } wrong) return Error(400, wrong);
-                await using var content = file.OpenReadStream();
-                return AnswerNew(await drafts.CreateAsync(courseId, input!.Content, new(file.FileName, content), scope, GetActor(http), ct));
-            })).WithMetadata(new PdfUpload.Limit());
+            ChangeAsync(http, scope => scope.CanWrite, scope => PdfUpload.WithFileAsync(http, async document =>
+                SyllabusInput.Read(http.Request.Form, out var input) is { } wrong
+                    ? Error(400, wrong)
+                    : AnswerNew(await drafts.CreateAsync(courseId, input!.Content, document, scope, GetActor(http), ct)), ct)))
+            .WithMetadata(new PdfUpload.Limit());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, DraftStore drafts, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanWrite, async scope =>
-            {
-                var (file, problem) = await PdfUpload.ReadIfSentAsync(http, ct);
-                if (problem is not null) return problem;
-                if (SyllabusInput.Read(http.Request.Form, out var input) is { } wrong) return Error(400, wrong);
-                await using var content = file?.OpenReadStream();
-                var document = content is null ? null : new UploadedFile(file!.FileName, content);
-                return Answer(await drafts.EditAsync(id, input!.Content, document, input.Version, scope, GetActor(http), ct));
-            })).WithMetadata(new PdfUpload.Limit());
+            ChangeAsync(http, scope => scope.CanWrite, scope => PdfUpload.WithFileIfSentAsync(http, async document =>
+                SyllabusInput.Read(http.Request.Form, out var input) is { } wrong
+                    ? Error(400, wrong)
+                    : Answer(await drafts.EditAsync(id, input!.Content, document, input.Version, scope, GetActor(http), ct)), ct)))
+            .WithMetadata(new PdfUpload.Limit());
 
         api.MapPost("/{id:guid}/submit", (Guid id, VersionInput input, HttpContext http, DraftStore drafts, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanWrite, async scope =>

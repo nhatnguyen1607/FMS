@@ -3,6 +3,7 @@
 Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment.
 
 - Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
+- A Vice Dean has one portfolio: training, research or facilities. The facilities portfolio approves laboratory bookings (document 04).
 - A Dean only reads the people of their faculty, excluding administrators.
 - `PeopleReceiver` saves the staff code, email, name and department that the school sent. New people get no role. Roles, status and people who are no longer sent stay. An email that belongs to another staff code is refused.
 - For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. The next data of the school replaces it.
@@ -14,8 +15,12 @@ Accounts owns the public tables `users`, `assignments` and `audit_logs`. The aud
 
 `UserFilter` checks the query parameters of `GET /users` and `UserDirectory` applies them. A Dean's filters must only match assignments and departments of the Dean's faculty.
 
+Revoking a role calls every `IRoleRevocation` in the same transaction, so a module can end what depended on that role.
+
 Read foundation tables through SQL joins. Use the Faculties module to create the sample department.
 
-Admin can page and filter audit history. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.
+`GoogleSignIn` decides who may enter and records every sign-in, sign-out, refusal and its reason, except for sample accounts. An answer of Google without an identity (cancelled or invalid) is not recorded, because anybody could fill the history with it. Downloads, exports and sign-ins are recorded through `AccessHistory` in `Fms.Shared`; opening a page is not. Without a type filter the history leaves out sign-ins and downloads; the type `all` shows them.
+
+Admin can page and filter audit history, and search it by person or by the name or code of a record. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.
 
 Run `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` for the PostgreSQL checks.

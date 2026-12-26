@@ -1,21 +1,26 @@
 import { nameNumber } from '../../shared/faculty-numbers';
-import { formatNumber } from '../../shared/format-number';
+import { formatMoney, formatNumber } from '../../shared/format-number';
 import { academicYearName, formatTime, formatDay } from '../../shared/semesters';
+import { describePeriods, weekdayName } from '../../shared/timetable';
 import {
   academicRankLabels,
   categoryLabels,
   classTypeLabels,
   degreeLabels,
   describeField,
+  describeKind,
+  describeRecordType,
   describeRole,
   describeStatus,
-  describeWeekday,
   languageLabels,
+  hiddenCodeText,
   milestoneNames,
+  missingFileText,
   missingRecordText,
-  newFileText,
   portfolioTextLabels,
-  qualificationKindLabels,
+  refusalLabels,
+  requestStatuses,
+  technicalFields,
 } from './history-words';
 
 export type DiffEntry = {
@@ -26,6 +31,7 @@ export type DiffEntry = {
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const hashPattern = /^[0-9a-f]{32,}$/i;
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 const dateTimePattern = /^\d{4}-\d{2}-\d{2}T/;
 
@@ -49,19 +55,16 @@ function nameList(before: unknown, after: unknown): string {
   return 'items';
 }
 
-function flattenValue(value: unknown, listName: string): Record<string, unknown> {
+const nestedFields: ReadonlySet<string> = new Set(['content', 'classChange']);
+
+export function flattenValue(value: unknown, listName = 'items'): Record<string, unknown> {
   if (isEmpty(value)) return {};
   if (Array.isArray(value)) return { [listName]: value };
   if (!isRecord(value)) return { value };
   const result: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value)) {
-    if (key === 'content' && isRecord(item)) {
-      for (const [nestedKey, nestedValue] of Object.entries(item)) {
-        result[nestedKey] = nestedValue;
-      }
-    } else {
-      result[key] = item;
-    }
+    if (nestedFields.has(key) && isRecord(item)) Object.assign(result, item);
+    else result[key] = item;
   }
   return result;
 }
@@ -103,14 +106,10 @@ function formatOutcomeItem(item: Record<string, unknown>, names: Record<string, 
 }
 
 function formatSessionItem(item: Record<string, unknown>): string {
-  const weekday = typeof item.weekday === 'number' ? describeWeekday(item.weekday) : '';
+  const weekday = typeof item.weekday === 'number' ? weekdayName(item.weekday) : '';
   const first = typeof item.firstPeriod === 'number' ? item.firstPeriod : null;
   const last = typeof item.lastPeriod === 'number' ? item.lastPeriod : null;
-  const periods = first === null
-    ? ''
-    : last === null || last === first
-      ? `tiết ${first}`
-      : `tiết ${first}–${last}`;
+  const periods = first === null ? '' : describePeriods({ firstPeriod: first, lastPeriod: last ?? first });
   const room = typeof item.room === 'string' && item.room ? `phòng ${item.room}` : '';
   return [weekday, periods, room].filter(Boolean).join(', ') || '—';
 }
@@ -172,19 +171,23 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (typeof value === 'number') {
     if (key === 'academicYear') return [academicYearName(value)];
     if (key === 'issuedYear' || key === 'firstCohort') return [String(value)];
+    if (key === 'amount') return [formatMoney(value)];
     if (key === 'plagiarismRate') return [`${formatNumber(value)}%`];
     if (key === 'step' && value >= 1 && value <= milestoneNames.length) return [milestoneNames[value - 1]];
     return [formatNumber(value)];
   }
   if (typeof value !== 'string') return [String(value)];
-  if (key === 'fileId' && value.trim() !== '') return [newFileText];
-  if (uuidPattern.test(value)) return [resolveName(value, names)];
+  if (uuidPattern.test(value)) return [names[value] ?? names[value.toLowerCase()] ?? (key === 'fileId' ? missingFileText : missingRecordText)];
+  if (hashPattern.test(value)) return [hiddenCodeText];
   if (key === 'status') return [describeStatus(value, recordType)];
   if (key === 'role') return [describeRole(value)];
   if (key === 'portfolio') return [portfolioTextLabels[value] ?? value];
   if (key === 'academicRank') return [academicRankLabels[value] ?? value];
   if (key === 'degree') return [degreeLabels[value] ?? value];
-  if (key === 'kind') return [qualificationKindLabels[value] ?? value];
+  if (key === 'kind') return [describeKind(value, recordType)];
+  if (key === 'recordType') return [describeRecordType(value)];
+  if (key === 'refusal') return [refusalLabels[value] ?? value];
+  if (key === 'result') return [requestStatuses[value] ?? value];
   if (key === 'language') return [languageLabels[value] ?? value];
   if (key === 'classType') return [classTypeLabels[value] ?? value];
   if (key === 'category') return [categoryLabels[value] ?? value];
@@ -204,7 +207,7 @@ export function diffValues(
   const after = flattenValue(newValue, listName);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   return keys
-    .filter(key => !isSameAuditValue(before[key], after[key]))
+    .filter(key => !technicalFields.has(key) && !isSameAuditValue(before[key], after[key]))
     .map(key => ({
       key,
       label: describeField(key, recordType),

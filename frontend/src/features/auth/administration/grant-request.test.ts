@@ -29,5 +29,6 @@ test('sends only what belongs to the role', () => {
   expect(buildGrantRequest(choice)).toEqual({ role: 'Lecturer', facultyId: 'khmt', departmentId: 'cnpm', portfolio: null });
   expect(buildGrantRequest({ ...choice, departmentId: '' }).departmentId).toBeNull();
   expect(buildGrantRequest({ ...choice, role: 'ViceDean' })).toEqual({ role: 'ViceDean', facultyId: 'khmt', departmentId: null, portfolio: 'training' });
+  expect(buildGrantRequest({ ...choice, role: 'ViceDean', portfolio: 'facilities' }).portfolio).toBe('facilities');
   expect(buildGrantRequest({ ...choice, role: 'Admin' })).toEqual({ role: 'Admin', facultyId: null, departmentId: null, portfolio: null });
 });

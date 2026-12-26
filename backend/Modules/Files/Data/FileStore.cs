@@ -49,7 +49,7 @@ internal sealed class FileStore(NpgsqlDataSource database, IConfiguration config
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct) || FindFolder() is not { } folder) return null;
         var path = Path.Combine(folder, reader.GetString(2));
-        return File.Exists(path) ? new(reader.GetString(0), reader.GetString(1), File.OpenRead(path)) : null;
+        return File.Exists(path) ? new(id, reader.GetString(0), reader.GetString(1), File.OpenRead(path)) : null;
     }
 
     private string? FindFolder() =>

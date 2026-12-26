@@ -33,7 +33,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
         WHERE {ThesesSql.ThesisInScope}
         """;
 
-    private const string IsLate = $"(t.status='{ThesisStatus.InProgress}' AND coalesce(progress.next_due<{ThesesSql.Today},false))";
+    private const string IsLate = $"(t.status='{ThesisStatus.InProgress}' AND coalesce(progress.next_due<{VietnamDate.Today},false))";
 
     private const string MatchingTheses = $"""
         {Theses} AND (@semester IS NULL OR t.semester_id=@semester) AND (@faculty IS NULL OR d.faculty_id=@faculty)
@@ -130,13 +130,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
     internal async Task<ThesisOptions> ReadOptionsAsync(ThesisScope scope, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
-        await using var places = new NpgsqlCommand("""
-            SELECT id,name,faculty_id FROM departments
-            WHERE (@faculty IS NULL OR faculty_id=@faculty) AND (@department IS NULL OR id=@department) ORDER BY name
-            """, connection);
-        Sql.AddId(places, "faculty", scope.FacultyId);
-        Sql.AddId(places, "department", scope.DepartmentId);
-        var departments = await Sql.ReadAllAsync(places, reader => new Place(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2)), ct);
+        var departments = await DepartmentOption.ReadAllAsync(connection, scope.FacultyId, scope.DepartmentId, ct);
 
         await using var dates = new NpgsqlCommand(SemesterDeadlines, connection);
         Sql.AddId(dates, "faculty", scope.FacultyId);
@@ -196,7 +190,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
     {
         await using var command = new NpgsqlCommand($"""
             SELECT m.step,m.due_on,m.completed_at,person.full_name,
-                @open AND m.step=@current AND m.due_on<{ThesesSql.Today},draft.file_name,m.note
+                @open AND m.step=@current AND m.due_on<{VietnamDate.Today},draft.file_name,m.note
             FROM thesis_milestones m LEFT JOIN users person ON person.id=m.completed_by LEFT JOIN files draft ON draft.id=m.file_id
             WHERE m.thesis_id=@id ORDER BY m.step
             """, connection);

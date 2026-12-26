@@ -3,8 +3,9 @@ import type { Role } from '../../shared/roles';
 import { canSeeHistory } from './history-access';
 import { readHistoryAddress } from './history-address';
 import { diffValues } from './history-diff';
+import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import { actionLabels, describeStatus, hiddenValuesNotice, missingRecordText, newFileText, recordTypeLabels, sourceOptions } from './history-words';
+import { actionLabels, describeField, describeKind, describeStatus, hiddenValuesNotice, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
 
 const userId = '11111111-1111-4111-8111-111111111111';
 const courseId = '22222222-2222-4222-8222-222222222222';
@@ -37,8 +38,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 19 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(19);
+  test('covers all 24 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(24);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -57,12 +58,18 @@ describe('words', () => {
       'research.declared', 'research.edited', 'research.author_joined', 'research.author_left',
       'research.verified', 'research.approved', 'research.returned',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
+      'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
+      'delegation.created', 'delegation.ended', 'delegation.expired', 'report.exported',
+      'user.signed_in', 'user.signed_out', 'user.sign_in_refused', 'file.downloaded',
     ];
     for (const action of actions) {
       expect(actionLabels[action]).toBeTruthy();
     }
     expect(describeStatus('APPROVED', 'research_outputs')).toBe('Đã duyệt');
     expect(describeStatus('HEAD_REVIEW', 'syllabuses')).toBe('Chờ Trưởng Bộ môn');
+    expect(describeStatus('WITHDRAWN', 'requests')).toBe('Đã rút');
+    expect(describeKind('CLASS_CHANGE', 'requests')).toBe('Đổi lịch giảng');
+    expect(describeField('title', 'requests')).toBe('Tiêu đề');
     expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
   });
 });
@@ -87,13 +94,13 @@ describe('diffValues', () => {
     const diffs = diffValues(
       { lecturerId: userId, reviewerId: unknownId, fileId: null, customField: 'old' },
       { lecturerId: userId, reviewerId: userId, fileId, customField: 'new' },
-      { [userId]: 'Nguyễn Văn A' },
+      { [userId]: 'Nguyễn Văn A', [fileId]: 'quyet-dinh.pdf (PDF, 12 KB)' },
       'theses',
     );
     expect(diffs).toEqual([
       { key: 'reviewerId', label: 'Giảng viên phản biện', before: [missingRecordText], after: ['Nguyễn Văn A'] },
-      { key: 'fileId', label: 'Tệp đính kèm', before: ['—'], after: [newFileText] },
-      { key: 'customField', label: 'customField', before: ['old'], after: ['new'] },
+      { key: 'fileId', label: 'Tệp đính kèm', before: ['—'], after: ['quyet-dinh.pdf (PDF, 12 KB)'] },
+      { key: 'customField', label: 'Thông tin khác', before: ['old'], after: ['new'] },
     ]);
   });
 
@@ -139,5 +146,72 @@ describe('diffValues', () => {
       before: ['Không có'],
       after: ['Cấu trúc dữ liệu · Cơ sở ngành · Học kỳ 3'],
     }]);
+  });
+
+  test('formats E-Office request and delegation audit values', () => {
+    const diffs = diffValues(
+      { status: 'PENDING' },
+      { kind: 'PURCHASE', amount: 1500000, status: 'APPROVED', result: 'APPROVED', byDelegation: true },
+      {},
+      'requests',
+    );
+    expect(diffs.find(d => d.key === 'kind')?.after).toEqual(['Mua sắm vật tư']);
+    expect(diffs.find(d => d.key === 'amount')?.after).toEqual(['1.500.000 đồng']);
+    expect(diffs.find(d => d.key === 'status')?.after).toEqual(['Đã duyệt']);
+    expect(diffs.find(d => d.key === 'result')?.after).toEqual(['Đã duyệt']);
+    expect(diffs.find(d => d.key === 'byDelegation')?.after).toEqual(['Có']);
+  });
+});
+
+describe('what people read', () => {
+  const technical = /[0-9a-f]{8}-[0-9a-f]{4}|[0-9a-f]{32,}|\b[a-z]+_[a-z]+\b|\b[a-z]+[A-Z][a-z]+\b|[{}]/;
+  const entry = { recordType: 'requests', recordName: null, oldValue: null, newValue: null, names: {} };
+
+  test('never shows an id, a hash or a field key, also in old entries', () => {
+    const diffs = diffValues(null, {
+      fileId, reviewerId: unknownId, checksum: 'a'.repeat(64), semesterCode: '20261',
+      classChange: { semesterId: courseId, semesterCode: '20261', classCode: 'IT101-1', newDate: '2026-08-19', newRoom: 'A101' },
+    }, { [courseId]: 'Học kỳ 1, 2026–2027' }, 'requests');
+    for (const diff of diffs) {
+      expect(diff.label).not.toMatch(technical);
+      for (const line of diff.after) expect(line).not.toMatch(technical);
+    }
+    expect(diffs.find(diff => diff.key === 'fileId')?.after).toEqual([missingFileText]);
+    expect(diffs.find(diff => diff.key === 'semesterId')?.after).toEqual(['Học kỳ 1, 2026–2027']);
+    expect(diffs.some(diff => diff.key === 'semesterCode')).toBe(false);
+  });
+
+  test('tells every action as a sentence', () => {
+    for (const action of Object.keys(actionLabels)) expect(describeDeed(action)).toMatch(/^đã \p{Ll}/u);
+    expect(describeDeed('request.approved')).toBe('đã duyệt đơn từ');
+    expect(describeDeed('something.new')).toBe('đã thao tác khác');
+  });
+
+  test('names a record that is gone by what its history says', () => {
+    expect(describeRecord({ ...entry, action: 'request.approved', recordName: 'Nghỉ phép (DT-000001)' })).toBe('Nghỉ phép (DT-000001)');
+    expect(describeRecord({ ...entry, action: 'assignment.revoked', recordType: 'assignments', oldValue: { userId, role: 'Dean' }, names: { [userId]: 'Trần Thị B' } }))
+      .toBe('Trần Thị B');
+    expect(describeRecord({ ...entry, action: 'qualification.deleted', recordType: 'lecturer_qualifications', oldValue: { title: 'IELTS 7.0' } })).toBe('IELTS 7.0');
+    expect(describeRecord({ ...entry, action: 'course.received', recordType: 'courses', newValue: { name: 'Lập trình', code: 'IT101' } })).toBe('Lập trình (IT101)');
+    expect(describeRecord({ ...entry, action: 'course_section.removed', recordType: 'course_sections', oldValue: { courseId, classCode: 'IT101-1' }, names: { [courseId]: 'Lập trình (IT101)' } }))
+      .toBe('Lập trình (IT101) (IT101-1)');
+    expect(describeRecord({ ...entry, action: 'request.edited' })).toBe('Dữ liệu đã xóa (đơn từ)');
+    expect(describeRecord({ ...entry, action: 'report.exported', recordType: 'report_exports', recordName: 'Trần Thị B', newValue: { report: 'Khóa luận' } })).toBe('Khóa luận');
+  });
+
+  test('tells sign-ins, downloads and what the calendar ended', () => {
+    const person = { id: userId, name: 'Trần Thị B', email: null };
+    expect(describeActor({ action: 'request.approved', person, newValue: null })).toBe('Trần Thị B');
+    expect(describeActor({ action: 'user.sign_in_refused', person: null, newValue: { email: 'la@example.com', refusal: 'NOT_SCHOOL_ACCOUNT' } })).toBe('la@example.com');
+    expect(describeActor({ action: 'user.sign_in_refused', person: null, newValue: { email: null } })).toBe('Người chưa xác định');
+    expect(describeActor({ action: 'delegation.expired', person: null, newValue: null })).toBe('Hệ thống');
+    expect(describeActor({ action: 'course.received', person: null, newValue: null })).toBe('Phòng ban của Trường');
+    expect(describeRecord({ ...entry, action: 'user.signed_in', recordType: 'sign_ins', recordName: 'Trần Thị B' })).toBe('');
+    expect(describeRecord({ ...entry, action: 'user.sign_in_refused', recordType: 'sign_ins', newValue: { refusal: 'BLOCKED' } })).toBe('Tài khoản đã bị khóa');
+    const download = { ...entry, action: 'file.downloaded', recordType: 'files', newValue: { recordType: 'requests', recordId: courseId }, names: { [courseId]: 'Nghỉ phép (DT-000001)' } };
+    expect(describeRecord({ ...download, recordName: 'don.pdf (PDF, 1 KB)' })).toBe('don.pdf (PDF, 1 KB) của Nghỉ phép (DT-000001)');
+    expect(describeRecord(download)).toBe('Tệp của Nghỉ phép (DT-000001)');
+    expect(diffValues(null, download.newValue, download.names, 'files').map(diff => [diff.label, ...diff.after]))
+      .toEqual([['Loại dữ liệu', 'Đơn từ'], ['Tệp của', 'Nghỉ phép (DT-000001)']]);
   });
 });

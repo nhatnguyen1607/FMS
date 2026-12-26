@@ -52,7 +52,7 @@ internal static class AccessAdministration
             };
             if ((grant.Role != "Admin" && (grant.FacultyId is null || grant.FacultyId == Guid.Empty)) ||
                 (grant.Role == "DepartmentHead" && grant.DepartmentId is null) ||
-                (grant.Role == "ViceDean" && grant.Portfolio is not ("training" or "research")))
+                (grant.Role == "ViceDean" && grant.Portfolio is not ("training" or "research" or "facilities")))
                 return Error(400, "Chọn Khoa và phạm vi phù hợp với vai trò.");
 
             return await store.GrantAsync(id, grant, GetActor(http), ct) switch

@@ -1,32 +1,53 @@
+using Fms.Shared.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using static Fms.Shared.Http.ApiResponses;
 
 namespace Fms.Files.Interfaces;
 
-/// <summary>Reads the one PDF file of a form and sends stored files back.</summary>
+/// <summary>Reads the one PDF file of a form for a change and sends stored files back.</summary>
 public static class PdfUpload
 {
     /// <summary>A little more than the largest file, for the rest of the form.</summary>
     private const long LargestUpload = 21 * 1024 * 1024;
 
-    public static IResult Send(HttpContext http, StoredFile file)
+    /// <summary>Records who took the file and from which record, then sends it.</summary>
+    public static async Task<IResult> SendAsync(HttpContext http, StoredFile file, string recordType, Guid recordId)
     {
+        try
+        {
+            await AccessHistory.RecordAsync(http, new(GetActor(http), "file.downloaded", "files", file.Id ?? recordId, null,
+                new { recordType, recordId }));
+        }
+        catch
+        {
+            await file.Content.DisposeAsync();
+            throw;
+        }
         http.Response.Headers.XContentTypeOptions = "nosniff";
         return Results.File(file.Content, file.ContentType, file.Name);
     }
 
-    /// <summary>Has either the file or the answer that says what is wrong.</summary>
-    public static async Task<(IFormFile? File, IResult? Problem)> ReadAsync(HttpContext http, CancellationToken ct)
+    /// <summary>Runs the change with the file of the form, or answers what is wrong with the form.</summary>
+    public static Task<IResult> WithFileAsync(HttpContext http, Func<UploadedFile, Task<IResult>> change, CancellationToken ct) =>
+        WithFileIfSentAsync(http, file => file is null ? Task.FromResult(MissingFile()) : change(file), ct);
+
+    /// <summary>The same for a form that may come without a file. The change then gets null.</summary>
+    public static async Task<IResult> WithFileIfSentAsync(HttpContext http, Func<UploadedFile?, Task<IResult>> change, CancellationToken ct)
     {
         var (file, problem) = await ReadIfSentAsync(http, ct);
-        return file is null ? (null, problem ?? Error(400, "Hãy chọn một tệp PDF.")) : (file, null);
+        if (problem is not null) return problem;
+        if (file is null) return await change(null);
+        await using var content = file.OpenReadStream();
+        return await change(new(file.FileName, content));
     }
 
+    private static IResult MissingFile() => Error(400, "Hãy chọn một tệp PDF.");
+
     /// <summary>Has neither a file nor a problem when the form came without a file.</summary>
-    public static async Task<(IFormFile? File, IResult? Problem)> ReadIfSentAsync(HttpContext http, CancellationToken ct)
+    private static async Task<(IFormFile? File, IResult? Problem)> ReadIfSentAsync(HttpContext http, CancellationToken ct)
     {
-        if (!http.Request.HasFormContentType) return (null, Error(400, "Hãy chọn một tệp PDF."));
+        if (!http.Request.HasFormContentType) return (null, MissingFile());
         try
         {
             var form = await http.Request.ReadFormAsync(ct);
@@ -34,7 +55,7 @@ public static class PdfUpload
             {
                 [] => (null, null),
                 [{ Length: > 0 } file] => (file, null),
-                _ => (null, Error(400, "Hãy chọn một tệp PDF.")),
+                _ => (null, MissingFile()),
             };
         }
         catch (BadHttpRequestException problem) when (problem.StatusCode == StatusCodes.Status413PayloadTooLarge)

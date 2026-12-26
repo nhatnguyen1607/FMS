@@ -1,18 +1,10 @@
-import type { ClassSession, Clash, SchoolChange } from './teaching-api';
+import { nameWithCode } from '../../shared/names';
+import type { Clash, SchoolChange } from './teaching-api';
 import { formatNumber, notConfigured } from '../../shared/format-number';
+import { describePeriods, weekdayName } from '../../shared/timetable';
 
-export const weekdays = [1, 2, 3, 4, 5, 6, 7];
-
-export function weekdayName(weekday: number): string {
-  return weekday === 7 ? 'Chủ nhật' : `Thứ ${weekday + 1}`;
-}
-
-export function describePeriods({ firstPeriod, lastPeriod }: Pick<ClassSession, 'firstPeriod' | 'lastPeriod'>): string {
-  return firstPeriod === lastPeriod ? `tiết ${firstPeriod}` : `tiết ${firstPeriod}–${lastPeriod}`;
-}
-
-export function describeClash({ classCode, room, ...session }: Clash): string {
-  return `Lớp ${classCode}, phòng ${room}, ${weekdayName(session.weekday)}, ${describePeriods(session)}`;
+export function describeClash({ classCode, courseName, room, ...session }: Clash): string {
+  return `Lớp ${nameWithCode(courseName, classCode)}, phòng ${room}, ${weekdayName(session.weekday)}, ${describePeriods(session)}`;
 }
 
 export function describeSchoolChange({ kind, sessions }: SchoolChange): string {

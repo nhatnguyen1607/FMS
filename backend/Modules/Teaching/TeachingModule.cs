@@ -20,6 +20,7 @@ public static class TeachingModule
         services.AddSingleton<AssignmentStore>();
         services.AddSingleton<HoursKeeper>();
         services.AddSingleton<ITaughtCourses, TaughtCourses>();
+        services.AddSingleton<ILecturerTimetable, LecturerTimetable>();
         services.AddSingleton<TeachingWorkload>();
         services.AddSingleton<IWorkloadSource>(provider => provider.GetRequiredService<TeachingWorkload>());
         services.AddSingleton<IRuleFollower>(provider => provider.GetRequiredService<TeachingWorkload>());

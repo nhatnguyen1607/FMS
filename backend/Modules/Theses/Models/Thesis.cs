@@ -1,3 +1,5 @@
+using Fms.Shared.Infrastructure;
+
 namespace Fms.Theses.Models;
 
 internal sealed record Person(Guid Id, string Name);
@@ -30,12 +32,10 @@ internal sealed record Attempt(string SemesterCode, string TitleVi, string Statu
 internal sealed record ThesisDetail(ThesisSummary Thesis, string TitleEn, DateTimeOffset Version, Person? Reviewer, Scores Scores,
     List<Milestone> Milestones, ThesisCouncil? Council, List<Attempt> Attempts, ThesisActions Can);
 
-internal sealed record Place(Guid Id, string Name, Guid FacultyId);
-
 /// <summary>The dates that the theses of the faculty already have in a semester, in the order of the milestones.</summary>
 internal sealed record Deadlines(Guid SemesterId, DateOnly[] Dates);
 
-internal sealed record ThesisOptions(List<Place> Departments, List<Deadlines> Deadlines);
+internal sealed record ThesisOptions(List<DepartmentOption> Departments, List<Deadlines> Deadlines);
 
 /// <summary>A student without an open or passed thesis. The last failed semester is null for a first attempt.</summary>
 internal sealed record StudentChoice(Guid Id, string Code, string Name, string? FailedSemesterCode);
