@@ -26,9 +26,6 @@ internal static class ThesesSql
             AND teaching.role IN ('Dean','ViceDean','DepartmentHead','Lecturer') AND teaching.faculty_id=@faculty)
         """;
 
-    /// <summary>The database runs in another time zone, and a deadline ends with the day in Vietnam.</summary>
-    internal const string Today = "(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date";
-
     internal const string HasScores = "(num_nonnulls(t.supervisor_score,t.reviewer_score,t.council_score)>0)";
 
     internal static void AddScope(NpgsqlCommand command, ThesisScope scope)

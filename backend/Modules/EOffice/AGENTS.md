@@ -2,25 +2,38 @@
 
 ## Purpose
 
-Requests that are approved online: leave, travel, class changes, internship letters and purchases (FR-6.1). Only the tables exist so far.
+Requests approved online: leave, travel, class changes, internship letters and purchases (FR-6.1).
 
 ## Data
 
 - Owns: `requests`, `request_steps`, `class_changes` and `delegations`.
-- Reads: `users`, `faculties`, `departments`, `semesters`, `students` and `files`.
+- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters`, `students` and `files`.
 
 ## Permissions
 
-Document 04 decides. They come with the API of the module.
+| Role | Sees | May do |
+| --- | --- | --- |
+| Lecturer | Own requests | Write and submit own requests, withdraw before a decision |
+| DepartmentHead | Own requests and submitted requests of the department | Write and submit own requests, withdraw before a decision, decide the department step |
+| Dean | Submitted requests of the faculty | Decide the faculty step, grant and end delegations |
+| ViceDean | Submitted requests of the faculty during a valid delegation | Decide the faculty step during that delegation |
+| Secretary | Submitted requests and referral drafts of the faculty | Write referral letters, edit before a decision |
+| Admin IT | Submitted requests of the whole school | Read |
+
+`RequestScope` restricts reads. `RequestRules` drives both the actions in a detail and changes. A Dean cannot create requests in their faculty under another role. An author never decides their own request, and only reads it while working as Dean, Vice Dean or Admin IT.
 
 ## Interfaces
 
-- Offers: none.
-- Uses: none.
+- Uses: `ILecturerTimetable` from Teaching, `IFileStore` from Files, and the shared current user, audit and notification interfaces.
+- Implements: `IRecordNames` for requests and delegations.
 
 ## Business rules
 
-- The 48 hours of FR-1.2 count from `request_steps.received_at`.
+- Submission records the approver roles. Referral letters and requests from a department head in their own department go straight to the Dean. Other requests start at the department step.
+- The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam.
+- Changes to existing requests lock the row and compare the version. Class changes also lock by author and by session. A decision holds the delegation it relies on, so the Dean cannot end it halfway.
+- An approved class change frees its original slot for every lecturer of the class. The training office still owns and updates the timetable.
+- History and messages are saved in the transaction that makes the change.
 
 ## Checks
 

@@ -60,6 +60,7 @@ if (hasDatabase)
     builder.Services.AddTheses();
     builder.Services.AddResearch();
     builder.Services.AddSyllabuses();
+    builder.Services.AddEOffice();
     checks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 }
 
@@ -93,6 +94,7 @@ if (hasDatabase)
     app.MapTheses();
     app.MapResearch();
     app.MapSyllabuses();
+    app.MapEOffice();
 }
 
 app.Run();

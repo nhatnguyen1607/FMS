@@ -23,6 +23,19 @@ public static class QueryValues
         return id is not null || string.IsNullOrEmpty(value);
     }
 
+    /// <summary>A flag is sent as "true" or left out.</summary>
+    public static bool TryReadFlag(string? value, out bool flag)
+    {
+        flag = value == "true";
+        return flag || string.IsNullOrEmpty(value);
+    }
+
+    public static bool TryReadDay(string? value, out DateOnly? day)
+    {
+        day = DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
+        return day is not null || string.IsNullOrEmpty(value);
+    }
+
     public static bool TryReadPage(string? value, out int page) => TryReadNumber(value, 1, int.MaxValue, out page);
 
     public static bool TryReadPageSize(string? value, out int pageSize) =>

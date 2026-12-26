@@ -79,7 +79,7 @@ public sealed class ModuleBoundaries
     [InlineData(Theses, Shared, Files, Lecturers)]
     [InlineData(Research, Shared, Files, Lecturers)]
     [InlineData(Syllabuses, Shared, Files, Teaching)]
-    [InlineData(EOffice)]
+    [InlineData(EOffice, Shared, Files, Teaching)]
     [InlineData(Labs)]
     [InlineData(Advising)]
     [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses,

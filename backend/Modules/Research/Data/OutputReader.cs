@@ -128,15 +128,10 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
             reader.GetString(8), reader.GetBoolean(9), reader.GetBoolean(10), reader.GetInt32(11)), ct);
     }
 
-    internal async Task<List<Place>> ReadDepartmentsAsync(ResearchScope scope, CancellationToken ct)
+    internal async Task<List<DepartmentOption>> ReadDepartmentsAsync(ResearchScope scope, CancellationToken ct)
     {
-        await using var command = database.CreateCommand("""
-            SELECT id,name,faculty_id FROM departments
-            WHERE (@faculty IS NULL OR faculty_id=@faculty) AND (@department IS NULL OR id=@department) ORDER BY name
-            """);
-        Sql.AddId(command, "faculty", scope.FacultyId);
-        Sql.AddId(command, "department", scope.DepartmentId);
-        return await Sql.ReadAllAsync(command, reader => new Place(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2)), ct);
+        await using var connection = await database.OpenConnectionAsync(ct);
+        return await DepartmentOption.ReadAllAsync(connection, scope.FacultyId, scope.DepartmentId, ct);
     }
 
     internal static void AddWork(NpgsqlCommand command, short academicYear, string? title, string? doi)

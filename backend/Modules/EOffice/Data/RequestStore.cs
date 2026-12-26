@@ -1,0 +1,167 @@
+using Fms.EOffice.Endpoints;
+using Fms.EOffice.Models;
+using Fms.Files.Interfaces;
+using Fms.Shared.Http;
+using Fms.Shared.Infrastructure;
+using Fms.Shared.Interfaces;
+using Npgsql;
+using NpgsqlTypes;
+using static Fms.EOffice.Data.RequestChanges;
+
+namespace Fms.EOffice.Data;
+
+internal sealed class RequestStore(RequestChanges changes, ClassChanges classes, IFileStore files)
+{
+    internal async Task<(Guid? Id, Refusal? Refusal)> CreateAsync(RequestInput input, UploadedFile? upload, RequestScope scope,
+        Actor actor, CancellationToken ct)
+    {
+        await using var change = await changes.StartAsync(actor, ct);
+        var (department, denied) = await ReadAuthorScopeAsync(change, scope);
+        if (denied is not null) return (null, denied);
+        if (scope.Role == "Secretary" ? input.Kind != "REFERRAL" : input.Kind is not ("LEAVE" or "TRAVEL" or "CLASS_CHANGE" or "PURCHASE"))
+            return (null, new(400, "Hãy chọn loại đơn phù hợp với vai trò của bạn."));
+
+        var (content, move, refusal) = await ReadAsync(change, input, input.Kind, scope.Person, scope.Faculty!.Value, null);
+        if (refusal is not null) return (null, refusal);
+        try
+        {
+            using var file = upload is null ? null : await files.SaveAsync(change.Connection, change.Transaction, upload, scope.Person, ct);
+            await using var command = change.CreateCommand("""
+                INSERT INTO requests (kind,created_by,faculty_id,department_id,title,content,starts_on,ends_on,student_id,amount,file_id)
+                VALUES (@kind,@author,@faculty,@department,@title,@content,@startsOn,@endsOn,@student,@amount,@file) RETURNING id
+                """);
+            command.Parameters.AddWithValue("kind", input.Kind);
+            command.Parameters.AddWithValue("author", scope.Person);
+            command.Parameters.AddWithValue("faculty", scope.Faculty.Value);
+            Sql.AddId(command, "department", department);
+            AddContent(command, content!, file?.Id);
+            var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
+            if (move is not null) await ClassChanges.SaveAsync(change, id, move);
+            await change.RecordAsync("request.created", RequestChanges.Table, id, null,
+                new { input.Kind, status = "DRAFT", content, classChange = move, fileId = file?.Id });
+            var facts = new RequestFacts(id, input.Kind, "DRAFT", scope.Person, scope.Faculty.Value, department, false, null);
+            if (input.Submit && await RequestWorkflow.SubmitAsync(change, facts) is { } failure) return (null, failure);
+            await change.CommitAsync();
+            file?.Keep();
+            return (id, null);
+        }
+        catch (FileRefusedException failure)
+        {
+            return (null, new(400, failure.Message));
+        }
+    }
+
+    internal async Task<Refusal?> EditAsync(Guid id, RequestInput input, UploadedFile? upload, RequestScope scope, Actor actor,
+        CancellationToken ct)
+    {
+        NewFile? file = null;
+        try
+        {
+            var failure = await changes.RunAsync(id, input.Version, scope, actor, RequestRules.Edit, async (change, record) =>
+            {
+                var facts = record.Facts;
+                var (content, move, refusal) = await ReadAsync(change, input, facts.Kind, facts.Author, facts.Faculty, id);
+                if (refusal is not null) return refusal;
+                if (upload is not null) file = await files.SaveAsync(change.Connection, change.Transaction, upload, scope.Person, ct);
+                var fileId = file?.Id ?? (input.RemoveFile ? null : record.FileId);
+                var oldMove = move is null ? null : await ClassChanges.FindAsync(change.Connection, change.Transaction, id, ct);
+                await using var command = change.CreateCommand("""
+                    UPDATE requests SET title=@title,content=@content,starts_on=@startsOn,ends_on=@endsOn,student_id=@student,
+                        amount=@amount,file_id=@file
+                    WHERE id=@id
+                    """);
+                command.Parameters.AddWithValue("id", id);
+                AddContent(command, content!, fileId);
+                await command.ExecuteNonQueryAsync(ct);
+                if (move is not null) await ClassChanges.SaveAsync(change, id, move);
+                await change.RecordAsync("request.edited", RequestChanges.Table, id,
+                    new { record.Content, classChange = oldMove, record.FileId, facts.Status },
+                    new { content, classChange = move, fileId, facts.Status });
+                await change.NotifyAsync("request.edited", RequestChanges.Table, id, [facts.Author]);
+                if (!input.Submit || facts.Status != "DRAFT") return null;
+                return RequestRules.Submit(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts);
+            }, ct);
+            if (failure is null) file?.Keep();
+            return failure;
+        }
+        catch (FileRefusedException failure)
+        {
+            return new(400, failure.Message);
+        }
+        finally
+        {
+            file?.Dispose();
+        }
+    }
+
+    internal Task<Refusal?> SubmitAsync(Guid id, VersionCheck version, RequestScope scope, Actor actor, CancellationToken ct) =>
+        changes.RunAsync(id, version, scope, actor, RequestRules.Submit, async (change, record) =>
+        {
+            if (record.Facts.Kind == "CLASS_CHANGE")
+            {
+                var saved = (await ClassChanges.FindAsync(change.Connection, change.Transaction, id, ct))!;
+                var (move, refusal) = await classes.CheckAsync(change, record.Facts.Author, record.Facts.Faculty, id, ProposedClassChange.From(saved));
+                if (refusal is not null) return refusal;
+                if (move != saved) await ClassChanges.SaveAsync(change, id, move!);
+            }
+            return await RequestWorkflow.SubmitAsync(change, record.Facts);
+        }, ct);
+
+    internal Task<Refusal?> WithdrawAsync(Guid id, VersionCheck version, RequestScope scope, Actor actor, CancellationToken ct) =>
+        changes.RunAsync(id, version, scope, actor, RequestRules.Withdraw, async (change, record) =>
+        {
+            await SetStatusAsync(change, id, "WITHDRAWN");
+            await change.RecordAsync("request.withdrawn", RequestChanges.Table, id, new { record.Facts.Status }, new { status = "WITHDRAWN" });
+            if (record.Facts.Current is { } step)
+                await change.NotifyAsync("request.withdrawn", RequestChanges.Table, id,
+                    await RequestWorkflow.RecipientsAsync(change, record.Facts, step.Role));
+            return null;
+        }, ct);
+
+    private async Task<(RequestContent? Content, ClassChange? Move, Refusal? Refusal)> ReadAsync(Change change,
+        RequestInput input, string kind, Guid author, Guid faculty, Guid? id)
+    {
+        var (content, refusal) = input.Read(kind);
+        if (refusal is not null) return (null, null, refusal);
+        if (content!.StudentId is { } student)
+        {
+            await using var command = change.CreateCommand("SELECT id FROM students WHERE id=@id AND faculty_id=@faculty");
+            command.Parameters.AddWithValue("id", student);
+            command.Parameters.AddWithValue("faculty", faculty);
+            if (await command.ExecuteScalarAsync(change.Ct) is null) return (null, null, new(400, "Hãy chọn một sinh viên của Khoa."));
+        }
+        if (kind != "CLASS_CHANGE") return (content, null, null);
+        var (move, wrong) = await classes.CheckAsync(change, author, faculty, id, input.ReadClassChange());
+        return (content, move, wrong);
+    }
+
+    private static async Task<(Guid? Department, Refusal? Refusal)> ReadAuthorScopeAsync(Change change, RequestScope scope)
+    {
+        if (await RequestWorkflow.IsDeanAsync(change, scope.Person, scope.Faculty!.Value)) return (null, RequestWorkflow.DeanWritesNothing);
+        if (scope.Role == "Secretary") return (null, null);
+        await using var command = change.CreateCommand("""
+            SELECT d.id,u.department_id
+            FROM users u LEFT JOIN departments d ON d.id=CASE WHEN @role='DepartmentHead' THEN @department ELSE u.department_id END
+                AND d.faculty_id=@faculty
+            WHERE u.id=@person
+            """);
+        scope.Add(command);
+        var (department, membership) = (await Sql.ReadAllAsync(command,
+            row => (Sql.ReadValue<Guid>(row, 0), Sql.ReadValue<Guid>(row, 1)), change.Ct)).Single();
+        if (department is not null) return (department, null);
+        return (null, new(409, membership is null && scope.Role == "Lecturer"
+            ? "Bạn chưa có Bộ môn. Dữ liệu này do Trường gửi."
+            : "Bộ môn của bạn không thuộc Khoa đang chọn. Dữ liệu này do Trường gửi."));
+    }
+
+    private static void AddContent(NpgsqlCommand command, RequestContent content, Guid? file)
+    {
+        command.Parameters.AddWithValue("title", content.Title);
+        command.Parameters.AddWithValue("content", content.Content);
+        command.Parameters.AddWithValue("startsOn", NpgsqlDbType.Date, (object?)content.StartsOn ?? DBNull.Value);
+        command.Parameters.AddWithValue("endsOn", NpgsqlDbType.Date, (object?)content.EndsOn ?? DBNull.Value);
+        command.Parameters.AddWithValue("amount", NpgsqlDbType.Numeric, (object?)content.Amount ?? DBNull.Value);
+        Sql.AddId(command, "student", content.StudentId);
+        Sql.AddId(command, "file", file);
+    }
+}

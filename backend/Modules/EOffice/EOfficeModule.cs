@@ -1,3 +1,24 @@
+using Fms.EOffice.Data;
+using Fms.EOffice.Endpoints;
+using Fms.Shared.Interfaces;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Fms.EOffice;
 
-public static class EOfficeModule;
+public static class EOfficeModule
+{
+    public static void AddEOffice(this IServiceCollection services)
+    {
+        services.AddSingleton<RequestReader>();
+        services.AddSingleton<RequestList>();
+        services.AddSingleton<RequestChanges>();
+        services.AddSingleton<ClassChanges>();
+        services.AddSingleton<RequestStore>();
+        services.AddSingleton<RequestDecisions>();
+        services.AddSingleton<DelegationStore>();
+        services.AddSingleton<IRecordNames, EOfficeRecordNames>();
+    }
+
+    public static void MapEOffice(this IEndpointRouteBuilder routes) => routes.MapEOfficeEndpoints();
+}

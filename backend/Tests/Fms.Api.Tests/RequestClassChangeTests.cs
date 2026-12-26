@@ -1,0 +1,193 @@
+using System.Net;
+using static Fms.Api.Tests.EOfficeScenario;
+
+namespace Fms.Api.Tests;
+
+public sealed class RequestClassChangeTests(DatabaseFixture database)
+{
+    [Fact]
+    public async Task Validation_order_and_a_moved_session_that_frees_its_slot()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, "A", 1, 1, 3);
+        await AddClassAsync(scenario, plan, "B", 2, 4, 6);
+        var form = Move(semester, "A", "2026-08-17", 1, "2026-08-18", 4, 6);
+        var options = await GetAsync(scenario.Author, $"{Requests}/class-options?semesterId={semester}");
+        Assert.Equal(2, options.GetProperty("classes").GetArrayLength());
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Secretary, $"{Requests}/class-options?semesterId={semester}"));
+
+        form["classCode"] = "Unknown class";
+        form["oldDate"] = "invalid";
+        form["newDate"] = "2026-08-01";
+        await RefusedAsync(scenario, form, "Hãy chọn một lớp bạn đang dạy.");
+        form["classCode"] = "A";
+        await RefusedAsync(scenario, form, "Ngày học cũ không khớp với thời khóa biểu của lớp.");
+        form["oldDate"] = "2026-08-17";
+        await RefusedAsync(scenario, form, "Ngày học mới phải nằm trong học kỳ.");
+        form["newDate"] = "2026-08-17";
+        form["newRoom"] = "A101";
+        form["newFirstPeriod"] = "1";
+        form["newLastPeriod"] = "3";
+        await RefusedAsync(scenario, form, "Lịch mới phải khác lịch cũ.");
+        form["newFirstPeriod"] = "21";
+        await RefusedAsync(scenario, form, "Tiết học mới phải từ 1 đến 20 và theo đúng thứ tự.");
+        form["newFirstPeriod"] = "1";
+        form["newRoom"] = "";
+        await RefusedAsync(scenario, form, "Phòng học mới cần từ 1 đến 50 ký tự.");
+
+        form = Move(semester, "A", "2026-08-17", 1, "2026-08-18", 4, 6);
+        await RefusedAsync(scenario, form, "Bạn đã có lịch dạy lớp B tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
+        var first = await scenario.CreateRequestAsync(Move(semester, "B", "2026-08-18", 4, "2026-08-19", 7, 9));
+        var detail = await scenario.ReadAsync(first);
+        Assert.Equal(6, detail.GetProperty("classChange").GetProperty("oldLastPeriod").GetInt32());
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, first, "submit")).Status);
+        var secretaryOptions = await GetAsync(scenario.Secretary, $"{Requests}/class-options?semesterId={semester}&requestId={first}");
+        Assert.Equal(2, secretaryOptions.GetProperty("classes").GetArrayLength());
+        await RefusedAsync(scenario, form, "Bạn đã có lịch dạy lớp B tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, first, "approve")).Status);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, first, "approve")).Status);
+        var second = await scenario.CreateRequestAsync(form);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, second, "submit")).Status);
+        await RefusedAsync(scenario, form, "Buổi học này đã có đơn đổi lịch khác.", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Simultaneous_submissions_of_overlapping_moves_cannot_both_pass()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, "A", 1, 1, 3);
+        await AddClassAsync(scenario, plan, "B", 2, 4, 6);
+        var first = await scenario.CreateRequestAsync(Move(semester, "A", "2026-08-17", 1, "2026-08-19", 8, 9));
+        var second = await scenario.CreateRequestAsync(Move(semester, "B", "2026-08-18", 4, "2026-08-19", 8, 9));
+        var results = await Task.WhenAll(scenario.MoveAsync(scenario.Author, first, "submit"),
+            scenario.MoveAsync(scenario.Author, second, "submit"));
+        Assert.Equal(new[] { Done, HttpStatusCode.Conflict }, results.Select(result => result.Status).Order());
+    }
+
+    [Fact]
+    public async Task Two_lecturers_of_one_class_cannot_both_move_the_same_session()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, "A", 1, 1, 3);
+        var colleague = await AddColleagueAsync(scenario, plan);
+
+        var form = Move(semester, "A", "2026-08-17", 1, "2026-08-19", 8, 10);
+        form["submit"] = "true";
+        await scenario.CreateRequestAsync(form);
+        var refused = await SendAsync(colleague, HttpMethod.Post, Requests, form);
+        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
+        Assert.Equal("Buổi học này đã có đơn đổi lịch khác.", refused.Body!.Value.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task A_session_that_a_colleague_moved_away_is_free_for_the_other_lecturer()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, "B", 2, 4, 6);
+        var colleague = await AddColleagueAsync(scenario, plan);
+        await AddClassAsync(scenario, plan, "A", 1, 1, 3);
+        var moved = Move(semester, "B", "2026-08-18", 4, "2026-08-19", 7, 9);
+        moved["submit"] = "true";
+        var id = await scenario.CreateRequestAsync(moved, colleague);
+        var form = Move(semester, "A", "2026-08-17", 1, "2026-08-18", 4, 6);
+        await RefusedAsync(scenario, form, "Bạn đã có lịch dạy lớp B tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
+        await scenario.CreateRequestAsync(form);
+    }
+
+    [Fact]
+    public async Task A_session_can_shift_within_its_day_and_only_approved_plans_count()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, "A", 1, 1, 3);
+        var form = Move(semester, "A", "2026-08-17", 1, "2026-08-17", 2, 4);
+        await scenario.CreateRequestAsync(form);
+
+        await using var reopen = database.Source.CreateCommand(
+            "UPDATE teaching_plans SET status='DRAFT',reviewed_by=NULL,reviewed_at=NULL WHERE id=@plan");
+        reopen.Parameters.AddWithValue("plan", plan);
+        await reopen.ExecuteNonQueryAsync(Cancel);
+        await RefusedAsync(scenario, form, "Hãy chọn một lớp bạn đang dạy.");
+        var options = await GetAsync(scenario.Author, $"{Requests}/class-options?semesterId={semester}");
+        Assert.Equal(0, options.GetProperty("classes").GetArrayLength());
+    }
+
+    /// <summary>Another lecturer of every class that the plan has so far.</summary>
+    private async Task<HttpClient> AddColleagueAsync(EOfficeScenario scenario, Guid plan)
+    {
+        var (id, colleague) = await scenario.AddPersonAsync("Lecturer", membership: scenario.Department);
+        await using var share = database.Source.CreateCommand("""
+            INSERT INTO teaching_assignments (section_id,lecturer_id,teaching_role)
+            SELECT id,@colleague,'ASSIST' FROM course_sections WHERE plan_id=@plan
+            """);
+        share.Parameters.AddWithValue("colleague", id);
+        share.Parameters.AddWithValue("plan", plan);
+        await share.ExecuteNonQueryAsync(Cancel);
+        return colleague;
+    }
+
+    private static Dictionary<string, string> Move(Guid semester, string code, string oldDate, int first, string newDate, int start, int end)
+    {
+        var form = Form("CLASS_CHANGE");
+        form["semesterId"] = semester.ToString();
+        form["classCode"] = code;
+        form["oldDate"] = oldDate;
+        form["oldFirstPeriod"] = first.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        form["newDate"] = newDate;
+        form["newFirstPeriod"] = start.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        form["newLastPeriod"] = end.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        form["newRoom"] = "B102";
+        return form;
+    }
+
+    private static async Task RefusedAsync(EOfficeScenario scenario, Dictionary<string, string> form, string message,
+        HttpStatusCode status = HttpStatusCode.BadRequest)
+    {
+        var result = await SendAsync(scenario.Author, HttpMethod.Post, Requests, form);
+        Assert.Equal(status, result.Status);
+        Assert.Equal(message, result.Body!.Value.GetProperty("detail").GetString());
+    }
+
+    private async Task<(Guid Semester, Guid Plan)> AddPlanAsync(EOfficeScenario scenario)
+    {
+        var semester = await database.ReadAsync<Guid>("SELECT id FROM semesters WHERE code='20261' AND @id IS NOT NULL", scenario.Faculty);
+        await using var command = database.Source.CreateCommand("""
+            INSERT INTO teaching_plans (department_id,semester_id,status,reviewed_by,reviewed_at)
+            VALUES (@department,@semester,'DEAN_APPROVED',@dean,now()) RETURNING id
+            """);
+        command.Parameters.AddWithValue("department", scenario.Department);
+        command.Parameters.AddWithValue("semester", semester);
+        command.Parameters.AddWithValue("dean", scenario.DeanId);
+        return (semester, (Guid)(await command.ExecuteScalarAsync(Cancel))!);
+    }
+
+    private async Task AddClassAsync(EOfficeScenario scenario, Guid plan, string code, short weekday, short first, short last)
+    {
+        await using var command = database.Source.CreateCommand("""
+            WITH course AS (
+                INSERT INTO courses (department_id,code,name,credits) VALUES (@department,@course,'Học phần',3) RETURNING id
+            ), section AS (
+                INSERT INTO course_sections (plan_id,course_id,class_code,student_count) SELECT @plan,id,@class,30 FROM course RETURNING id
+            ), session AS (
+                INSERT INTO section_sessions (section_id,weekday,first_period,last_period,room)
+                SELECT id,@weekday,@first,@last,'A101' FROM section
+            )
+            INSERT INTO teaching_assignments (section_id,lecturer_id) SELECT id,@author FROM section
+            """);
+        command.Parameters.AddWithValue("department", scenario.Department);
+        command.Parameters.AddWithValue("course", Guid.NewGuid().ToString("N"));
+        command.Parameters.AddWithValue("plan", plan);
+        command.Parameters.AddWithValue("class", code);
+        command.Parameters.AddWithValue("weekday", weekday);
+        command.Parameters.AddWithValue("first", first);
+        command.Parameters.AddWithValue("last", last);
+        command.Parameters.AddWithValue("author", scenario.AuthorId);
+        await command.ExecuteNonQueryAsync(Cancel);
+    }
+}

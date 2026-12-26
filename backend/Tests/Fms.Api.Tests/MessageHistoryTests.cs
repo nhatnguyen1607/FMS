@@ -148,6 +148,13 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         var teaching = await TeachingScenario.CreateAsync(database);
         var theses = await CreateAsync(database);
         var (council, thesis) = await theses.ApproveCouncilAsync();
+        using var office = await EOfficeScenario.CreateAsync(database);
+        var request = await office.CreateRequestAsync();
+        var today = EOfficeScenario.Date(await office.TodayAsync());
+        var created = await EOfficeScenario.WriteAsync(office.Dean, EOfficeScenario.Delegations,
+            new { viceDeanId = office.ViceId, startsOn = today, endsOn = today });
+        Assert.Equal(HttpStatusCode.OK, created.Status);
+        var delegation = (await EOfficeScenario.GetAsync(office.Dean, EOfficeScenario.Delegations)).GetProperty("items")[0].GetProperty("id").GetGuid();
         var lookup = database.Services.GetRequiredService<RecordNameLookup>();
         var types = database.Services.GetServices<IRecordNames>().SelectMany(source => source.RecordTypes);
         Assert.Empty(await lookup.FindAsync(types.Select(type => (type, Guid.NewGuid())), Cancel));
@@ -156,7 +163,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         [
             ("program_outcomes", outcome), ("programs", curriculum.Program), ("majors", curriculum.Major), ("courses", curriculum.Course),
             ("teaching_plans", teaching.Plan), ("semesters", theses.Semester), ("theses", thesis), ("thesis_councils", council),
-            ("faculty_rules", theses.Faculty),
+            ("faculty_rules", theses.Faculty), ("requests", request), ("delegations", delegation),
         ];
         var names = await lookup.FindAsync(records, Cancel);
         Assert.Equal(records.Order(), names.Keys.Order());
@@ -164,6 +171,9 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         Assert.Equal(names[("faculty_rules", theses.Faculty)].Name,
             await database.ReadAsync<string>("SELECT name FROM faculties WHERE id=@id", theses.Faculty));
         Assert.EndsWith(" · 20261", names[("teaching_plans", teaching.Plan)].Name, StringComparison.Ordinal);
+        Assert.EndsWith(" · Đơn thử nghiệm", names[("requests", request)].Name, StringComparison.Ordinal);
+        Assert.Equal(request, names[("requests", request)].OpenId);
+        Assert.Equal(delegation, names[("delegations", delegation)].OpenId);
     }
 
     [Fact]
@@ -185,7 +195,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         {
             "assignments", "course_sections", "courses", "departments", "faculties", "faculty_rules", "lecturer_profiles",
             "lecturer_qualifications", "lecturer_workloads", "majors", "program_outcomes", "programs", "research_outputs", "semesters", "students",
-            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users",
+            "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations",
         }.Order(StringComparer.Ordinal), types);
     }
 

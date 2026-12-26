@@ -47,5 +47,3 @@ internal sealed record OutputDetail(OutputSummary Output, DateTimeOffset Version
 
 /// <summary>What a co-author needs to recognise an output that somebody else declared.</summary>
 internal sealed record OutputMatch(Guid Id, string Status, OutputContent Content, string DeclaredBy, bool IsOwn, bool HasLead, int LinkedAuthors);
-
-internal sealed record Place(Guid Id, string Name, Guid FacultyId);
