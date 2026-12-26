@@ -100,6 +100,28 @@ public sealed class RequestWorkflowTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Somebody_who_is_head_and_dean_decides_both_steps_one_after_the_other()
+    {
+        using var scenario = await CreateAsync(database);
+        var id = await scenario.CreateRequestAsync(Form(submit: true));
+        var head = await database.ReadAsync<Guid>("SELECT id FROM assignments WHERE user_id=@id", scenario.HeadId);
+        var dean = await database.AddAssignmentAsync(scenario.HeadId, "Dean", scenario.Faculty);
+        await LecturerScenario.SwitchAsync(scenario.Head, head);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+        Assert.Equal("PENDING", (await scenario.ReadAsync(id)).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+        await LecturerScenario.SwitchAsync(scenario.Head, dean);
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+
+        var request = await scenario.ReadAsync(id);
+        Assert.Equal("APPROVED", request.GetProperty("status").GetString());
+        Assert.Equal(new[] { "DepartmentHead", "Dean" }, request.GetProperty("steps").EnumerateArray().Select(step => step.GetProperty("role").GetString()));
+        Assert.All(request.GetProperty("steps").EnumerateArray(), step => Assert.Equal("APPROVED", step.GetProperty("result").GetString()));
+        var approvals = (await database.ReadHistoryAsync(id)).Where(row => row.Action == "request.approved");
+        Assert.Equal([1, 2], approvals.Select(row => row.New!.Value.GetProperty("stepNo").GetInt32()).Order());
+    }
+
+    [Fact]
     public async Task Missing_approvers_leave_the_draft_untouched_and_author_can_withdraw()
     {
         using var scenario = await CreateAsync(database, approvers: false);
