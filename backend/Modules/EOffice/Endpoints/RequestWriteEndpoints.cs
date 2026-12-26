@@ -37,12 +37,6 @@ internal static class RequestWriteEndpoints
             ChangeAsync(http, async scope => Answer(await decisions.DecideAsync(id, new(input.Version), input, scope, GetActor(http), ct))));
     }
 
-    private static async Task<IResult> WithFormAsync(HttpContext http, Func<RequestInput, UploadedFile?, Task<IResult>> write, CancellationToken ct)
-    {
-        var (file, problem) = await PdfUpload.ReadIfSentAsync(http, ct);
-        if (problem is not null) return problem;
-        await using var content = file?.OpenReadStream();
-        var upload = content is null ? null : new UploadedFile(file!.FileName, content);
-        return await write(new(http.Request.Form), upload);
-    }
+    private static Task<IResult> WithFormAsync(HttpContext http, Func<RequestInput, UploadedFile?, Task<IResult>> write, CancellationToken ct) =>
+        PdfUpload.WithFileIfSentAsync(http, upload => write(new(http.Request.Form), upload), ct);
 }
