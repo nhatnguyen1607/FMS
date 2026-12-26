@@ -46,6 +46,10 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 - The supervision limit comes from `SUPERVISED_THESES` of `IFacultyLimits`. Without an approved value there is no limit, and the form says so.
 - Every change goes through `ThesisChanges`: lock (council first, then theses by id), rule, version, save, history and notifications in one transaction. An outdated `version` gives 409.
 
+## History and exports
+
+Deans and Secretaries can export the thesis list for their faculty, including final scores when available. Theses implements `IRecordNames` for theses and councils.
+
 ## Checks
 
 - `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` set

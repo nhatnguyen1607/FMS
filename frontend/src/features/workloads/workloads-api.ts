@@ -1,4 +1,4 @@
-import { listPath } from '../../shared/list-query';
+import { exportPath, listPath } from '../../shared/list-query';
 import type { Page } from '../../shared/list-query';
 import type { BadgeTone } from '../../shared/StatusBadge';
 
@@ -44,6 +44,11 @@ export const emptyWorkloadsQuery: WorkloadsQuery = { year: null, search: '', dep
 export function workloadsPath({ year, page, ...filters }: WorkloadsQuery, currentYear: string): string | null {
   const academicYear = year ?? currentYear;
   return academicYear ? listPath('/workloads', { academicYear, ...filters }, page) : null;
+}
+
+export function workloadsExportPath({ year, page, ...filters }: WorkloadsQuery, currentYear: string): string | null {
+  const academicYear = year ?? currentYear;
+  return academicYear ? exportPath('/workloads/export', { academicYear, ...filters }) : null;
 }
 
 export function hasFilters({ search, departmentId, state }: WorkloadsQuery): boolean {

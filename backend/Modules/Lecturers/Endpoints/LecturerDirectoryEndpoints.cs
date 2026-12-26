@@ -22,6 +22,8 @@ internal static class LecturerDirectoryEndpoints
             return Results.Ok(await lecturers.FindAsync(filter, scope, ct));
         });
 
+        api.MapGet("/export", LecturerExport.ReadAsync);
+
         api.MapGet("/departments", async (HttpContext http, LecturerDirectory lecturers, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";

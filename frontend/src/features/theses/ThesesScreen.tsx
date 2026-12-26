@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
@@ -19,9 +20,9 @@ import { MilestoneStrip } from './MilestoneStrip';
 import { RegisterForm } from './RegisterForm';
 import { describeProgress, thesisStatuses } from './theses-api';
 import type { ThesisOptions, ThesisPage, ThesisStatus, ThesisSummary } from './theses-api';
-import { emptyThesesQuery, everyGroup, hasFilters, hidesPartOfSemester, thesesPath } from './theses-query';
+import { emptyThesesQuery, everyGroup, hasFilters, hidesPartOfSemester, thesesExportPath, thesesPath } from './theses-query';
 import type { ThesesQuery } from './theses-query';
-import { canRegister } from './thesis-access';
+import { canExportTheses, canRegister } from './thesis-access';
 import type { ThesisView } from './thesis-address';
 import { MilestoneTrack, PlagiarismRate, RecordLink } from './ThesisParts';
 
@@ -66,6 +67,9 @@ export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
     onDone: finish, onCancel: () => setForm(null),
   };
 
+  const showRegisterActions = Boolean(formProps && canRegister(active.role) && semesters.data!.length > 0);
+  const showExportAction = Boolean(semesters.data && canExportTheses(active.role));
+
   return <>
     <ScreenMessages action={action} sources={[semesters, faculties, options, theses]} />
     {theses.data && <MilestoneStrip counts={theses.data.counts} query={query} onChoose={change} />}
@@ -82,9 +86,10 @@ export function ThesesScreen({ active, query, onQueryChange, onOpen }: {
         </select>
       </label>
     </FilterBar>}
-    {formProps && form === null && canRegister(active.role) && semesters.data!.length > 0 && <div className="workspace-actions workspace-inline">
-      {active.role === 'Secretary' && <button className="workspace-button" type="button" onClick={() => setForm('deadlines')}><Icon name="calendar" size={18} />Đặt hạn các mốc</button>}
-      <button className="workspace-button workspace-primary" type="button" onClick={() => setForm('register')}><Icon name="certificate" size={18} />Đăng ký khóa luận</button>
+    {form === null && (showRegisterActions || showExportAction) && <div className="workspace-actions workspace-inline">
+      {showExportAction && <ExportButton path={thesesExportPath(query, current?.id)} fallbackName="khoa-luan.xlsx" />}
+      {showRegisterActions && active.role === 'Secretary' && <button className="workspace-button" type="button" onClick={() => setForm('deadlines')}><Icon name="calendar" size={18} />Đặt hạn các mốc</button>}
+      {showRegisterActions && <button className="workspace-button workspace-primary" type="button" onClick={() => setForm('register')}><Icon name="certificate" size={18} />Đăng ký khóa luận</button>}
     </div>}
     {formProps && form === 'register' && <RegisterForm {...formProps} ownDepartmentId={active.role === 'DepartmentHead' ? active.departmentId : null} />}
     {formProps && form === 'deadlines' && <DeadlinesForm {...formProps} />}

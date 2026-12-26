@@ -13,6 +13,7 @@ public static class TeachingModule
     public static void AddTeaching(this IServiceCollection services)
     {
         services.AddSingleton<TeachingReader>();
+        services.AddSingleton<IRecordNames, TeachingRecordNames>();
         services.AddSingleton<PlanStore>();
         services.AddSingleton<SectionReceiver>();
         services.AddSingleton<SectionUpdater>();

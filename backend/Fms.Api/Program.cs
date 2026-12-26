@@ -47,6 +47,7 @@ if (hasDatabase)
 {
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(postgres!));
     builder.Services.AddSingleton<ISchoolDataSource, SchoolDataFiles>();
+    builder.Services.AddSingleton<RecordNameLookup>();
     builder.Services.AddFaculties();
     builder.Services.AddLecturers();
     builder.Services.AddCatalog();
@@ -84,6 +85,7 @@ if (hasDatabase)
     app.MapLecturers();
     app.MapCatalog();
     app.MapTeaching();
+    app.MapNotifications();
     app.MapTheses();
     app.MapResearch();
     app.MapSyllabuses();

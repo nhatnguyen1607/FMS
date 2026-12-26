@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { describeMissing } from '../../shared/faculty-numbers';
 import { countRules, describeSize, hasNothingToSave, parseNumber, readForm, readRules } from './rule-form';
 import type { RuleForm } from './rule-form';
-import { canSeeWorkloads, hasOwnWorkload } from './workloads-access';
-import { emptyWorkloadsQuery, workloadsPath } from './workloads-api';
+import { canExportWorkloads, canSeeWorkloads, hasOwnWorkload } from './workloads-access';
+import { emptyWorkloadsQuery, workloadsExportPath, workloadsPath } from './workloads-api';
 import type { FacultyRule } from './workloads-api';
 
 const rule = (code: string, value: number, approvedAt: string | null = '2026-12-25T00:00:00Z', min: number | null = null, max: number | null = null): FacultyRule =>
@@ -58,6 +58,7 @@ test('missing numbers have a name', () => {
 
 test('only the dean and the department head look at other people', () => {
   expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canSeeWorkloads)).toEqual(['Dean', 'DepartmentHead']);
+  expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canExportWorkloads)).toEqual(['Dean']);
   expect(hasOwnWorkload('Lecturer')).toBe(true);
   expect(hasOwnWorkload('Secretary')).toBe(false);
 });
@@ -66,4 +67,6 @@ test('the list asks for the chosen year, or for the current one', () => {
   expect(workloadsPath(emptyWorkloadsQuery, '2026')).toBe('/workloads?academicYear=2026&page=1&pageSize=20');
   expect(workloadsPath({ ...emptyWorkloadsQuery, year: '2025', state: 'BELOW' }, '2026')).toBe('/workloads?academicYear=2025&state=BELOW&page=1&pageSize=20');
   expect(workloadsPath(emptyWorkloadsQuery, '')).toBeNull();
+  expect(workloadsExportPath({ ...emptyWorkloadsQuery, year: '2025', state: 'BELOW', page: 3 }, '2026')).toBe('/workloads/export?academicYear=2025&state=BELOW');
+  expect(workloadsExportPath(emptyWorkloadsQuery, '')).toBeNull();
 });

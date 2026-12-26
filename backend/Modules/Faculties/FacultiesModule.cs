@@ -11,6 +11,7 @@ public static class FacultiesModule
     public static void AddFaculties(this IServiceCollection services)
     {
         services.AddSingleton<FacultyStore>();
+        services.AddSingleton<IRecordNames, FacultiesRecordNames>();
         services.AddSingleton<DepartmentStore>();
         services.AddSingleton<FacultyReceiver>();
     }

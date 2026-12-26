@@ -43,6 +43,10 @@ Research outputs, their evidence, and how their hours are shared between authors
 - Hours are computed when they are read, so `converted_hours` stays empty. Closing a year saves the total of each lecturer in `lecturer_workloads`.
 - Nothing that counts for a closed year can be declared, joined, verified or approved, and an approved output cannot be returned.
 
+## History and exports
+
+A Dean can export the research list of their faculty, with the same rows as the screen. `mine` is ignored on export. Research implements `IRecordNames` for outputs.
+
 ## Checks
 
 - `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` set

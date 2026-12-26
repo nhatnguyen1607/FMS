@@ -23,6 +23,8 @@ internal static class WorkloadEndpoints
                 : Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
         });
 
+        api.MapGet("/workloads/export", WorkloadExport.ReadAsync);
+
         api.MapGet("/my-workload", async (short academicYear, HttpContext http, WorkloadReader workloads, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";

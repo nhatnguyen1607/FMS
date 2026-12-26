@@ -1,3 +1,4 @@
+import type { Role } from '../../shared/roles';
 import { isResearchViceDean } from '../../shared/session';
 import type { ActiveRole } from '../../shared/session';
 
@@ -7,4 +8,8 @@ export function canSeePlans(active: ActiveRole): boolean {
 
 export function hasOwnTeaching(active: ActiveRole): boolean {
   return active.role !== 'Admin' && active.role !== 'Secretary' && !isResearchViceDean(active);
+}
+
+export function canExportPlan(role: Role): boolean {
+  return role === 'Dean' || role === 'Secretary';
 }

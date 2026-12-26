@@ -22,7 +22,7 @@ Everyone who signed in may read the semesters. Nobody writes any of these tables
 
 ## Interfaces
 
-- Offers: none.
+- Implements `IRecordNames` for semesters, majors, courses, students and programmes.
 - Uses: `ICurrentUser` and `IAuditLog` from `Fms.Shared`.
 
 ## Business rules

@@ -11,6 +11,8 @@ internal sealed record SyllabusScope(string Role, Guid? FacultyId, Guid? Departm
     internal bool CanWrite => Role is "Lecturer" or "DepartmentHead";
     internal bool CanReview => Role is "DepartmentHead" or "ViceDean" or "Dean";
 
+    internal static bool CanExport(Assignment active) => active.Role == "Secretary";
+
     /// <summary>Returns null when the active role does not work with syllabuses. The taught courses only matter for a lecturer.</summary>
     internal static async Task<SyllabusScope?> ForAsync(Assignment active, Func<Task<IReadOnlyList<Guid>>> readTaughtCourses) => active switch
     {

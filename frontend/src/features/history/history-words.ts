@@ -1,0 +1,293 @@
+import { researchCategories } from '../../shared/faculty-numbers';
+import { reviewStatuses } from '../../shared/review-statuses';
+import { roleLabels } from '../../shared/roles';
+import { portfolioLabels } from '../../shared/session';
+import type { HistorySource } from './history-api';
+
+export const hiddenValuesNotice = 'Định mức và giờ chỉ Trưởng khoa và người đó được xem.';
+export const missingRecordText = 'Không còn dữ liệu';
+export const newFileText = 'Tệp đính kèm mới';
+
+export const sourceOptions: readonly { value: HistorySource; label: string }[] = [
+  { value: 'person', label: 'Người dùng' },
+  { value: 'system', label: 'Dữ liệu các phòng' },
+  { value: '', label: 'Tất cả' },
+];
+
+export const recordTypeLabels = {
+  users: 'Người dùng',
+  assignments: 'Quyền truy cập',
+  faculties: 'Khoa',
+  departments: 'Bộ môn',
+  semesters: 'Học kỳ',
+  majors: 'Ngành học',
+  courses: 'Học phần',
+  students: 'Sinh viên',
+  programs: 'Chương trình đào tạo',
+  lecturer_profiles: 'Hồ sơ giảng viên',
+  lecturer_qualifications: 'Bằng cấp và chứng chỉ',
+  faculty_rules: 'Hệ số và định mức',
+  lecturer_workloads: 'Giờ chuẩn cả năm',
+  teaching_plans: 'Phân công giảng dạy',
+  course_sections: 'Lớp học phần',
+  theses: 'Khóa luận tốt nghiệp',
+  thesis_councils: 'Hội đồng bảo vệ',
+  research_outputs: 'Công trình nghiên cứu',
+  syllabuses: 'Đề cương học phần',
+} as const;
+
+export type RecordType = keyof typeof recordTypeLabels;
+
+export const actionLabels: Record<string, string> = {
+  'user.first_sign_in': 'Đăng nhập lần đầu',
+  'user.blocked': 'Khóa tài khoản',
+  'user.unblocked': 'Mở khóa tài khoản',
+  'user.department_changed': 'Đổi Bộ môn làm việc',
+  'user.received': 'Nhận thông tin người dùng',
+  'assignment.granted': 'Cấp quyền',
+  'assignment.revoked': 'Thu hồi quyền',
+  'faculty.received': 'Nhận dữ liệu Khoa',
+  'department.received': 'Nhận dữ liệu Bộ môn',
+  'semester.received': 'Nhận dữ liệu học kỳ',
+  'course.received': 'Nhận dữ liệu học phần',
+  'student.received': 'Nhận dữ liệu sinh viên',
+  'major.received': 'Nhận dữ liệu ngành học',
+  'program.received': 'Nhận chương trình đào tạo',
+  'program.courses_received': 'Cập nhật học phần của chương trình',
+  'program.outcomes_received': 'Cập nhật chuẩn đầu ra của chương trình',
+  'lecturer.research_changed': 'Cập nhật hướng nghiên cứu',
+  'lecturer.titles_received': 'Nhận học hàm, học vị',
+  'qualification.created': 'Thêm bằng cấp, chứng chỉ',
+  'qualification.updated': 'Cập nhật bằng cấp, chứng chỉ',
+  'qualification.deleted': 'Xóa bằng cấp, chứng chỉ',
+  'faculty_rules.saved': 'Lưu hệ số và định mức',
+  'faculty_rules.approved': 'Duyệt hệ số và định mức',
+  'workload.quota_received': 'Nhận định mức giờ',
+  'workload.closed': 'Chốt giờ năm học',
+  'teaching_plan.opened': 'Mở bản phân công',
+  'teaching_plan.submitted': 'Gửi bản phân công',
+  'teaching_plan.approved': 'Duyệt bản phân công',
+  'teaching_plan.rejected': 'Từ chối bản phân công',
+  'teaching_plan.reopened': 'Mở lại bản phân công',
+  'course_section.received': 'Nhận lớp học phần',
+  'course_section.removed': 'Bỏ lớp học phần',
+  'course_section.assigned': 'Phân công giảng viên',
+  'thesis.registered': 'Đăng ký khóa luận',
+  'thesis.changed': 'Cập nhật đề tài khóa luận',
+  'thesis.reviewer_chosen': 'Chọn giảng viên phản biện',
+  'thesis.deadlines_set': 'Đặt hạn các mốc khóa luận',
+  'thesis.outline_approved': 'Duyệt đề cương khóa luận',
+  'thesis.draft_submitted': 'Nộp bản thảo khóa luận',
+  'thesis.plagiarism_checked': 'Kiểm tra đạo văn',
+  'thesis.scored': 'Nhập điểm khóa luận',
+  'thesis.graded': 'Chấm điểm tổng kết khóa luận',
+  'thesis.failed': 'Ghi nhận khóa luận không đạt',
+  'thesis_council.created': 'Tạo hội đồng bảo vệ',
+  'thesis_council.changed': 'Cập nhật hội đồng bảo vệ',
+  'thesis_council.submitted': 'Gửi hội đồng bảo vệ',
+  'thesis_council.approved': 'Duyệt hội đồng bảo vệ',
+  'thesis_council.rejected': 'Từ chối hội đồng bảo vệ',
+  'thesis_council.reopened': 'Mở lại hội đồng bảo vệ',
+  'research.declared': 'Kê khai công trình',
+  'research.edited': 'Sửa kê khai công trình',
+  'research.author_joined': 'Đồng tác giả liên kết',
+  'research.author_left': 'Đồng tác giả rút tên',
+  'research.verified': 'Xác nhận minh chứng',
+  'research.approved': 'Duyệt công trình',
+  'research.returned': 'Trả lại công trình',
+  'syllabus.created': 'Tạo bản nháp đề cương',
+  'syllabus.edited': 'Sửa đề cương',
+  'syllabus.submitted': 'Gửi duyệt đề cương',
+  'syllabus.approved': 'Duyệt đề cương',
+  'syllabus.returned': 'Trả lại đề cương',
+};
+
+const fieldLabels: Record<string, string> = {
+  email: 'Email',
+  staffCode: 'Mã cán bộ',
+  code: 'Mã',
+  status: 'Trạng thái',
+  role: 'Vai trò',
+  userId: 'Người dùng',
+  facultyId: 'Khoa',
+  departmentId: 'Bộ môn',
+  portfolio: 'Mảng phụ trách',
+  startsOn: 'Ngày bắt đầu',
+  endsOn: 'Ngày kết thúc',
+  credits: 'Số tín chỉ',
+  majorId: 'Ngành học',
+  firstCohort: 'Khóa áp dụng đầu tiên',
+  courseId: 'Học phần',
+  knowledgeBlock: 'Khối kiến thức',
+  plannedSemester: 'Học kỳ dự kiến',
+  courses: 'Danh sách học phần',
+  content: 'Nội dung',
+  researchInterests: 'Hướng nghiên cứu',
+  kind: 'Loại',
+  fieldOfStudy: 'Chuyên ngành',
+  issuer: 'Nơi cấp',
+  issuedYear: 'Năm cấp',
+  academicRank: 'Học hàm',
+  degree: 'Học vị',
+  teaching: 'Định mức giảng dạy',
+  research: 'Định mức nghiên cứu',
+  reduction: 'Giảm trừ',
+  academicYear: 'Năm học',
+  rules: 'Hệ số và định mức',
+  numbers: 'Số giờ',
+  semesterId: 'Học kỳ',
+  note: 'Ghi chú',
+  reason: 'Lý do',
+  classCode: 'Mã lớp',
+  studentCount: 'Sĩ số',
+  language: 'Ngôn ngữ',
+  classType: 'Loại lớp',
+  sessions: 'Lịch học',
+  lecturerId: roleLabels.Lecturer,
+  overloadReason: 'Giải trình vượt giờ',
+  studentId: 'Sinh viên',
+  titleVi: 'Tên đề tài tiếng Việt',
+  titleEn: 'Tên đề tài tiếng Anh',
+  supervisorId: 'Giảng viên hướng dẫn',
+  reviewerId: 'Giảng viên phản biện',
+  deadlines: 'Hạn các mốc',
+  step: 'Mốc',
+  fileId: 'Tệp đính kèm',
+  plagiarismRate: 'Tỷ lệ trùng lặp',
+  passes: 'Kết quả kiểm tra',
+  supervisor: 'Điểm hướng dẫn',
+  reviewer: 'Điểm phản biện',
+  council: 'Điểm hội đồng',
+  final: 'Điểm tổng kết',
+  defendsAt: 'Thời gian bảo vệ',
+  room: 'Phòng',
+  members: 'Thành viên hội đồng',
+  thesisIds: 'Danh sách khóa luận',
+  category: 'Loại công trình',
+  doiOrCode: 'DOI hoặc mã số đề tài',
+  issnIsbn: 'ISSN hoặc ISBN',
+  totalAuthors: 'Tổng số tác giả',
+  authors: 'Tác giả đã liên kết',
+  versionNo: 'Phiên bản',
+  changeNote: 'Nội dung thay đổi',
+  outcomes: 'Chuẩn đầu ra',
+};
+
+export const accountStatusLabels: Record<string, string> = {
+  ACTIVE: 'Đang hoạt động',
+  BLOCKED: 'Đã khóa',
+};
+
+export const planStatusLabels: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(reviewStatuses).map(([key, value]) => [key, value.label])),
+  SYNCED_SIS: 'Đã chuyển SIS',
+};
+
+export const thesisStatusLabels: Record<string, string> = {
+  IN_PROGRESS: 'Đang thực hiện',
+  PASSED: 'Đạt',
+  FAILED: 'Không đạt',
+};
+
+export const researchStatusLabels: Record<string, string> = {
+  PENDING: 'Chờ kiểm tra',
+  VERIFIED: 'Đã xác nhận',
+  APPROVED: 'Đã duyệt',
+  REJECTED: 'Cần bổ sung',
+};
+
+export const syllabusStatusLabels: Record<string, string> = {
+  NONE: 'Chưa có',
+  DRAFT: 'Đang soạn',
+  HEAD_REVIEW: `Chờ ${roleLabels.DepartmentHead}`,
+  VICE_DEAN_REVIEW: `Chờ ${roleLabels.ViceDean} Đào tạo`,
+  DEAN_REVIEW: `Chờ ${roleLabels.Dean}`,
+  APPROVED: 'Đã duyệt',
+  RETURNED: 'Bị trả lại',
+};
+
+export const academicRankLabels: Record<string, string> = {
+  GS: 'Giáo sư',
+  PGS: 'Phó Giáo sư',
+};
+
+export const degreeLabels: Record<string, string> = {
+  TSKH: 'Tiến sĩ khoa học',
+  TS: 'Tiến sĩ',
+  THS: 'Thạc sĩ',
+  CN: 'Cử nhân',
+};
+
+export const qualificationKindLabels: Record<string, string> = {
+  EDUCATION: 'Bằng cấp',
+  LANGUAGE: 'Ngoại ngữ',
+  PEDAGOGY: 'Sư phạm',
+};
+
+export const languageLabels: Record<string, string> = {
+  VI: 'Tiếng Việt',
+  EN: 'Tiếng Anh',
+};
+
+export const classTypeLabels: Record<string, string> = {
+  STANDARD: 'Lớp thường',
+  CLC: 'Lớp chất lượng cao',
+};
+
+export const authorRoleLabels: Record<string, string> = {
+  FIRST_CORR: 'Tác giả chính hoặc liên hệ',
+  CO_AUTHOR: 'Đồng tác giả',
+};
+
+export const councilRoleLabels: Record<string, string> = {
+  CHAIR: 'Chủ tịch',
+  SECRETARY: 'Thư ký',
+  MEMBER: 'Ủy viên',
+};
+
+export const categoryLabels: Record<string, string> = researchCategories;
+export const portfolioTextLabels: Record<string, string> = portfolioLabels;
+export const milestoneNames = ['Đề cương', 'Bản thảo', 'Kiểm tra đạo văn', 'Bảo vệ'] as const;
+
+export function describeRecordType(type: string): string {
+  return (recordTypeLabels as Record<string, string>)[type] ?? type;
+}
+
+export function describeAction(action: string): string {
+  return actionLabels[action] ?? action;
+}
+
+export function describeField(key: string, recordType?: string): string {
+  if (key === 'name') {
+    return recordType === 'users' || recordType === 'students' ? 'Họ và tên' : 'Tên';
+  }
+  if (key === 'title') {
+    return recordType === 'research_outputs' ? 'Tên công trình' : 'Tên bằng cấp, chứng chỉ';
+  }
+  return fieldLabels[key] ?? key;
+}
+
+export function describeStatus(status: string, recordType?: string): string {
+  if (recordType === 'users') return accountStatusLabels[status] ?? status;
+  if (recordType === 'teaching_plans' || recordType === 'thesis_councils') return planStatusLabels[status] ?? status;
+  if (recordType === 'theses') return thesisStatusLabels[status] ?? status;
+  if (recordType === 'research_outputs') return researchStatusLabels[status] ?? status;
+  if (recordType === 'syllabuses') return syllabusStatusLabels[status] ?? status;
+  return accountStatusLabels[status]
+    ?? planStatusLabels[status]
+    ?? thesisStatusLabels[status]
+    ?? researchStatusLabels[status]
+    ?? syllabusStatusLabels[status]
+    ?? status;
+}
+
+export function describeRole(role: string): string {
+  return (roleLabels as Record<string, string>)[role]
+    ?? authorRoleLabels[role]
+    ?? councilRoleLabels[role]
+    ?? role;
+}
+
+export function describeWeekday(weekday: number): string {
+  return weekday === 7 ? 'Chủ nhật' : `Thứ ${weekday + 1}`;
+}

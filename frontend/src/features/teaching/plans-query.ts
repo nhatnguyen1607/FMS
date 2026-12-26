@@ -9,3 +9,7 @@ export const emptyPlansQuery: PlansQuery = { semesterId: null, facultyId: '', de
 export function plansPath({ page, semesterId, ...filters }: PlansQuery, currentSemesterId: string | undefined): string {
   return listPath('/teaching-plans', { semesterId: semesterId ?? currentSemesterId, ...filters }, page);
 }
+
+export function planExportPath(planId: string): string {
+  return `/teaching-plans/${planId}/export`;
+}

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
@@ -15,9 +16,10 @@ import { YearFilter } from '../../shared/YearFilter';
 import { DeclareForm } from './DeclareForm';
 import { OutputStrip } from './OutputStrip';
 import { OutputsTable, OwnOutputsTable } from './OutputTables';
+import { canExportOutputs } from './research-access';
 import { categories } from './research-api';
 import type { Department, OutputPage } from './research-api';
-import { emptyOutputsQuery, outputsPath } from './research-query';
+import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
 import type { OutputsQuery } from './research-query';
 import type { OpenView } from './ResearchParts';
 
@@ -71,6 +73,9 @@ export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: Li
         </select>
       </label>
     </FilterBar>
+    {!isOwnList && canExportOutputs(active.role) && <div className="workspace-actions">
+      <ExportButton path={outputsExportPath(query)} fallbackName="nghien-cuu.xlsx" />
+    </div>}
     {isOwnList && !declaring && years.length > 0 && <div className="workspace-actions">
       <button className="workspace-button workspace-primary" type="button" onClick={() => setDeclaring(true)}><Icon name="research" size={18} />Kê khai công trình</button>
     </div>}

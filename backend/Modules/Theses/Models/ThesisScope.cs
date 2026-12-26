@@ -8,6 +8,7 @@ namespace Fms.Theses.Models;
 /// </summary>
 internal sealed record ThesisScope(Guid UserId, string Role, Guid? FacultyId, Guid? DepartmentId, Guid? PersonId)
 {
+    internal bool CanExport => Role is "Dean" or "Secretary";
     internal bool CanRegister => Role is "Secretary" or "DepartmentHead";
     internal bool IsSecretary => Role == "Secretary";
     internal bool IsHead => Role == "DepartmentHead";

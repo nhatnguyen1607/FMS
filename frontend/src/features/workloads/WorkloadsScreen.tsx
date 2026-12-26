@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { ConfirmDialog } from '../../shared/Dialogs';
+import { ExportButton } from '../../shared/ExportButton';
 import { changeFilters } from '../../shared/list-query';
 import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
@@ -15,7 +16,8 @@ import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import { YearFilter } from '../../shared/YearFilter';
 import { NoYears } from './NoYears';
 import { useYears } from './use-years';
-import { emptyWorkloadsQuery, hasFilters, workloadsPath, workloadStates } from './workloads-api';
+import { canExportWorkloads } from './workloads-access';
+import { emptyWorkloadsQuery, hasFilters, workloadsExportPath, workloadsPath, workloadStates } from './workloads-api';
 import type { WorkloadPage, WorkloadsQuery, WorkloadState, YearState } from './workloads-api';
 import { MissingHoursTable, WorkloadsTable } from './WorkloadTables';
 
@@ -57,6 +59,7 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
   }
 
   const page = workloads.data;
+  const exportUrl = workloadsExportPath(query, currentYear);
   const station = (state: WorkloadState, amount: number) => ({
     key: state, label: workloadStates[state].label, amount, pressed: query.state === state, onChoose: () => change({ state: query.state === state ? '' : state }),
   });
@@ -72,6 +75,9 @@ export function WorkloadsScreen({ active, query, onQueryChange }: {
       <YearFilter years={years} value={year} onChange={chosen => change({ year: chosen })} />
       {isDean && <DepartmentFilter departments={departments.data ?? []} facultyId={active.facultyId} value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
     </FilterBar>}
+    {canExportWorkloads(active.role) && exportUrl !== null && <div className="workspace-actions">
+      <ExportButton path={exportUrl} fallbackName={`gio-ca-nam-${year}.xlsx`} />
+    </div>}
     {page && <section className="workspace-panel" aria-label="Danh sách giờ của giảng viên" aria-busy={workloads.loading}>
       {page.items.length > 0
         ? <>

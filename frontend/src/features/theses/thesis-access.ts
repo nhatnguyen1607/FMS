@@ -9,3 +9,7 @@ export function canSeeTheses(active: ActiveRole): boolean {
 export function canRegister(role: Role): boolean {
   return role === 'Secretary' || role === 'DepartmentHead';
 }
+
+export function canExportTheses(role: Role): boolean {
+  return role === 'Dean' || role === 'Secretary';
+}

@@ -7,6 +7,7 @@ internal sealed record PlanScope(Guid? FacultyId, Guid? DepartmentId, string Rol
 {
     internal static readonly PlanScope WholeSchool = new(null, null, "Admin");
 
+    internal bool CanExport => Role is "Dean" or "Secretary";
     internal bool CanOpen => Role == "Secretary";
     internal bool CanAssign => Role == "DepartmentHead";
     internal bool CanReview => Role == "Dean";

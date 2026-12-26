@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Role } from '../../shared/roles';
-import { canListLecturers, hasLecturerProfile } from './lecturer-access';
+import { canExportLecturers, canListLecturers, hasLecturerProfile } from './lecturer-access';
 
 test.each<[Role, boolean, boolean]>([
   ['Admin', true, false],
@@ -12,6 +12,11 @@ test.each<[Role, boolean, boolean]>([
 ])('%s: list %s, own profile %s', (role, list, profile) => {
   expect(canListLecturers(role)).toBe(list);
   expect(hasLecturerProfile([{ role }])).toBe(profile);
+});
+
+test('only Dean and Secretary can export lecturers', () => {
+  const roles: Role[] = ['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary', 'Lecturer'];
+  expect(roles.filter(canExportLecturers)).toEqual(['Dean', 'Secretary']);
 });
 
 test('one academic role among several is enough for a profile', () => {

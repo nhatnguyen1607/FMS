@@ -29,6 +29,9 @@ internal static class OutputEndpoints
                 ? Results.Ok(await outputs.FindAsync(filter, scope, ct))
                 : Error(400, "Bộ lọc hoặc số trang không hợp lệ.")));
 
+        api.MapGet("/export", ([AsParameters] OutputQuery query, HttpContext http, OutputReader outputs, CancellationToken ct) =>
+            ReadAsync(http, scope => scope.CanExport, scope => OutputExport.ReadAsync(query, http, outputs, scope, ct)));
+
         api.MapGet("/{id:guid}", (Guid id, HttpContext http, OutputReader outputs, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope => await outputs.FindOneAsync(id, scope, ct) is { } output
                 ? Results.Ok(output)

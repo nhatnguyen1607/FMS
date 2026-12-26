@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ConfirmDialog, ReasonDialog } from '../../shared/Dialogs';
+import { ExportButton } from '../../shared/ExportButton';
 import { formatNumber, notConfigured } from '../../shared/format-number';
 import type { Role } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -8,7 +9,9 @@ import { useServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
 import { useAction } from '../../shared/use-action';
 import { LoadComparison } from './LoadComparison';
+import { planExportPath } from './plans-query';
 import { SectionsPanel } from './SectionsPanel';
+import { canExportPlan } from './teaching-access';
 import { describeSubmitObstacle, needsReason } from './teaching-api';
 import type { Plan, PlanDetail, PlanTotals, SchoolChange, Section } from './teaching-api';
 import { PlanStatusBadge } from './TeachingParts';
@@ -67,6 +70,9 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
 
   return <>
     <ScreenMessages action={action} sources={[detail]} />
+    {canExportPlan(role) && <div className="workspace-actions">
+      <ExportButton path={planExportPath(plan.id)} fallbackName={`phan-cong-${plan.semesterCode}.xlsx`} />
+    </div>}
     <PlanHead plan={plan} />
     {schoolChanges.length > 0 && <SchoolChangeNotice plan={plan} changes={schoolChanges} />}
     <PlanNumbers totals={totals} />

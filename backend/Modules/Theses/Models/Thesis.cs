@@ -8,7 +8,7 @@ internal sealed record Person(Guid Id, string Name);
 /// </summary>
 internal sealed record ThesisSummary(Guid Id, string Status, string StudentCode, string StudentName, string TitleVi, Guid SemesterId,
     string SemesterCode, Guid DepartmentId, string DepartmentName, Guid FacultyId, string FacultyName, Person Supervisor,
-    int Step, DateOnly? DueOn, bool Late, decimal? PlagiarismRate, bool BelowDefenceStandard);
+    int Step, DateOnly? DueOn, bool Late, decimal? PlagiarismRate, bool BelowDefenceStandard, decimal? FinalScore);
 
 /// <summary>How many theses wait at each milestone, before the filters by milestone, result and delay.</summary>
 internal sealed record ThesisCounts(int[] Steps, int Defended, int Late, int Passed, int Failed);

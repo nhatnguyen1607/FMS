@@ -2,8 +2,13 @@ import type { AdminTab } from '../features/auth/administration/AdministrationPag
 import { canSeePrograms, canSeeSyllabuses } from '../features/curriculum/curriculum-access';
 import { curriculumAddress, readCurriculumAddress } from '../features/curriculum/curriculum-address';
 import type { CurriculumView } from '../features/curriculum/curriculum-address';
+import { canSeeHistory } from '../features/history/history-access';
+import { historyAddress, readHistoryAddress } from '../features/history/history-address';
+import type { HistoryView } from '../features/history/history-address';
 import { canListLecturers, hasLecturerProfile } from '../features/lecturers/lecturer-access';
 import { lecturerAddress, readLecturerAddress } from '../features/lecturers/lecturer-address';
+import { notificationsAddress, readNotificationsAddress } from '../features/notifications/notifications-address';
+import type { NotificationsView } from '../features/notifications/notifications-address';
 import { canDeclare, canSeeOutputs } from '../features/research/research-access';
 import { readResearchAddress, researchAddress } from '../features/research/research-address';
 import type { ResearchView } from '../features/research/research-address';
@@ -21,7 +26,7 @@ import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | 'lecturers' | 'my-profile' | 'account';
+export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -36,16 +41,24 @@ export type RequestedView =
   | ResearchView
   | WorkloadsView
   | CurriculumView
+  | NotificationsView
+  | HistoryView
   | { area: 'account' };
 
 /** What is shown. */
 export type View = Exclude<RequestedView, { area: 'administration' }> | { area: 'administration'; tab: AdminTab };
+
+export type NotificationLink =
+  | { kind: 'open'; view: View; href: string }
+  | { kind: 'switch-scope' }
+  | { kind: 'none' };
 
 export const landing: RequestedView = { area: 'administration', tab: null };
 
 const faculties: MenuItem = { screen: 'faculties', label: 'Khoa', icon: 'building' };
 const departments: MenuItem = { screen: 'departments', label: 'Bộ môn', icon: 'branches' };
 const people: MenuItem = { screen: 'people', label: 'Người dùng và quyền', icon: 'shield' };
+const history: MenuItem = { screen: 'history', label: 'Lịch sử thao tác', icon: 'history' };
 const lecturers: MenuItem = { screen: 'lecturers', label: roleLabels.Lecturer, icon: 'people' };
 const myProfile: MenuItem = { screen: 'my-profile', label: 'Hồ sơ của tôi', icon: 'card' };
 const plans: MenuItem = { screen: 'plans', label: 'Phân công giảng dạy', icon: 'education' };
@@ -60,6 +73,7 @@ const myResearch: MenuItem = { screen: 'my-research', label: 'Nghiên cứu củ
 const workloads: MenuItem = { screen: 'workloads', label: 'Giờ cả năm', icon: 'clock' };
 const facultyRules: MenuItem = { screen: 'faculty-rules', label: 'Hệ số và định mức', icon: 'sliders' };
 const myWorkload: MenuItem = { screen: 'my-workload', label: 'Giờ của tôi', icon: 'timer' };
+const notifications: MenuItem = { screen: 'notifications', label: 'Thông báo', icon: 'bell' };
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
 const adminTabs: Partial<Record<Role, AdminTab[]>> = {
@@ -82,8 +96,8 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
     { label: 'Nghiên cứu', items: [...(canSeeOutputs(activeAssignment) ? [outputs] : []), ...(canDeclare(activeAssignment) ? [myResearch] : [])] },
     { label: 'Định mức giờ', items: [...(canSeeWorkloads(role) ? [workloads] : []), facultyRules, ...(hasOwnWorkload(role) ? [myWorkload] : [])] },
     { label: 'Nhân sự', items: [...(canListLecturers(role) ? [lecturers] : []), ...(hasLecturerProfile(assignments) ? [myProfile] : [])] },
-    { label: 'Người dùng', items: [people].filter(isAllowed) },
-    { label: 'Tài khoản', items: [account] },
+    { label: 'Người dùng', items: [...[people].filter(isAllowed), ...(canSeeHistory(role) ? [history] : [])] },
+    { label: 'Tài khoản', items: [notifications, account] },
   ];
   return groups.filter(({ items }) => items.length > 0);
 }
@@ -96,6 +110,10 @@ export function resolveAdminTab(role: Role, requested: unknown): AdminTab | null
 
 export function readView(pathname: string, historyState: unknown): RequestedView {
   if (pathname === '/profile') return { area: 'account' };
+  const notification = readNotificationsAddress(pathname);
+  if (notification) return notification;
+  const auditHistory = readHistoryAddress(pathname);
+  if (auditHistory) return auditHistory;
   const address = readLecturerAddress(pathname);
   if (address) return { area: 'lecturers', ...address };
   const teaching = readTeachingAddress(pathname);
@@ -114,7 +132,8 @@ export function readView(pathname: string, historyState: unknown): RequestedView
 /** The requested view when the role may open it, otherwise the landing screen of that role. */
 export function resolveView(active: ActiveRole, requested: RequestedView): View {
   const { role } = active;
-  if (requested.area === 'account') return requested;
+  if (requested.area === 'account' || requested.area === 'notifications') return requested;
+  if (requested.area === 'history' && canSeeHistory(role)) return requested;
   if (requested.area === 'lecturers' && (requested.lecturerId !== null || canListLecturers(role))) return requested;
   if ((requested.area === 'plans' || requested.area === 'courses') && canSeePlans(active)) return requested;
   if (requested.area === 'my-teaching' && hasOwnTeaching(active)) return requested;
@@ -132,6 +151,8 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
 
 export function addressOf(view: RequestedView): string {
   if (view.area === 'account') return '/profile';
+  if (view.area === 'notifications') return notificationsAddress;
+  if (view.area === 'history') return historyAddress;
   if (view.area === 'administration') return '/administration';
   if (view.area === 'lecturers') return lecturerAddress(view.lecturerId);
   if (view.area === 'outputs' || view.area === 'my-research') return researchAddress(view);
@@ -141,7 +162,7 @@ export function addressOf(view: RequestedView): string {
 }
 
 export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
-  if (screen === 'account') return { area: 'account' };
+  if (screen === 'account' || screen === 'notifications' || screen === 'history') return { area: screen };
   if (screen === 'lecturers') return { area: 'lecturers', lecturerId: null };
   if (screen === 'my-profile') return { area: 'lecturers', lecturerId: person.id };
   if (screen === 'plans') return { area: 'plans', planId: null };
@@ -155,9 +176,36 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
 
 /** The menu item that belongs to a view. The profile of another person belongs to the list, and an output belongs to the own outputs of a person without the list. */
 export function screenOf(view: View, person: Omit<Person, 'assignments'>): Screen {
-  if (view.area === 'account') return 'account';
+  if (view.area === 'account' || view.area === 'notifications' || view.area === 'history') return view.area;
   if (view.area === 'administration') return view.tab;
   if (view.area === 'outputs' && !canSeeOutputs(person.activeAssignment)) return 'my-research';
   if (view.area !== 'lecturers') return view.area;
   return view.lecturerId === person.id ? 'my-profile' : 'lecturers';
+}
+
+export function notificationTarget(recordType: string, openId: string): RequestedView | null {
+  if (recordType === 'teaching_plans') return { area: 'plans', planId: openId };
+  if (recordType === 'theses') return { area: 'theses', id: openId };
+  if (recordType === 'thesis_councils') return { area: 'councils', id: openId };
+  if (recordType === 'research_outputs') return { area: 'outputs', id: openId };
+  if (recordType === 'syllabuses') return { area: 'syllabuses', id: openId };
+  if (recordType === 'faculty_rules') return { area: 'faculty-rules' };
+  if (recordType === 'lecturer_workloads') return { area: 'my-workload' };
+  return null;
+}
+
+export function resolveNotificationLink(
+  session: Pick<Person, 'activeAssignment' | 'assignments'>,
+  recordType: string,
+  openId: string,
+  recordName: string | null,
+): NotificationLink {
+  if (recordName === null) return { kind: 'none' };
+  const requested = notificationTarget(recordType, openId);
+  if (!requested) return { kind: 'none' };
+  const resolved = resolveView(session.activeAssignment, requested);
+  if (resolved.area === requested.area) {
+    return { kind: 'open', view: resolved, href: addressOf(resolved) };
+  }
+  return session.assignments.length > 1 ? { kind: 'switch-scope' } : { kind: 'none' };
 }

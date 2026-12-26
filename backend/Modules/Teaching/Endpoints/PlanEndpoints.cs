@@ -25,6 +25,9 @@ internal static class PlanEndpoints
                 ? Results.Ok(plan)
                 : Answer(Refusal.MissingPlan)));
 
+        api.MapGet("/{id:guid}/export", (Guid id, HttpContext http, TeachingReader teaching, CancellationToken ct) =>
+            ReadAsync(http, scope => PlanExport.ReadAsync(id, http, teaching, scope, ct)));
+
         api.MapPost("/open", (OpenInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanOpen, async scope =>
             {

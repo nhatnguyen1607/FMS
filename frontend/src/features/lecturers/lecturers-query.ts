@@ -1,4 +1,4 @@
-import { listPath } from '../../shared/list-query';
+import { exportPath, listPath } from '../../shared/list-query';
 import type { AcademicRank, Degree } from './lecturers-api';
 
 export type LecturerFilterValues = {
@@ -21,4 +21,8 @@ export const emptyLecturersQuery: LecturersQuery = {
 
 export function lecturersPath({ page, ...filters }: LecturersQuery): string {
   return listPath('/lecturers', filters, page);
+}
+
+export function lecturersExportPath({ page, ...filters }: LecturersQuery): string {
+  return exportPath('/lecturers/export', filters);
 }

@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { nameNumber } from '../../shared/faculty-numbers';
 import { declarationBody, emptyDeclaration, findDeclarationProblem } from './declaration-form';
 import type { Declaration } from './declaration-form';
-import { canDeclare, canSeeOutputs } from './research-access';
+import { canDeclare, canExportOutputs, canSeeOutputs } from './research-access';
 import { doiAddress } from './research-api';
-import { emptyOutputsQuery, outputsPath } from './research-query';
+import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
 
 const pdf = new File(['%PDF-'], 'a.pdf');
 const complete: Declaration = { academicYear: '2026', category: 'SCOPUS', title: ' Tên ', doiOrCode: '', issnIsbn: '', role: 'CO_AUTHOR', totalAuthors: '3' };
@@ -48,6 +48,8 @@ test('people see and declare research by role and portfolio', () => {
 test('the own list asks for own outputs only', () => {
   expect(outputsPath(emptyOutputsQuery, true)).toBe('/research-outputs?mine=true&page=1&pageSize=20');
   expect(outputsPath({ ...emptyOutputsQuery, status: 'PENDING' }, false)).toBe('/research-outputs?status=PENDING&page=1&pageSize=20');
+  expect(outputsExportPath({ ...emptyOutputsQuery, status: 'PENDING', page: 3 })).toBe('/research-outputs/export?status=PENDING');
+  expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary', 'Lecturer'] as const).filter(canExportOutputs)).toEqual(['Dean']);
 });
 
 test('names missing numbers and links only a DOI', () => {

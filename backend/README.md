@@ -138,6 +138,23 @@ Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa s�
 
 Yêu cầu sửa gửi kèm `version` đã đọc. Nếu người khác vừa sửa, API trả về 409.
 
+## Thông báo, lịch sử và xuất Excel
+
+Địa chỉ gốc là `/api/v1`. Người dùng chỉ xem và đánh dấu thông báo của chính mình, kể cả khi đổi vai trò.
+
+| Đường dẫn | Việc | Ai được dùng |
+| --- | --- | --- |
+| `GET /notifications`, `GET /notifications/unread-count` | Danh sách và số thông báo chưa đọc. Danh sách nhận `state=unread`, `page`, `pageSize` | Mọi vai trò |
+| `POST /notifications/{id}/read`, `POST /notifications/read-all` | Đánh dấu đã đọc. Gửi `X-FMS-Request: 1` | Mọi vai trò |
+| `GET /audit-logs` | Lọc lịch sử theo `search`, `recordType`, `source`, `from`, `to`, `page`, `pageSize` | Admin IT |
+| `GET /lecturers/export`, `GET /teaching-plans/{id}/export`, `GET /theses/export` | Tải danh sách hoặc các lớp trong bản phân công của Khoa | Trưởng khoa, Giáo vụ Khoa |
+| `GET /research-outputs/export`, `GET /workloads/export` | Tải danh sách công trình hoặc giờ cả năm của Khoa | Trưởng khoa |
+| `GET /syllabuses/export` | Tải danh sách đề cương của Khoa | Giáo vụ Khoa |
+
+Ngày bắt đầu và kết thúc của lịch sử có dạng `yyyy-MM-dd` theo giờ Việt Nam và đều được tính. `source` nhận `person` hoặc `system`. Giá trị định mức và giờ trong lịch sử được ẩn.
+
+Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công trình bỏ qua `mine`. Nếu có hơn 5.000 dòng, API trả về 409. Ô thiếu định mức, hệ số hoặc giờ hiển thị `Chưa cấu hình`.
+
 ### Nơi lưu tệp tải lên
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
@@ -221,7 +238,7 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Research | `research_outputs`, `research_authors` |
 | Syllabuses | `syllabuses`, `course_outcomes`, `outcome_links` |
 
-Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ, học phần và chương trình đào tạo, chỉ đọc. Module Syllabuses có API đề cương học phần. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications chỉ nhận thông báo từ module khác, chưa có API. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
+Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ, học phần và chương trình đào tạo, chỉ đọc. Module Syllabuses có API đề cương học phần. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications nhận thông báo từ module khác và có API đọc thông báo cá nhân. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
 
 Mỗi thay đổi về Khoa, Bộ môn, học kỳ, học phần, lớp, sinh viên, chương trình đào tạo, đề cương, khóa luận, hội đồng, công trình nghiên cứu, hệ số, định mức, chốt năm học, phân quyền, hồ sơ giảng viên, trạng thái và nơi làm việc của người dùng, cùng lần đăng nhập Google đầu tiên, ghi một dòng vào `audit_logs` trong cùng transaction. Module dùng `IAuditLog` trong `Fms.Shared` để ghi. Tài khoản mẫu không ghi lịch sử.
 

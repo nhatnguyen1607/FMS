@@ -15,7 +15,7 @@ namespace Fms.Lecturers.Data;
 internal sealed class RuleStore(NpgsqlDataSource database, IEnumerable<IRuleFollower> followers, IAuditLog audit,
     INotificationSender notifications)
 {
-    private const string Table = "faculties";
+    private const string Table = "faculty_rules";
     private static readonly Refusal Closed = new(409, IClosedYears.Problem);
 
     internal async Task<RuleSheet> ReadAsync(Guid facultyId, short academicYear, RuleScope scope, CancellationToken ct)

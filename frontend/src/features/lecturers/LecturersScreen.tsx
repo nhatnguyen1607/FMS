@@ -1,14 +1,16 @@
 import { useCallback, useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { ExportButton } from '../../shared/ExportButton';
 import { changeFilters, dropDeletedPlaces, hasActiveFilters } from '../../shared/list-query';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import type { Session } from '../../shared/session';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
+import { canExportLecturers } from './lecturer-access';
 import { lecturersNoun } from './lecturers-api';
 import type { DepartmentChoice, FacultyChoice, LecturerPage } from './lecturers-api';
-import { emptyLecturersQuery, lecturersPath } from './lecturers-query';
+import { emptyLecturersQuery, lecturersExportPath, lecturersPath } from './lecturers-query';
 import type { LecturerFilterValues, LecturersQuery } from './lecturers-query';
 import { LecturersFilters } from './LecturersFilters';
 import { LecturersTable } from './LecturersTable';
@@ -55,6 +57,9 @@ export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
       <LecturersFilters session={session} faculties={knownFaculties} departments={knownDepartments}
         query={query} searchText={searchText} total={lecturers.data?.total}
         onSearchTextChange={setSearchText} onChange={updateFilters} onClear={clearFilters} />
+      {canExportLecturers(session.activeAssignment.role) && <div className="workspace-actions">
+        <ExportButton path={lecturersExportPath(query)} fallbackName="giang-vien.xlsx" />
+      </div>}
       {lecturers.data && <section className="workspace-panel" aria-label="Danh sách giảng viên" aria-busy={lecturers.loading}>
         {lecturers.data.items.length > 0
           ? <>

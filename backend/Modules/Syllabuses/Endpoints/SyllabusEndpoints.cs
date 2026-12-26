@@ -29,6 +29,11 @@ internal static class SyllabusEndpoints
                 ? Results.Ok(await syllabuses.FindAsync(filter, scope, ct))
                 : Error(400, "Bộ lọc hoặc số trang không hợp lệ.")));
 
+        api.MapGet("/export", ([AsParameters] CourseQuery query, HttpContext http, SyllabusReader syllabuses, CancellationToken ct) =>
+            SyllabusScope.CanExport(http.Features.Get<ICurrentUser>()!.Active)
+                ? ReadAsync(http, scope => SyllabusExport.ReadAsync(query, http, syllabuses, scope, ct))
+                : Task.FromResult(Forbidden()));
+
         api.MapGet("/courses/{courseId:guid}", (Guid courseId, HttpContext http, SyllabusReader syllabuses, CancellationToken ct) =>
             ReadAsync(http, async scope => await syllabuses.FindCourseAsync(courseId, scope, ct) is { } course
                 ? Results.Ok(course)

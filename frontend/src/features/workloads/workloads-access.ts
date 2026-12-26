@@ -8,3 +8,7 @@ export function canSeeWorkloads(role: Role): boolean {
 export function hasOwnWorkload(role: Role): boolean {
   return role !== 'Admin' && role !== 'Secretary';
 }
+
+export function canExportWorkloads(role: Role): boolean {
+  return role === 'Dean';
+}

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { ExportButton } from '../../shared/ExportButton';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
@@ -10,11 +11,12 @@ import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { StatusStrip } from '../../shared/StatusStrip';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
+import { canExportSyllabuses } from './curriculum-access';
 import { syllabusStatuses } from './curriculum-api';
 import type { CoursePage, CourseSummary, SyllabusStatus } from './curriculum-api';
 import { RecordLink, SyllabusStatusBadge } from './CurriculumParts';
 import type { OpenView } from './CurriculumParts';
-import { emptySyllabusesQuery, syllabusesPath } from './syllabuses-query';
+import { emptySyllabusesQuery, syllabusesExportPath, syllabusesPath } from './syllabuses-query';
 import type { SyllabusesQuery } from './syllabuses-query';
 
 const noun = 'học phần';
@@ -53,6 +55,9 @@ export function SyllabusesScreen({ active, query, onQueryChange, onOpen }: {
       {choosesDepartment && <DepartmentFilter departments={options.data?.departments ?? []} facultyId={isAdmin ? query.facultyId : active.facultyId}
         value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
     </FilterBar>
+    {canExportSyllabuses(active.role) && <div className="workspace-actions">
+      <ExportButton path={syllabusesExportPath(query)} fallbackName="de-cuong.xlsx" />
+    </div>}
     {courses.data ? <section className="workspace-panel" aria-label="Danh sách đề cương" aria-busy={courses.loading}>
       {courses.data.items.length > 0 ? <>
         <SyllabusesTable courses={courses.data.items} showFaculty={isAdmin} onOpen={onOpen} />

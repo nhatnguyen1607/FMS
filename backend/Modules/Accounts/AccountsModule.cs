@@ -17,9 +17,12 @@ public static class AccountsModule
         if (!string.IsNullOrWhiteSpace(configuration.GetConnectionString("Fms")))
         {
             services.AddSingleton<IAuditLog, AuditLog>();
+            services.AddSingleton<IRecordNames, AccountsRecordNames>();
             services.AddSingleton<AccountStore>();
             services.AddSingleton<AccessStore>();
             services.AddSingleton<UserDirectory>();
+            services.AddSingleton<AuditReader>();
+            services.AddSingleton<AuditNames>();
             services.AddSingleton<PeopleReceiver>();
         }
     }
@@ -27,7 +30,11 @@ public static class AccountsModule
     public static void MapAccounts(this IEndpointRouteBuilder routes, bool hasDatabase)
     {
         routes.MapFmsAuth();
-        if (hasDatabase) routes.MapAdministration();
+        if (hasDatabase)
+        {
+            routes.MapAdministration();
+            routes.MapAuditLogs();
+        }
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { canRegister, canSeeTheses } from './thesis-access';
+import { canExportTheses, canRegister, canSeeTheses } from './thesis-access';
 
 test('only the Vice Dean for research has no theses', () => {
   expect(canSeeTheses({ role: 'ViceDean', portfolio: 'research' })).toBe(false);
@@ -9,4 +9,8 @@ test('only the Vice Dean for research has no theses', () => {
 
 test('the secretary and the head of a department register', () => {
   expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canRegister)).toEqual(['DepartmentHead', 'Secretary']);
+});
+
+test('only Dean and Secretary can export theses', () => {
+  expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canExportTheses)).toEqual(['Dean', 'Secretary']);
 });
