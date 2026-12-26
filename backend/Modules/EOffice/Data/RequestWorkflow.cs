@@ -5,11 +5,14 @@ using static Fms.EOffice.Data.RequestChanges;
 
 namespace Fms.EOffice.Data;
 
+/// <summary>Everything that the author wrote.</summary>
+internal sealed record WrittenRequest(RequestContent Content, ClassChange? ClassChange, Guid? FileId);
+
 internal static class RequestWorkflow
 {
     internal static readonly Refusal DeanWritesNothing = new(403, "Trưởng khoa chưa tạo đơn trên FMS được.");
 
-    internal static async Task<Refusal?> SubmitAsync(Change change, RequestFacts facts)
+    internal static async Task<Refusal?> SubmitAsync(Change change, RequestFacts facts, WrittenRequest sent)
     {
         if (await IsDeanAsync(change, facts.Author, facts.Faculty)) return DeanWritesNothing;
         var dean = await RecipientsAsync(change, facts, "Dean", includeDelegates: false);
@@ -32,7 +35,7 @@ internal static class RequestWorkflow
         await command.ExecuteNonQueryAsync(change.Ct);
         await SetStatusAsync(change, facts.Id, RequestStatus.Pending);
         await change.RecordAsync("request.submitted", RequestChanges.Table, facts.Id, new { facts.Status },
-            new { status = RequestStatus.Pending, stepNo = 1, role });
+            new { status = RequestStatus.Pending, stepNo = 1, role, sent.Content, sent.ClassChange, sent.FileId });
         await change.NotifyAsync("request.waiting", RequestChanges.Table, facts.Id, await RecipientsAsync(change, facts, role));
         return null;
     }

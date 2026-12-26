@@ -38,9 +38,9 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
             var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
             if (move is not null) await ClassChanges.SaveAsync(change, id, move);
             await change.RecordAsync("request.created", RequestChanges.Table, id, null,
-                new { input.Kind, status = RequestStatus.Draft, content, classChange = move, fileId = file?.Id });
+                new { input.Kind, status = RequestStatus.Draft });
             var facts = new RequestFacts(id, input.Kind, RequestStatus.Draft, scope.Person, scope.Faculty.Value, department, false, null);
-            if (input.Submit && await RequestWorkflow.SubmitAsync(change, facts) is { } failure) return (null, failure);
+            if (input.Submit && await RequestWorkflow.SubmitAsync(change, facts, new(content!, move, file?.Id)) is { } failure) return (null, failure);
             await change.CommitAsync();
             file?.Keep();
             return (id, null);
@@ -74,12 +74,10 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                 AddContent(command, content!, fileId);
                 await command.ExecuteNonQueryAsync(ct);
                 if (move is not null) await ClassChanges.SaveAsync(change, id, move);
-                await change.RecordAsync("request.edited", RequestChanges.Table, id,
-                    new { record.Content, classChange = oldMove, record.FileId, facts.Status },
-                    new { content, classChange = move, fileId, facts.Status });
+                await RecordEditAsync(change, facts, new(record.Content, oldMove, record.FileId), new(content!, move, fileId));
                 await change.NotifyAsync("request.edited", RequestChanges.Table, id, [facts.Author]);
                 if (!input.Submit || facts.Status != RequestStatus.Draft) return null;
-                return RequestRules.Submit.Check(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts);
+                return RequestRules.Submit.Check(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts, new(content!, move, fileId));
             }, ct);
             if (failure is null) file?.Keep();
             return failure;
@@ -97,14 +95,15 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
     internal Task<Refusal?> SubmitAsync(Guid id, VersionCheck version, RequestScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, version, scope, actor, RequestRules.Submit, async (change, record) =>
         {
+            ClassChange? move = null;
             if (record.Facts.Kind == RequestKind.ClassChange)
             {
                 var saved = (await ClassChanges.FindAsync(change.Connection, change.Transaction, id, ct))!;
-                var (move, refusal) = await classes.CheckAsync(change, record.Facts.Author, id, ProposedClassChange.From(saved));
+                (move, var refusal) = await classes.CheckAsync(change, record.Facts.Author, id, ProposedClassChange.From(saved));
                 if (refusal is not null) return refusal;
                 if (move != saved) await ClassChanges.SaveAsync(change, id, move!);
             }
-            return await RequestWorkflow.SubmitAsync(change, record.Facts);
+            return await RequestWorkflow.SubmitAsync(change, record.Facts, new(record.Content, move, record.FileId));
         }, ct);
 
     internal Task<Refusal?> WithdrawAsync(Guid id, VersionCheck version, RequestScope scope, Actor actor, CancellationToken ct) =>
@@ -117,6 +116,13 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                     await RequestWorkflow.RecipientsAsync(change, record.Facts, step.Role));
             return null;
         }, ct);
+
+    /// <summary>Admin IT reads the history but not the drafts of other people, so it only tells that a draft was edited.</summary>
+    private static Task RecordEditAsync(Change change, RequestFacts facts, WrittenRequest old, WrittenRequest next) =>
+        facts.Status == RequestStatus.Draft
+            ? change.RecordAsync("request.edited", RequestChanges.Table, facts.Id, new { facts.Status }, new { facts.Status })
+            : change.RecordAsync("request.edited", RequestChanges.Table, facts.Id,
+                new { old.Content, old.ClassChange, old.FileId, facts.Status }, new { next.Content, next.ClassChange, next.FileId, facts.Status });
 
     private async Task<(RequestContent? Content, ClassChange? Move, Refusal? Refusal)> ReadAsync(Change change,
         RequestInput input, string kind, Guid author, Guid faculty, Guid? id)

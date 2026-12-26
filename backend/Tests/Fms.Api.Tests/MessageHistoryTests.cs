@@ -149,7 +149,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         var theses = await CreateAsync(database);
         var (council, thesis) = await theses.ApproveCouncilAsync();
         using var office = await EOfficeScenario.CreateAsync(database);
-        var request = await office.CreateRequestAsync();
+        var request = await office.CreateRequestAsync(EOfficeScenario.Form(submit: true));
         var today = EOfficeScenario.Date(await office.TodayAsync());
         var created = await EOfficeScenario.WriteAsync(office.Dean, EOfficeScenario.Delegations,
             new { viceDeanId = office.ViceId, startsOn = today, endsOn = today });

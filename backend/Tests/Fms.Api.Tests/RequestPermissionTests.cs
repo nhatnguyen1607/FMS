@@ -135,6 +135,38 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task The_history_tells_that_a_draft_was_written_but_not_what_it_says()
+    {
+        using var scenario = await CreateAsync(database);
+        const string secret = "Chuyện riêng chưa gửi";
+        var id = await scenario.CreateRequestAsync(Form(title: secret));
+        var form = Form(title: secret + " lần hai");
+        form["version"] = await scenario.VersionAsync(id);
+        Assert.Equal(Done, (await SendAsync(scenario.Author, HttpMethod.Put, $"{Requests}/{id}", form)).Status);
+        var rows = await ReadHistoryRowsAsync();
+        Assert.Equal(["request.edited", "request.created"], rows.Select(row => row.GetProperty("action").GetString()));
+        Assert.All(rows, row =>
+        {
+            Assert.DoesNotContain(secret, row.ToString(), StringComparison.Ordinal);
+            Assert.StartsWith("DT-", row.GetProperty("recordName").GetString(), StringComparison.Ordinal);
+            Assert.False(string.IsNullOrEmpty(row.GetProperty("at").GetString()));
+        });
+
+        form["title"] = "Đơn đã gửi";
+        form["submit"] = "true";
+        form["version"] = await scenario.VersionAsync(id);
+        Assert.Equal(Done, (await SendAsync(scenario.Author, HttpMethod.Put, $"{Requests}/{id}", form)).Status);
+        rows = await ReadHistoryRowsAsync();
+        Assert.All(rows, row => Assert.DoesNotContain(secret, row.ToString(), StringComparison.Ordinal));
+        Assert.Contains("Đơn đã gửi", rows[0].GetProperty("newValue").ToString(), StringComparison.Ordinal);
+        Assert.EndsWith(" · Đơn đã gửi", rows[0].GetProperty("recordName").GetString(), StringComparison.Ordinal);
+
+        async Task<JsonElement[]> ReadHistoryRowsAsync() =>
+            [.. (await GetAsync(scenario.Admin, "/api/v1/audit-logs?recordType=requests&pageSize=100")).GetProperty("items").EnumerateArray()
+                .Where(row => row.GetProperty("recordId").GetGuid() == id)];
+    }
+
+    [Fact]
     public async Task Somebody_who_became_dean_cannot_send_an_old_draft()
     {
         using var scenario = await CreateAsync(database);

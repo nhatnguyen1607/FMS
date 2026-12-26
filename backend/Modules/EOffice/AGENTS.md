@@ -33,7 +33,7 @@ Requests approved online: leave, travel, class changes, internship letters and p
 - The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam.
 - Changes to existing requests lock the row and compare the version. Class changes also lock by lecturer of the class and by session. A decision holds the delegation it relies on, so the Dean cannot end it halfway.
 - An approved class change frees its original slot and takes the new one for every lecturer of the class. A class code is unique in a semester, so one session is moved once in the whole school. The new time must be free for every lecturer of the class, counting requests that still wait; the refusal never tells what such a request of somebody else says. The training office still owns and updates the timetable.
-- History and messages are saved in the transaction that makes the change.
+- History and messages are saved in the transaction that makes the change. The history of a draft only tells that it was written or edited, because Admin IT reads the history. What was sent is recorded on submission.
 
 ## Checks
 
