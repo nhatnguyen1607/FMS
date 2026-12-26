@@ -1,4 +1,5 @@
 using Fms.Lecturers.Interfaces;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Teaching.Models;
 using Npgsql;
@@ -29,7 +30,7 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
                 new { semesterId, departmentId, status = PlanStatus.Draft }), ct);
             var plan = await PlanLock.ByPlanAsync(connection, transaction, planId, scope, ct);
             await sections.UpdateAsync(connection, transaction, plan!, actor, ct);
-            await NotifyAsync(connection, transaction, "teaching_plan.opened", planId, HeadsOfDepartment, departmentId, ct);
+            await NotifyAsync(connection, transaction, "teaching_plan.opened", planId, Change.HeadsOfDepartment, departmentId, ct);
         }
         await transaction.CommitAsync(ct);
         return (opened.Count, null);
@@ -48,9 +49,6 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
 
     internal Task<Refusal?> ReopenAsync(Guid planId, string reason, PlanScope scope, Actor actor, CancellationToken ct) =>
         MoveAsync(planId, scope, new(status => status == PlanStatus.Approved, PlanStatus.Draft, "teaching_plan.reopened", reason), actor, ct);
-
-    private const string HeadsOfDepartment = "role='DepartmentHead' AND department_id=@place";
-    private const string DeansOfFaculty = "role='Dean' AND faculty_id=@place";
 
     private sealed record Move(Func<string, bool> From, string To, string Action, string? Note, bool Reviewed = true);
 
@@ -71,8 +69,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         await audit.RecordAsync(connection, transaction, new(actor, move.Action, "teaching_plans", planId,
             new { status = plan.Status }, new { status = move.To, note = move.Note }), ct);
         await (move.Reviewed
-            ? NotifyAsync(connection, transaction, move.Action, planId, HeadsOfDepartment, plan.DepartmentId, ct)
-            : NotifyAsync(connection, transaction, move.Action, planId, DeansOfFaculty, plan.FacultyId, ct));
+            ? NotifyAsync(connection, transaction, move.Action, planId, Change.HeadsOfDepartment, plan.DepartmentId, ct)
+            : NotifyAsync(connection, transaction, move.Action, planId, Change.DeansOfFaculty, plan.FacultyId, ct));
         await transaction.CommitAsync(ct);
         return null;
     }

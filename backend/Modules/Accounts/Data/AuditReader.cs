@@ -8,13 +8,13 @@ namespace Fms.Accounts.Data;
 
 internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names)
 {
-    private const string Matching = """
+    private const string Matching = $"""
         FROM audit_logs l LEFT JOIN users u ON u.id=l.user_id
         WHERE (@search IS NULL OR u.full_name ILIKE @search OR u.email ILIKE @search OR u.staff_code ILIKE @search)
           AND (@type IS NULL OR l.record_type=@type)
           AND (@source IS NULL OR (@source='person' AND l.user_id IS NOT NULL) OR (@source='system' AND l.user_id IS NULL))
-          AND (@from IS NULL OR l.created_at >= (@from::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
-          AND (@to IS NULL OR l.created_at < ((@to + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+          AND (@from IS NULL OR l.created_at >= (@from::timestamp AT TIME ZONE {VietnamDate.Zone}))
+          AND (@to IS NULL OR l.created_at < ((@to + 1)::timestamp AT TIME ZONE {VietnamDate.Zone}))
         """;
 
     internal async Task<AuditPage> FindAsync(AuditFilter filter, CancellationToken ct)

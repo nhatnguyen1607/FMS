@@ -37,7 +37,7 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
                 s.approver_role='Dean' AND s.decided_at IS NOT NULL AND EXISTS (SELECT 1 FROM delegations d
                     WHERE d.faculty_id=r.faculty_id AND d.vice_dean_id=s.decided_by AND d.created_at <= s.decided_at
                         AND coalesce(d.ended_at >= s.decided_at,true)
-                        AND (s.decided_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN d.starts_on AND d.ends_on)
+                        AND (s.decided_at AT TIME ZONE {VietnamDate.Zone})::date BETWEEN d.starts_on AND d.ends_on)
             FROM request_steps s JOIN requests r ON r.id=s.request_id LEFT JOIN users u ON u.id=s.decided_by
             WHERE s.request_id=@id ORDER BY s.step_no
             """, connection, transaction);
