@@ -37,7 +37,7 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
 
     private async Task SaveMajorAsync(SchoolDelivery delivery, SchoolMajor major, List<string> problems, CancellationToken ct)
     {
-        if (await FindIdAsync(delivery, "faculties", major.FacultyCode, ct) is not { } facultyId)
+        if (await delivery.FindIdAsync("faculties", major.FacultyCode, ct) is not { } facultyId)
         {
             problems.Add($"{major.Origin}: không có Khoa mang mã {major.FacultyCode}.");
             return;
@@ -71,7 +71,7 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
 
     private async Task SaveProgramAsync(SchoolDelivery delivery, SchoolProgram program, List<string> problems, CancellationToken ct)
     {
-        if (await FindIdAsync(delivery, "majors", program.MajorCode, ct) is not { } majorId)
+        if (await delivery.FindIdAsync("majors", program.MajorCode, ct) is not { } majorId)
         {
             problems.Add($"{program.Origin}: không có ngành mang mã {program.MajorCode}.");
             return;
@@ -102,7 +102,7 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
     private async Task SaveCoursesAsync(SchoolDelivery delivery, string programCode, IReadOnlyList<SchoolProgramCourse> rows,
         List<string> problems, CancellationToken ct)
     {
-        if (await FindIdAsync(delivery, "programs", programCode, ct) is not { } programId)
+        if (await delivery.FindIdAsync("programs", programCode, ct) is not { } programId)
         {
             problems.Add($"{rows[0].Origin}: không có chương trình mang mã {programCode}.");
             return;
@@ -110,7 +110,7 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
         var sent = new List<PlannedCourse>();
         foreach (var row in rows)
         {
-            if (await FindIdAsync(delivery, "courses", row.CourseCode, ct) is { } courseId) sent.Add(new(courseId, row.KnowledgeBlock, row.PlannedSemester));
+            if (await delivery.FindIdAsync("courses", row.CourseCode, ct) is { } courseId) sent.Add(new(courseId, row.KnowledgeBlock, row.PlannedSemester));
             else problems.Add($"{row.Origin}: không có học phần mang mã {row.CourseCode}.");
         }
         if (sent.Count < rows.Count) return;
@@ -138,7 +138,7 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
     private async Task SaveOutcomesAsync(SchoolDelivery delivery, string programCode, IReadOnlyList<SchoolProgramOutcome> rows,
         List<string> problems, CancellationToken ct)
     {
-        if (await FindIdAsync(delivery, "programs", programCode, ct) is not { } programId)
+        if (await delivery.FindIdAsync("programs", programCode, ct) is not { } programId)
         {
             problems.Add($"{rows[0].Origin}: không có chương trình mang mã {programCode}.");
             return;
@@ -176,13 +176,6 @@ internal sealed class CurriculumReceiver(IAuditLog audit)
             var origin = delivery.Data.Programs.Last(program => programs.Contains(program.Code)).Origin;
             problems.Add($"{origin}: ngành {major} có hai chương trình cùng áp dụng từ khóa {cohort} ({string.Join(", ", programs)}).");
         }
-    }
-
-    private static async Task<Guid?> FindIdAsync(SchoolDelivery delivery, string table, string code, CancellationToken ct)
-    {
-        await using var command = delivery.CreateCommand($"SELECT id FROM {table} WHERE code=@code");
-        command.Parameters.AddWithValue("code", code);
-        return await command.ExecuteScalarAsync(ct) as Guid?;
     }
 
     private Task RecordAsync(SchoolDelivery delivery, string action, string table, Guid id, object? old, object next, CancellationToken ct) =>

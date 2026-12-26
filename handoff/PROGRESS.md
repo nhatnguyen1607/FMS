@@ -25,13 +25,14 @@ Update this file in the same commit as the work it describes.
 - Tables of E-Office, laboratories, advising, student research and conferences, with constraint tests. Admin IT can give a Vice Dean the facilities portfolio.
 - E-Office: leave, travel, class changes and purchases go from the department head to the Dean, internship letters from the Secretary to the Dean. Approving uses the signed-in Google account and stores the person, the time and the IP address. A step that waits more than 48 hours is marked. The Dean can delegate the approval to a Vice Dean for a period, which ends early when the Dean loses that role. Every step sends messages and is recorded in the history.
 - Laboratories: Admin IT keeps the rooms and their equipment. Lecturers, department heads and the Secretary book a room; the Secretary or the Vice Dean for facilities approves, never the person who booked. A booking is compared with the timetable, approved class changes and other bookings when it is made, edited and approved, and a class change is compared with the bookings. Damage reports go to the Secretary, who records the result and the condition of the equipment.
+- Advising: the offices send student classes, advisers, course results and semester summaries as files, which FMS only shows. The adviser of today writes class meetings and counselling notes and may correct their own; earlier texts stay readable in the notebook and the general history hides them. The Dean, the Vice Dean for training and the Secretary see the results of the faculty, an adviser those of their classes, and a department head only grade distributions without any single grade. Warning levels come from the training office; a department head sees only how many students of a class have one, Admin IT does not. Everybody who is studying is advised, warned or not. Whoever was expelled or has graduated stays readable but gets no new notes. The list of scholarships is shown as the responsible office decided it.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Advising, student research and conferences, one complete module at a time.
+1. Student research, then conferences, one complete module at a time.
 2. The dashboard, then connections to outside systems.
 
 ## Decisions
@@ -57,7 +58,7 @@ Stop after each step so the result can be reviewed.
 ## Known gaps
 
 - Approving a request is not a digital signature. FMS sends no message when 48 hours pass, only a mark and a filter. It does not print internship letters.
-- An approved class change does not change the timetable, and it is checked against classes, lecturers and rooms of the whole school. Student groups and thesis councils are not compared: FMS has no list of students per class and no clock time of periods.
+- An approved class change does not change the timetable, and it is checked against classes, lecturers and rooms of the whole school. Student groups and thesis councils are not compared: FMS has no list of students per course class and no clock time of periods.
 - Converted hours, quotas and the 150% check show `Chưa cấu hình` until the faculty approves its coefficients and the personnel office sends quotas. The formula for converted hours also needs to be confirmed.
 - The real supervision limit, thesis weights and pass mark are not known yet. The Secretary has to enter them.
 - A year cannot be closed before FMS received semesters 1 and 2. FMS cannot tell whether the training office sent every class of a semester.
@@ -69,7 +70,7 @@ Stop after each step so the result can be reviewed.
 - There is no transfer to the SIS yet.
 - A message about approved numbers or a closed year opens the screen at the current year. The person chooses the other year there.
 - A message about a syllabus opens the newest version of that course.
-- Leaving a profile while a form is open drops the text without a warning.
+- Only the forms of the adviser notebook ask before unsaved text is lost. The other forms do not use `useUnsavedChanges` yet.
 - Behind a proxy the history stores the proxy's address until deployment configures forwarded headers.
 - There is no deployment. It needs a target server, a domain and somewhere to keep secrets.
 - Google sign-in needs a client ID, a secret and the allowed email domain from the school.

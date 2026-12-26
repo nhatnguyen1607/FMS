@@ -4,7 +4,7 @@ namespace Fms.Labs.Models;
 
 internal static class LabRules
 {
-    internal static readonly Refusal Missing = new(404, "Không tìm thấy trong phạm vi của bạn.");
+    internal static readonly Refusal Missing = Refusal.Missing;
     internal static readonly Refusal SelfReview = new(403, "Bạn là người đặt nên người khác phải duyệt.");
     internal static readonly Refusal Stopped = new(409, "Phòng này đang ngừng dùng.");
     internal static readonly Refusal Past = new(409, "Ngày sử dụng đã qua.");

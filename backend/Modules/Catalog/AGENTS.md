@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Training lists that several modules share: semesters, majors, courses, students and curricula (FR-3.1). The training office owns them, so the API only reads semesters, courses and programmes. Students have no API of their own: the thesis module offers them when a topic is registered.
+Training lists that several modules share: semesters, majors, courses, student classes, students and curricula (FR-3.1). The training office owns them, so the API only reads semesters, courses and programmes. Theses offers students for registration. Advising lists classes and students for the active role.
 
 ## Data
 
@@ -22,7 +22,7 @@ Everyone who signed in may read the semesters. Nobody writes any of these tables
 
 ## Interfaces
 
-- Implements `IRecordNames` for semesters, majors, courses, students and programmes.
+- Implements `IRecordNames` for semesters, majors, courses, students, student classes and programmes.
 - Uses: `ICurrentUser` and `IAuditLog` from `Fms.Shared`.
 
 ## Business rules
@@ -34,8 +34,8 @@ Everyone who signed in may read the semesters. Nobody writes any of these tables
 - `CurriculumReceiver` takes the courses and the outcomes (PLO) of every programme in the file as the complete list. A programme that is not in the file keeps its list.
 - An outcome that changed or was taken back is never edited or deleted, because the matrix of an approved syllabus points at it. The old row gets `retired_at`, a changed text becomes a new row, and an outcome that returns with the same text is current again.
 - `courses.csv` has no major, so a received course has none. A course without a major has no expertise to compare with. Show that it is missing.
-
-- `student_classes` and `students.class_id` exist for the advising module. No file fills them yet.
+- After students, Catalog receives study status, decision date and semester from `student_statuses.csv`. Keep omitted statuses. A new decision may return a student to studying. Record the previous and new values only on change.
+- `StudentClassReceiver` receives student classes and their members for Advising. The class and its students share one faculty. A class with members cannot change faculty.
 
 ## Checks
 

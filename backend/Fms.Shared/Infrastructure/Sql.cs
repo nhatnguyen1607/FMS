@@ -21,6 +21,20 @@ public static class Sql
 
     public static string? ReadText(NpgsqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetString(index);
 
+    public static async Task<(long Total, object Counts, List<T> Items)> ReadPageAsync<T>(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string totals, string page,
+        Action<NpgsqlCommand> add, Func<NpgsqlDataReader, object> readCounts, Func<NpgsqlDataReader, T> readItem,
+        CancellationToken ct)
+    {
+        await using var count = new NpgsqlCommand(totals, connection, transaction);
+        add(count);
+        var (total, counts) = (await ReadAllAsync(count, row => (row.GetInt64(0), readCounts(row)), ct)).Single();
+        await using var command = new NpgsqlCommand(page, connection, transaction);
+        add(command);
+        var items = await ReadAllAsync(command, readItem, ct);
+        return (total, counts, items);
+    }
+
     public static async Task<List<T>> ReadAllAsync<T>(NpgsqlCommand command, Func<NpgsqlDataReader, T> read, CancellationToken ct)
     {
         await using var reader = await command.ExecuteReaderAsync(ct);

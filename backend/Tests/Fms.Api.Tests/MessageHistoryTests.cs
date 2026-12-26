@@ -155,6 +155,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
             new { viceDeanId = office.ViceId, startsOn = today, endsOn = today });
         Assert.Equal(HttpStatusCode.OK, created.Status);
         var delegation = (await EOfficeScenario.GetAsync(office.Dean, EOfficeScenario.Delegations)).GetProperty("items")[0].GetProperty("id").GetGuid();
+        using var advising = await AdvisingScenario.CreateAsync(database);
+        var note = await advising.WriteAsync();
         var lookup = database.Services.GetRequiredService<RecordNameLookup>();
         var types = database.Services.GetServices<IRecordNames>().SelectMany(source => source.RecordTypes);
         Assert.Empty(await lookup.FindAsync(types.Select(type => (type, Guid.NewGuid())), Cancel));
@@ -164,6 +166,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
             ("program_outcomes", outcome), ("programs", curriculum.Program), ("majors", curriculum.Major), ("courses", curriculum.Course),
             ("teaching_plans", teaching.Plan), ("semesters", theses.Semester), ("theses", thesis), ("thesis_councils", council),
             ("faculty_rules", theses.Faculty), ("requests", request), ("delegations", delegation),
+            ("student_classes", advising.ClassId), ("advising_entries", note),
         ];
         var names = await lookup.FindAsync(records, Cancel);
         Assert.Equal(records.Order(), names.Keys.Order());
@@ -174,6 +177,8 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
         Assert.StartsWith("Đơn thử nghiệm (DT-", names[("requests", request)].Name, StringComparison.Ordinal);
         Assert.Equal(request, names[("requests", request)].OpenId);
         Assert.Equal(delegation, names[("delegations", delegation)].OpenId);
+        Assert.Equal(new($"Lớp {advising.Code}", advising.ClassId), names[("student_classes", advising.ClassId)]);
+        Assert.Equal(new($"Họp lớp {advising.Code}, {advising.Today:dd/MM/yyyy}", note), names[("advising_entries", note)]);
     }
 
     [Fact]
@@ -196,7 +201,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
             "assignments", "course_sections", "courses", "departments", "faculties", "faculty_rules", "lecturer_profiles",
             "lecturer_qualifications", "lecturer_workloads", "majors", "program_outcomes", "programs", "research_outputs", "semesters", "students",
             "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations", "files", "sign_ins", "report_exports",
-            "lab_rooms", "lab_equipment", "lab_bookings", "equipment_reports",
+            "lab_rooms", "lab_equipment", "lab_bookings", "equipment_reports", "advising_entries", "student_classes",
         }.Order(StringComparer.Ordinal), types);
     }
 

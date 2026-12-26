@@ -57,7 +57,7 @@ public sealed class ModuleBoundaries
         (typeof(SyllabusesModule), Syllabuses, ["syllabuses", "course_outcomes", "outcome_links"]),
         (typeof(EOfficeModule), EOffice, ["requests", "request_steps", "class_changes", "delegations"]),
         (typeof(LabsModule), Labs, ["lab_rooms", "lab_equipment", "lab_bookings", "equipment_reports"]),
-        (typeof(AdvisingModule), Advising, ["class_advisers", "course_results", "student_semesters", "advising_entries"]),
+        (typeof(AdvisingModule), Advising, ["class_advisers", "course_results", "student_semesters", "scholarship_awards", "advising_entries"]),
     ];
 
     private static string BackendDirectory()
@@ -81,7 +81,7 @@ public sealed class ModuleBoundaries
     [InlineData(Syllabuses, Shared, Files, Teaching)]
     [InlineData(EOffice, Shared, Files, Teaching)]
     [InlineData(Labs, Shared, Teaching, EOffice)]
-    [InlineData(Advising)]
+    [InlineData(Advising, Shared, Files)]
     [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses,
         EOffice, Labs, Advising)]
     [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers,
@@ -237,6 +237,8 @@ public sealed class ModuleBoundaries
             "public.research_outputs → public.users",
             "public.research_outputs → public.users",
             "public.research_outputs → public.users",
+            "public.scholarship_awards → public.semesters",
+            "public.scholarship_awards → public.students",
             "public.section_sessions → public.course_sections",
             "public.student_classes → public.faculties",
             "public.student_project_members → public.student_projects",
@@ -250,6 +252,7 @@ public sealed class ModuleBoundaries
             "public.student_semesters → public.semesters",
             "public.student_semesters → public.students",
             "public.students → public.faculties",
+            "public.students → public.semesters",
             "public.students → public.student_classes",
             "public.syllabuses → public.courses",
             "public.syllabuses → public.files",

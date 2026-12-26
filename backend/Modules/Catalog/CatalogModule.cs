@@ -16,6 +16,7 @@ public static class CatalogModule
         services.AddSingleton<ProgramStore>();
         services.AddSingleton<CatalogReceiver>();
         services.AddSingleton<CurriculumReceiver>();
+        services.AddSingleton<StudentClassReceiver>();
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>

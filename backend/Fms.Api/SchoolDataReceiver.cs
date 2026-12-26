@@ -1,4 +1,5 @@
 using Fms.Accounts;
+using Fms.Advising;
 using Fms.Catalog;
 using Fms.Faculties;
 using Fms.Lecturers;
@@ -26,10 +27,15 @@ internal static class SchoolDataReceiver
             await SaveAsync(services, data, ct);
             logger.LogInformation("Đã nhận dữ liệu của các phòng: {Faculties} Khoa, {Departments} Bộ môn, {Semesters} học kỳ, " +
                 "{Courses} học phần, {Lecturers} giảng viên, {Students} sinh viên, {Sections} lớp học phần, {Quotas} định mức, " +
-                "{Majors} ngành, {Programs} chương trình đào tạo, {Outcomes} PLO.", data.Faculties.Count, data.Departments.Count,
+                "{Majors} ngành, {Programs} chương trình đào tạo, {Outcomes} PLO, {StudentClasses} lớp sinh viên, " +
+                "{ClassStudents} thành viên lớp, {ClassAdvisers} giai đoạn cố vấn, {CourseResults} kết quả học phần, " +
+                "{StudentSemesters} tổng kết học kỳ, {Statuses} tình trạng sinh viên, {Awards} học bổng.",
+                data.Faculties.Count, data.Departments.Count,
                 data.Semesters.Count, data.Courses.Count, data.Lecturers.Count, data.Students.Count,
                 data.Sections.Count, data.Quotas.Count,
-                data.Majors.Count, data.Programs.Count, data.ProgramOutcomes.Count);
+                data.Majors.Count, data.Programs.Count, data.ProgramOutcomes.Count, data.StudentClasses.Count,
+                data.ClassStudents.Count, data.ClassAdvisers.Count, data.CourseResults.Count, data.StudentSemesters.Count,
+                data.StudentStatuses.Count, data.Scholarships.Count);
         }
         catch (SchoolDataException ex)
         {
@@ -52,6 +58,7 @@ internal static class SchoolDataReceiver
         await FacultiesModule.ReceiveAsync(services, delivery, ct);
         await CatalogModule.ReceiveAsync(services, delivery, ct);
         await AccountsModule.ReceiveAsync(services, delivery, ct);
+        await AdvisingModule.ReceiveAsync(services, delivery, ct);
         await LecturersModule.ReceiveAsync(services, delivery, ct);
         await TeachingModule.ReceiveAsync(services, delivery, ct);
         await transaction.CommitAsync(ct);

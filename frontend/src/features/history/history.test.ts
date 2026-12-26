@@ -5,7 +5,7 @@ import { readHistoryAddress } from './history-address';
 import { diffValues } from './history-diff';
 import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import { actionLabels, describeField, describeKind, describeStatus, hiddenValuesNotice, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
+import { actionLabels, describeField, describeHiddenValues, describeKind, describeStatus, hiddenAdvisingNotice, hiddenValuesNotice, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
 
 const userId = '11111111-1111-4111-8111-111111111111';
 const courseId = '22222222-2222-4222-8222-222222222222';
@@ -38,8 +38,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 28 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(28);
+  test('covers all 30 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(30);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -64,6 +64,8 @@ describe('words', () => {
       'lab_equipment.created', 'lab_equipment.edited', 'lab_equipment.deleted',
       'lab_booking.created', 'lab_booking.edited', 'lab_booking.approved', 'lab_booking.rejected', 'lab_booking.cancelled',
       'equipment_report.created', 'equipment_report.started', 'equipment_report.finished',
+      'student_class.received', 'student.class_received', 'student.status_received', 'class_adviser.received', 'class_adviser.removed',
+      'course_results.received', 'student_semesters.received', 'scholarships.received', 'advising_entry.created', 'advising_entry.edited',
       'report.exported',
       'user.signed_in', 'user.signed_out', 'user.sign_in_refused', 'file.downloaded',
     ];
@@ -78,6 +80,8 @@ describe('words', () => {
     expect(describeStatus('CANCELLED', 'lab_bookings')).toBe('Đã hủy');
     expect(describeStatus('IN_PROGRESS', 'equipment_reports')).toBe('Đang xử lý');
     expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
+    expect(describeHiddenValues('lecturer_workloads')).toBe(hiddenValuesNotice);
+    expect(describeHiddenValues('advising_entries')).toBe(hiddenAdvisingNotice);
   });
 });
 
@@ -198,6 +202,54 @@ describe('diffValues', () => {
       newValue: null,
       names: {},
     })).toBe('Máy chiếu (MC-01)');
+  });
+
+  test('formats what the offices sent about classes without technical keys or raw ids', () => {
+    const diffs = diffValues(
+      null,
+      { cohort: 2023, lecturerId: userId, classId: courseId, added: 10, changed: 2 },
+      { [userId]: 'Trần Thị B', [courseId]: 'Lớp 22IT1' },
+      'student_classes',
+    );
+    expect(Object.fromEntries(diffs.map(({ key, after }) => [key, after]))).toEqual({
+      cohort: ['2023'], lecturerId: ['Trần Thị B'], classId: ['Lớp 22IT1'], added: ['10'], changed: ['2'],
+    });
+  });
+
+  test('formats student status changes and scholarship list counts without raw ids or keys', () => {
+    const statusDiffs = diffValues(
+      { studyStatus: 'STUDYING', statusDecidedOn: null, statusSemesterId: null },
+      { studyStatus: 'EXPELLED', statusDecidedOn: '2026-06-26', statusSemesterId: courseId },
+      { [courseId]: 'Học kỳ 2, 2025–2026' },
+      'students',
+    );
+    expect(statusDiffs).toEqual([
+      { key: 'studyStatus', label: 'Tình trạng học tập', before: ['Đang học'], after: ['Bị buộc thôi học'] },
+      { key: 'statusDecidedOn', label: 'Ngày quyết định', before: ['—'], after: ['26/06/2026'] },
+      { key: 'statusSemesterId', label: 'Học kỳ quyết định', before: ['—'], after: ['Học kỳ 2, 2025–2026'] },
+    ]);
+
+    const graduatedDiffs = diffValues(
+      { studyStatus: 'STUDYING' },
+      { studyStatus: 'GRADUATED' },
+      {},
+      'students',
+    );
+    expect(graduatedDiffs).toEqual([
+      { key: 'studyStatus', label: 'Tình trạng học tập', before: ['Đang học'], after: ['Đã tốt nghiệp'] },
+    ]);
+
+    const scholarshipDiffs = diffValues(
+      null,
+      { added: 18, changed: 2, removed: 1 },
+      {},
+      'semesters',
+    );
+    expect(scholarshipDiffs).toEqual([
+      { key: 'added', label: 'Số bản ghi thêm mới', before: ['—'], after: ['18'] },
+      { key: 'changed', label: 'Số bản ghi cập nhật', before: ['—'], after: ['2'] },
+      { key: 'removed', label: 'Số bản ghi gỡ bỏ', before: ['—'], after: ['1'] },
+    ]);
   });
 });
 

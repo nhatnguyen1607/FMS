@@ -196,6 +196,30 @@ Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
 
+## Cố vấn học tập
+
+Địa chỉ gốc là `/api/v1/advising`. Phó Trưởng khoa phụ trách Đào tạo, Trưởng khoa và Giáo vụ Khoa xem dữ liệu của Khoa. Giảng viên xem lớp mình đang phụ trách theo ngày Việt Nam. Trưởng Bộ môn xem lớp có cố vấn hiện thuộc Bộ môn và phổ điểm các học phần của Bộ môn. Admin IT xem lớp và sổ tay của toàn trường.
+
+| Đường dẫn | Việc | Ai được dùng |
+| --- | --- | --- |
+| `GET /classes`, `GET /classes/options`, `GET /classes/{id}` | Xem lớp, cố vấn, số buổi họp và tình hình tư vấn | Các vai trò trên theo phạm vi của mình |
+| `GET /classes/{id}/students` | Tìm sinh viên đang học để ghi tư vấn | Giảng viên đang phụ trách lớp |
+| `GET /students`, `GET /students/{id}` | Xem kết quả và mức cảnh báo do phòng Đào tạo gửi | Trưởng khoa, Phó Trưởng khoa phụ trách Đào tạo, Giáo vụ Khoa và Giảng viên đang phụ trách lớp |
+| `GET /scholarships` | Xem danh sách học bổng theo thứ tự phòng phụ trách gửi, kể cả sinh viên đã rời trường | Như quyền xem kết quả sinh viên |
+| `GET /grades`, `GET /grades/{courseId}` | Xem phổ điểm và các học phần có tỷ lệ trượt trên 30% | Trưởng khoa, Phó Trưởng khoa phụ trách Đào tạo, Giáo vụ Khoa và Trưởng Bộ môn |
+| `GET /departments` | Lọc phổ điểm theo Bộ môn | Trưởng khoa, Phó Trưởng khoa phụ trách Đào tạo và Giáo vụ Khoa |
+| `GET /entries`, `GET /entries/{id}`, `GET /entries/{id}/file` | Xem sổ tay, phiên bản cũ và tệp PDF | Người được xem lớp |
+| `POST /entries`, `PUT /entries/{id}` | Ghi họp lớp hoặc tư vấn, sửa mục mình đã ghi, thay hoặc bỏ tệp PDF | Giảng viên đang phụ trách lớp |
+| `GET /entries/export` | Xuất sổ tay theo bộ lọc | Trưởng khoa và Giáo vụ Khoa |
+
+Với học phần chỉ có một kết quả, Trưởng Bộ môn chỉ thấy số lượng. Khi một lớp học phần chỉ có một kết quả, số liệu của mọi lớp trong học phần đó đều ẩn với Trưởng Bộ môn, vì lấy tổng trừ các lớp khác sẽ ra điểm của sinh viên ấy. Học phần đó được loại khỏi bộ lọc và số đếm tỷ lệ trượt cao. Lịch sử chung ẩn nội dung sổ tay và tên tệp PDF.
+
+Sĩ số chỉ tính sinh viên đang học. Số đã tư vấn (`counselled`) tính mỗi sinh viên trong số đó một lần nếu có tư vấn tại lớp trong học kỳ đã chọn, kể cả khi chưa từng bị cảnh báo. Người xem kết quả và Trưởng Bộ môn thấy số sinh viên đang học bị cảnh báo trong kỳ gần nhất có tổng kết của Khoa tính đến kỳ đã chọn. Admin IT không thấy số này.
+
+`GET /students` lọc theo `status` gồm `STUDYING` (mặc định), `EXPELLED`, `GRADUATED` hoặc `ALL`. Chi tiết sinh viên có tình trạng, ngày quyết định, học kỳ và quyền ghi tư vấn (`actions.canCounsel`). Cố vấn vẫn sửa được ghi nhận cũ của mình khi sinh viên đã rời trường.
+
+`GET /scholarships` nhận `semesterId`, `classId` (lớp hiện tại), `cohort`, `rank`, `search` (tên hoặc mã sinh viên), `page` và `pageSize`. Mặc định là học kỳ mới nhất có danh sách trong phạm vi được xem. Số sinh viên và lựa chọn khóa, xếp loại tính trước các bộ lọc khác. FMS chỉ hiển thị quyết định của phòng phụ trách.
+
 ## Dữ liệu của các phòng
 
 Khoa, Bộ môn, học kỳ, học phần, lớp học phần, lịch học, giảng viên, học hàm, học vị, sinh viên, ngành và chương trình đào tạo do các phòng của trường quyết định. FMS nhận về để xem và phân công, không có chức năng thêm, sửa, xóa. Chưa có API của trường thì nhận bằng tệp:
@@ -224,6 +248,13 @@ Tệp CSV lưu dạng UTF-8 (trong Excel chọn **CSV UTF-8**), phân cách bằ
 | `sections.csv` | `semester_code`, `class_code`, `course_code`, `student_count`, `language`, `class_type` | Ngôn ngữ `VI`, `EN`; loại lớp `STANDARD`, `CLC` |
 | `sessions.csv` | `semester_code`, `class_code`, `weekday`, `first_period`, `last_period`, `room` | Ngày `T2` đến `T7`, `CN`; mỗi buổi học một dòng |
 | `quotas.csv` | `staff_code`, `academic_year`, `teaching_quota`, `research_quota`, `reduction_hours` | Năm học ghi bằng năm bắt đầu, như `2026`; số giờ tối đa hai chữ số thập phân; giờ giảm không lớn hơn định mức dạy, không giảm thì ghi 0 |
+| `student_classes.csv` | `code`, `faculty_code`, `cohort` | Mã lớp từ 1 đến 30 ký tự, khóa tuyển sinh từ 2000 đến 2100 |
+| `student_statuses.csv` | `student_code`, `status`, `decided_on`, `semester_code` | Mỗi sinh viên một lần, đủ bốn cột. Ngày dạng `yyyy-MM-dd`. Đang học hoặc trở lại học (`STUDYING`), bị buộc thôi học (`EXPELLED`), đã tốt nghiệp (`GRADUATED`). Nhận sau `students.csv`, giữ tình trạng của người không được gửi lại |
+| `scholarships.csv` | `semester_code`, `cohort`, `program`, `number`, `student_code`, `class_code`, `average_score`, `conduct_score`, `rank`, `note` | Mỗi sinh viên một lần mỗi kỳ. Khóa 2000–2100, hệ 1–150 ký tự, số thứ tự 1–9999, mã lớp in trên danh sách 1–30 ký tự, điểm trung bình 0–10 (tối đa hai chữ số thập phân), rèn luyện 0–100, xếp loại 1–50 ký tự, ghi chú tối đa 300 ký tự hoặc để trống. Thay cả danh sách từng kỳ có trong tệp, giữ các kỳ khác |
+| `class_students.csv` | `class_code`, `student_code` | Mỗi sinh viên xuất hiện một lần và cùng Khoa với lớp |
+| `class_advisers.csv` | `class_code`, `staff_code`, `starts_on`, `ends_on` | Ngày dạng `yyyy-MM-dd`, có thể để trống ngày kết thúc. Các giai đoạn của một lớp không được trùng nhau |
+| `course_results.csv` | `semester_code`, `student_code`, `course_code`, `class_code`, `score`, `result` | Mã lớp học phần từ 1 đến 30 ký tự. Điểm từ 0 đến 10, tối đa hai chữ số thập phân. Kết quả `PASS` hoặc `FAIL` |
+| `student_semesters.csv` | `semester_code`, `student_code`, `average_score`, `earned_credits`, `warning_level` | Điểm từ 0 đến 10, tối đa hai chữ số thập phân. Tín chỉ từ 0 đến 999. Mức cảnh báo từ 0 đến 9, trong đó 0 là không cảnh báo |
 
 Có thể gửi riêng từng tệp, dữ liệu không có tệp thì giữ nguyên. Riêng `sections.csv` và `sessions.csv` phải đi cùng nhau và chứa đủ mọi lớp của từng học kỳ trong tệp.
 
@@ -240,6 +271,8 @@ FMS kiểm tra hết các tệp trước khi lưu. Chỉ cần một lỗi là k
 - Bản đã gửi hoặc đã duyệt không đổi, chỉ hiện phần khác với dữ liệu mới. Bản đã gửi mà có khác biệt thì Trưởng khoa không duyệt được, cần từ chối để Bộ môn xem lại. Bản đã duyệt nhận dữ liệu mới khi Trưởng khoa mở lại.
 - Ngành và chương trình không còn trong tệp vẫn được giữ. `program_courses.csv` và `program_outcomes.csv` phải chứa đủ danh sách của từng chương trình có trong tệp; chương trình không có trong tệp thì giữ nguyên.
 - PLO bị đổi nội dung hoặc bị bỏ không bị xóa mà được đánh dấu không còn áp dụng. Đề cương đã duyệt giữ nguyên ma trận và hiện cảnh báo; đề cương đang soạn hoặc đang chờ duyệt phải sửa ma trận mới duyệt được.
+- Tệp `class_advisers.csv` thay thế toàn bộ giai đoạn cố vấn của từng lớp có trong tệp. Các lớp khác giữ danh sách đang có. Lớp đã có sinh viên không thể chuyển Khoa.
+- Kết quả học phần và tổng kết học kỳ được cập nhật theo khóa của từng dòng. Điểm nhận dấu phẩy hoặc dấu chấm thập phân. Dòng không gửi lại được giữ.
 - Định mức trong `quotas.csv` thay thế số cũ của cùng năm học. Năm đã chốt giờ thì giữ nguyên.
 
 Khi có API của trường, viết một lớp khác của `ISchoolDataSource` thay cho `SchoolDataFiles`. Các phần còn lại không đổi.
@@ -267,13 +300,14 @@ Trong schema `public`, module Faculties sở hữu `faculties` và `departments`
 | Module | Bảng |
 | --- | --- |
 | Lecturers | `lecturer_profiles`, `lecturer_qualifications`, `lecturer_majors`, `faculty_rules`, `lecturer_workloads` |
-| Catalog | `semesters`, `majors`, `courses`, `students`, `programs`, `program_courses`, `program_outcomes` |
+| Catalog | `semesters`, `majors`, `courses`, `student_classes`, `students`, `programs`, `program_courses`, `program_outcomes` |
 | Files | `files` |
 | Notifications | `notifications` |
 | Teaching | `teaching_plans`, `course_sections`, `section_sessions`, `teaching_assignments`, `received_sections` |
 | Theses | `theses`, `thesis_milestones`, `thesis_councils`, `thesis_council_members` |
 | Research | `research_outputs`, `research_authors` |
 | Syllabuses | `syllabuses`, `course_outcomes`, `outcome_links` |
+| Advising | `class_advisers`, `course_results`, `student_semesters`, `scholarship_awards`, `advising_entries` |
 
 Module Teaching có API phân công giảng dạy. Module Catalog có API học kỳ, học phần và chương trình đào tạo, chỉ đọc. Module Syllabuses có API đề cương học phần. Module Theses có API khóa luận và hội đồng. Module Files lưu tệp cho module khác, không có API riêng. Module Notifications nhận thông báo từ module khác và có API đọc thông báo cá nhân. Module Research có API kê khai nghiên cứu. Module Lecturers có thêm API hệ số và giờ cả năm; `lecturer_majors` mới có bảng.
 

@@ -49,6 +49,8 @@ const allKinds = [
   'equipment_report.created',
   'equipment_report.started',
   'equipment_report.finished',
+  'class_adviser.received',
+  'class_warnings.received',
 ];
 
 describe('notification text', () => {

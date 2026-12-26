@@ -33,12 +33,13 @@ internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names, Rec
         await using var command = source.CreateCommand($"""
             SELECT count(*) {Matching};
             SELECT l.id,l.created_at,u.id,u.full_name,u.email,l.action,l.record_type,l.record_id,host(l.ip_address),
-                CASE WHEN l.record_type <> 'lecturer_workloads' THEN l.old_value END,
-                CASE WHEN l.record_type <> 'lecturer_workloads' THEN l.new_value END
+                CASE WHEN NOT (l.record_type=ANY(@hidden_types)) THEN l.old_value END,
+                CASE WHEN NOT (l.record_type=ANY(@hidden_types)) THEN l.new_value END
             {Matching}
             ORDER BY l.created_at DESC,l.id DESC LIMIT @size OFFSET @offset
             """);
         Sql.AddSearch(command, filter.Search);
+        command.Parameters.AddWithValue("hidden_types", AuditItem.HiddenValueTypes);
         command.Parameters.AddWithValue("found_types", found.Select(record => record.Type).ToArray());
         command.Parameters.AddWithValue("found_ids", found.Select(record => record.Id).ToArray());
         Sql.AddText(command, "type", filter.RecordType);
