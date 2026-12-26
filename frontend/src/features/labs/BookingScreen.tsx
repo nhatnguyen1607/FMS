@@ -59,8 +59,8 @@ export function BookingScreen({ bookingId, onOpen }: { bookingId: string; onOpen
 
   return <>
     <ScreenMessages action={action} sources={[detail]} />
-    <article className="workspace-panel lab-card" aria-label="Chi tiết lịch đặt phòng">
-      <div className="lab-head">
+    <article className="workspace-panel record-card" aria-label="Chi tiết lịch đặt phòng">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>{nameWithCode(data.room.name, data.room.code)}</h2>
           <BookingStatusBadge status={data.status} />
@@ -79,18 +79,18 @@ export function BookingScreen({ bookingId, onOpen }: { bookingId: string; onOpen
       </div>
 
       {data.warnings.length > 0 && (
-        <section className="lab-section" aria-label="Cảnh báo trùng lịch">
+        <section className="record-section" aria-label="Cảnh báo trùng lịch">
           <BookingWarnings warnings={data.warnings} />
         </section>
       )}
 
-      <div className="lab-body-grid">
-        <section className="lab-section" aria-label="Mục đích sử dụng">
+      <div className="record-body">
+        <section className="record-section" aria-label="Mục đích sử dụng">
           <h3>Mục đích sử dụng</h3>
           <p className="lab-text">{data.purpose}</p>
         </section>
 
-        <section className="lab-section" aria-label="Kết quả duyệt">
+        <section className="record-section" aria-label="Kết quả duyệt">
           <h3>Kết quả duyệt</h3>
           {data.reviewedAt ? <dl className="lab-review-facts">
             <div><dt>Người duyệt</dt><dd>{data.reviewedBy ?? '—'}</dd></div>

@@ -183,6 +183,7 @@ public sealed class ModuleBoundaries
             "public.conferences → public.users",
             "public.conferences → public.users",
             "public.conferences → public.users",
+            "public.conferences → public.users",
             "public.course_outcomes → public.syllabuses",
             "public.course_results → public.courses",
             "public.course_results → public.semesters",

@@ -16,6 +16,7 @@ import { getUnreadCount } from '../features/notifications/notifications-api';
 import type { NotificationItem, NotificationTarget } from '../features/notifications/notifications-api';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { ResearchPage } from '../features/research/ResearchPage';
+import { StudentResearchPage } from '../features/student-research/StudentResearchPage';
 import { TeachingPage } from '../features/teaching/TeachingPage';
 import { ThesesPage } from '../features/theses/ThesesPage';
 import { WorkloadsPage } from '../features/workloads/WorkloadsPage';
@@ -60,6 +61,8 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'syllabuses') return 'Đề cương học phần';
   if (view.area === 'my-research') return 'Nghiên cứu của tôi';
   if (view.area === 'outputs') return view.id === null ? 'Kê khai nghiên cứu' : 'Chi tiết công trình';
+  if (view.area === 'student-projects') return view.id === null ? 'Sinh viên nghiên cứu' : 'Chi tiết đề tài';
+  if (view.area === 'conferences') return view.id === null ? 'Hội thảo khoa học' : 'Chi tiết hội thảo';
   if (view.area === 'faculty-rules') return 'Hệ số và định mức';
   if (view.area === 'workloads') return 'Giờ cả năm';
   if (view.area === 'my-workload') return 'Giờ của tôi';
@@ -288,6 +291,7 @@ export function App() {
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'student-projects' || view.area === 'conferences') return <StudentResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
     if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} view={view} onOpen={navigate} />;

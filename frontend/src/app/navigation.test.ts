@@ -21,7 +21,7 @@ describe('menuFor', () => {
       ['Danh mục', 'Khoa', 'Bộ môn'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', 'Kê khai nghiên cứu'],
+      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
       ['Định mức giờ', 'Hệ số và định mức'],
       ['E-Office', 'Đơn từ'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
@@ -37,7 +37,7 @@ describe('menuFor', () => {
       ['Danh mục', 'Bộ môn'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi'],
+      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
       ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', 'Ủy quyền duyệt đơn'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
@@ -52,7 +52,7 @@ describe('menuFor', () => {
     expect(labels(role)).toEqual([
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi'],
+      ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
       ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', ...(role === 'DepartmentHead' ? ['Đơn của tôi'] : [])],
       ...(role === 'DepartmentHead' ? [['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng']] : []),
@@ -65,11 +65,11 @@ describe('menuFor', () => {
   });
 
   test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, requests, labs, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Sổ tay cố vấn'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Sổ tay cố vấn'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
     expect(labels('Secretary', 'Lecturer')[7]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
@@ -94,7 +94,8 @@ describe('resolveAdminTab', () => {
 describe('views and addresses', () => {
   test.each(['/profile', '/notifications', '/history', '/lecturers', `/lecturers/${ownId}`, '/administration', '/courses', '/my-teaching', '/teaching-plans', `/teaching-plans/${ownId}`,
     '/theses', `/theses/${ownId}`, '/thesis-councils', `/thesis-councils/${ownId}`,
-    '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/faculty-rules', '/workloads', '/my-workload',
+    '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/student-projects', `/student-projects/${ownId}`, '/conferences', `/conferences/${ownId}`,
+    '/faculty-rules', '/workloads', '/my-workload',
     '/programs', `/programs/${ownId}`, '/syllabuses', `/syllabuses/${ownId}`,
     '/requests', `/requests/${ownId}`, '/my-requests', '/delegations',
     '/labs', `/labs/${ownId}`, '/lab-bookings', `/lab-bookings/${ownId}`, '/equipment-reports', `/equipment-reports/${ownId}`,
@@ -163,6 +164,28 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('Secretary'), readView('/my-research', null))).toEqual({ area: 'account' });
     expect(screenOf({ area: 'outputs', id: otherId }, person('Lecturer'))).toBe('my-research');
     expect(screenOf({ area: 'outputs', id: otherId }, person('Dean'))).toBe('outputs');
+  });
+
+  test('student projects and conferences open for every role and portfolio', () => {
+    const roles: readonly { role: Role; portfolio: 'training' | 'research' | 'facilities' | null }[] = [
+      { role: 'Admin', portfolio: null },
+      { role: 'Dean', portfolio: null },
+      { role: 'ViceDean', portfolio: 'training' },
+      { role: 'ViceDean', portfolio: 'research' },
+      { role: 'ViceDean', portfolio: 'facilities' },
+      { role: 'ViceDean', portfolio: null },
+      { role: 'DepartmentHead', portfolio: null },
+      { role: 'Secretary', portfolio: null },
+      { role: 'Lecturer', portfolio: null },
+    ];
+    for (const active of roles) {
+      expect(resolveView(active, readView('/student-projects', null))).toEqual({ area: 'student-projects', id: null });
+      expect(resolveView(active, readView(`/student-projects/${otherId}`, null))).toEqual({ area: 'student-projects', id: otherId });
+      expect(resolveView(active, readView('/conferences', null))).toEqual({ area: 'conferences', id: null });
+      expect(resolveView(active, readView(`/conferences/${otherId}`, null))).toEqual({ area: 'conferences', id: otherId });
+    }
+    expect(screenOf({ area: 'student-projects', id: otherId }, person('Lecturer'))).toBe('student-projects');
+    expect(screenOf({ area: 'conferences', id: otherId }, person('Secretary'))).toBe('conferences');
   });
 
   test('yearly hours of others open for the Dean and the department head, the own ones for academic roles', () => {
@@ -257,6 +280,8 @@ describe('resolveNotificationLink', () => {
     ['theses', `/theses/${otherId}`],
     ['thesis_councils', `/thesis-councils/${otherId}`],
     ['research_outputs', `/research-outputs/${otherId}`],
+    ['student_projects', `/student-projects/${otherId}`],
+    ['conferences', `/conferences/${otherId}`],
     ['syllabuses', `/syllabuses/${otherId}`],
     ['faculty_rules', '/faculty-rules'],
     ['lecturer_workloads', '/my-workload'],
@@ -293,6 +318,10 @@ describe('resolveNotificationLink', () => {
       .toEqual({ view: { area: 'advising-notes', id: otherId }, href: `/advising-notes/${otherId}` });
     expect(resolveHistoryLink(activeAs('Admin'), 'student_classes', otherId, 'Lớp 22IT1'))
       .toEqual({ view: { area: 'student-classes', id: otherId }, href: `/student-classes/${otherId}` });
+    expect(resolveHistoryLink(activeAs('Admin'), 'student_projects', otherId, 'Đề tài AI'))
+      .toEqual({ view: { area: 'student-projects', id: otherId }, href: `/student-projects/${otherId}` });
+    expect(resolveHistoryLink(activeAs('Admin'), 'conferences', otherId, 'Hội thảo CNTT'))
+      .toEqual({ view: { area: 'conferences', id: otherId }, href: `/conferences/${otherId}` });
     expect(resolveHistoryLink(activeAs('Admin'), 'advising_entries', otherId, null)).toBeNull();
     expect(resolveHistoryLink(activeAs('Admin'), 'courses', otherId, 'IT101')).toBeNull();
   });

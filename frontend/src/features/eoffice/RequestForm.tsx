@@ -196,7 +196,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
             setProblem('');
           }} />
       </label>
-      {edited?.fileName && !file && <label className="request-remove-file">
+      {edited?.fileName && !file && <label className="workspace-check">
         <input type="checkbox" checked={removeFile} disabled={action.busy} onChange={event => setRemoveFile(event.target.checked)} />
         <span>Bỏ tệp đính kèm hiện tại ({edited.fileName})</span>
       </label>}

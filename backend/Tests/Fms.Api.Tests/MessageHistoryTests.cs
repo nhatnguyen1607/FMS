@@ -202,6 +202,7 @@ public sealed class MessageHistoryTests(DatabaseFixture database)
             "lecturer_qualifications", "lecturer_workloads", "majors", "program_outcomes", "programs", "research_outputs", "semesters", "students",
             "syllabuses", "teaching_plans", "theses", "thesis_councils", "users", "requests", "delegations", "files", "sign_ins", "report_exports",
             "lab_rooms", "lab_equipment", "lab_bookings", "equipment_reports", "advising_entries", "student_classes",
+            "student_projects", "conferences",
         }.Order(StringComparer.Ordinal), types);
     }
 

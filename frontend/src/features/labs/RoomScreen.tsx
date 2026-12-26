@@ -95,8 +95,8 @@ export function RoomScreen({ roomId, onDeleted, onBookRoom }: {
       action={action}
       onDone={finishRoomEdit}
       onCancel={() => { setEditingRoom(false); if (action.error) detail.reload(); }} /> : <>
-      <article className="workspace-panel lab-card" aria-label="Thông tin phòng Lab">
-        <div className="lab-head">
+      <article className="workspace-panel record-card" aria-label="Thông tin phòng Lab">
+        <div className="record-card-head">
           <div className="record-head-title">
             <h2>{nameWithCode(room.name, room.code)}</h2>
             <RoomStateBadge inUse={room.inUse} />

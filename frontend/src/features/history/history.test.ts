@@ -38,8 +38,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 30 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(30);
+  test('covers all 32 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(32);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -57,6 +57,8 @@ describe('words', () => {
       'thesis_council.approved', 'thesis_council.rejected', 'thesis_council.reopened',
       'research.declared', 'research.edited', 'research.author_joined', 'research.author_left',
       'research.verified', 'research.approved', 'research.returned',
+      'student_project.created', 'student_project.edited', 'student_project.endorsed', 'student_project.approved', 'student_project.returned', 'student_project.submitted', 'student_project.finished', 'student_project.corrected',
+      'conference.created', 'conference.edited', 'conference.endorsed', 'conference.approved', 'conference.returned', 'conference.proceedings_added',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
       'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
       'delegation.created', 'delegation.ended', 'delegation.expired',
@@ -79,6 +81,14 @@ describe('words', () => {
     expect(describeField('title', 'requests')).toBe('Tiêu đề');
     expect(describeStatus('CANCELLED', 'lab_bookings')).toBe('Đã hủy');
     expect(describeStatus('IN_PROGRESS', 'equipment_reports')).toBe('Đang xử lý');
+    expect(describeStatus('ENDORSING', 'student_projects')).toBe('Chờ Phó Trưởng khoa');
+    expect(describeStatus('APPROVING', 'conferences')).toBe('Chờ Trưởng khoa');
+    expect(describeStatus('SUBMITTED', 'student_projects')).toBe('Chờ nghiệm thu');
+    expect(describeStatus('PASSED', 'student_projects')).toBe('Đạt');
+    expect(describeStatus('FAILED', 'student_projects')).toBe('Không đạt');
+    expect(describeField('title', 'student_projects')).toBe('Tên đề tài');
+    expect(describeField('name', 'conferences')).toBe('Tên hội thảo');
+    expect(describeField('members', 'student_projects')).toBe('Nhóm sinh viên');
     expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
     expect(describeHiddenValues('lecturer_workloads')).toBe(hiddenValuesNotice);
     expect(describeHiddenValues('advising_entries')).toBe(hiddenAdvisingNotice);
@@ -249,6 +259,26 @@ describe('diffValues', () => {
       { key: 'added', label: 'Số bản ghi thêm mới', before: ['—'], after: ['18'] },
       { key: 'changed', label: 'Số bản ghi cập nhật', before: ['—'], after: ['2'] },
       { key: 'removed', label: 'Số bản ghi gỡ bỏ', before: ['—'], after: ['1'] },
+    ]);
+  });
+
+  test('shows the values of a student project and a conference in words', () => {
+    const project = diffValues(
+      { state: 'SUBMITTED', fileId: null, members: ['Sinh viên mẫu 01 (MAU-SV01)'] },
+      { state: 'PASSED', fileId, members: ['Sinh viên mẫu 01 (MAU-SV01)', 'Sinh viên mẫu 02 (MAU-SV02)'] },
+      { [fileId]: 'bien-ban.pdf' },
+      'student_projects',
+    );
+    expect(project).toEqual([
+      { key: 'state', label: 'Trạng thái', before: ['Chờ nghiệm thu'], after: ['Đạt'] },
+      { key: 'fileId', label: 'Biên bản nghiệm thu', before: ['—'], after: ['bien-ban.pdf'] },
+      { key: 'members', label: 'Nhóm sinh viên', before: ['Sinh viên mẫu 01 (MAU-SV01)'], after: ['Sinh viên mẫu 01 (MAU-SV01)', 'Sinh viên mẫu 02 (MAU-SV02)'] },
+    ]);
+
+    const conference = diffValues({ state: 'ENDORSING', heldOn: '2027-05-10' }, { state: 'APPROVING', heldOn: '2027-05-11' }, {}, 'conferences');
+    expect(conference).toEqual([
+      { key: 'state', label: 'Trạng thái', before: ['Chờ Phó Trưởng khoa'], after: ['Chờ Trưởng khoa'] },
+      { key: 'heldOn', label: 'Ngày tổ chức', before: ['10/05/2027'], after: ['11/05/2027'] },
     ]);
   });
 });

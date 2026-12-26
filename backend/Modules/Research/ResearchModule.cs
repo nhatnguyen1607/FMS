@@ -12,6 +12,11 @@ public static class ResearchModule
     public static void AddResearch(this IServiceCollection services)
     {
         services.AddSingleton<OutputReader>();
+        services.AddSingleton<ProposalChanges>();
+        services.AddSingleton<StudentProjectReader>();
+        services.AddSingleton<StudentProjectChanges>();
+        services.AddSingleton<ConferenceReader>();
+        services.AddSingleton<ConferenceChanges>();
         services.AddSingleton<IRecordNames, ResearchRecordNames>();
         services.AddSingleton<OutputChanges>();
         services.AddSingleton<DeclarationStore>();
@@ -19,5 +24,10 @@ public static class ResearchModule
         services.AddSingleton<IWorkloadSource, ResearchWorkload>();
     }
 
-    public static void MapResearch(this IEndpointRouteBuilder routes) => routes.MapOutputs();
+    public static void MapResearch(this IEndpointRouteBuilder routes)
+    {
+        routes.MapOutputs();
+        routes.MapStudentProjects();
+        routes.MapConferences();
+    }
 }

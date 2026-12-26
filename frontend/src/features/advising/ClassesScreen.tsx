@@ -107,14 +107,14 @@ export function ClassesScreen({ active, query, onQueryChange, onOpen }: {
               <tbody>{data.items.map(item => <tr key={item.id}>
                 <th scope="row">
                   <ClassLink id={item.id} onOpen={onOpen}>{`Lớp ${item.code}`}</ClassLink>
-                  <span className="advising-subtext workspace-tabular">Khóa {item.cohort}</span>
+                  <span className="record-subtext workspace-tabular">Khóa {item.cohort}</span>
                 </th>
                 {isAdmin && <td data-label="Khoa">{item.faculty.name}</td>}
                 <td data-label="Cố vấn">
                   {item.adviser ? (
                     <>
                       <span>{item.adviser.name}</span>
-                      {item.adviser.department && <span className="advising-subtext">{item.adviser.department}</span>}
+                      {item.adviser.department && <span className="record-subtext">{item.adviser.department}</span>}
                     </>
                   ) : <StatusBadge tone="warning">Chưa có cố vấn</StatusBadge>}
                 </td>

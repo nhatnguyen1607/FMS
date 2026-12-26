@@ -3,12 +3,13 @@
 ## Purpose
 
 Research outputs, their evidence, and how their hours are shared between authors (FR-4.1, UC-03).
+Student research groups, their reports and results, conference plans and proceedings (FR-4.2).
 
 ## Data
 
 - Owns: `research_outputs` and `research_authors`.
-- Also owns `student_projects`, `student_project_members` and `conferences` (FR-4.2). Only the tables exist so far.
-- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters` and `files`.
+- Also owns `student_projects`, `student_project_members` and `conferences`.
+- Reads: `users`, `assignments`, `faculties`, `departments`, `semesters`, `students`, `student_classes`, `files` and `audit_logs` (the corrections of a result).
 
 ## Permissions
 
@@ -25,6 +26,25 @@ Research outputs, their evidence, and how their hours are shared between authors
 - Nobody verifies, approves or returns an output they are an author of.
 - The faculty of the person who declared the output reviews it. The faculty of a co-author sees it only.
 - Only the person who declared an output edits it, while it is pending or returned.
+
+### Student projects and conferences
+
+| Role | Projects | Conferences |
+| --- | --- | --- |
+| Lecturer, ViceDean outside research | Register and follow own | Approved, without plans |
+| DepartmentHead | Same, also reads the department | Approved, without plans |
+| ViceDean for research | Register own, read and endorse in faculty | Read and endorse in faculty |
+| Dean | Read and approve in faculty | Read and approve in faculty |
+| Secretary | Read and record results in faculty | Prepare, edit and upload proceedings in faculty |
+| Admin | Read across faculties | Read across faculties |
+
+`ProposalSql` computes the state for both lists and locked changes. `Proposal.Check` also supplies the detail actions.
+Only another active research ViceDean can endorse. If none is available, the Dean fills both steps.
+Owners cannot review or record their own results. A Dean starts no project or conference in their faculty, also under another role, and edits no conference plan. Whoever edited a conference plan last cannot review that version. A return clears endorsement. Editing starts the review again.
+Student groups keep one leader and 1–20 distinct members. Only new members must still be studying in the faculty of the project, which stays the same when the supervisor moves.
+Supervisors can replace submitted reports until the Secretary records the result and minutes, also after they became Dean.
+A Secretary other than the supervisor may correct a recorded result, with a reason. The history keeps both results, the reason and the replaced minutes; the page of the project shows them to everybody who reads the project. Only the supervisor is told.
+Plans cannot be approved after the conference day. Proceedings can be replaced starting that day after approval.
 
 ## Interfaces
 
@@ -46,7 +66,8 @@ Research outputs, their evidence, and how their hours are shared between authors
 
 ## History and exports
 
-A Dean can export the research list of their faculty, with the same rows as the screen. `mine` is ignored on export. Research implements `IRecordNames` for outputs.
+A Dean can export the research list of their faculty, with the same rows as the screen. `mine` is ignored on export. Research implements `IRecordNames` for outputs, student projects and conferences.
+Student projects and conferences have no export or workload hours.
 
 ## Checks
 

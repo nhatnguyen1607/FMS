@@ -11,6 +11,11 @@ internal sealed record ResearchScope(Guid UserId, string Role, Guid? FacultyId, 
     internal bool CanExport => Role == "Dean";
     internal bool CanDeclare => Role is "Dean" or "ViceDean" or "DepartmentHead" or "Lecturer";
     internal bool CanVerify => Role == "Secretary";
+    internal bool CanRegister => Role is "Lecturer" or "DepartmentHead" or "ViceDean";
+    internal bool SeesPlans => SeesOthers && DepartmentId is null;
+    internal bool CanEndorse => Role == "ViceDean" && CanApprove;
+    internal bool IsDean => Role == "Dean";
+    internal bool IsSecretary => Role == "Secretary";
 
     /// <summary>Returns null when the active role does not work with research.</summary>
     internal static ResearchScope? For(Guid userId, Assignment active) => active switch

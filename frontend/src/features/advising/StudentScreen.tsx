@@ -50,8 +50,8 @@ export function StudentScreen({ studentId, onOpen }: {
 
   return <>
     <ScreenMessages action={visibleAction} sources={[detail, entries]} />
-    <article className="workspace-panel advising-card" aria-label="Thông tin sinh viên">
-      <div className="advising-head">
+    <article className="workspace-panel record-card" aria-label="Thông tin sinh viên">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>{nameWithCode(student.name, student.code)}</h2>
         </div>
@@ -70,7 +70,7 @@ export function StudentScreen({ studentId, onOpen }: {
             <dt>Tình trạng</dt>
             <dd>
               <StudyStatusBadge status={student.status.code} />
-              {statusDetails && <span className="advising-subtext workspace-tabular">{statusDetails}</span>}
+              {statusDetails && <span className="record-subtext workspace-tabular">{statusDetails}</span>}
             </dd>
           </div>
         </dl>

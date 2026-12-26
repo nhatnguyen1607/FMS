@@ -21,6 +21,8 @@ import type { NotificationsView } from '../features/notifications/notifications-
 import { canDeclare, canSeeOutputs } from '../features/research/research-access';
 import { readResearchAddress, researchAddress } from '../features/research/research-address';
 import type { ResearchView } from '../features/research/research-address';
+import { readStudentResearchAddress, studentResearchAddress } from '../features/student-research/student-research-address';
+import type { StudentResearchView } from '../features/student-research/student-research-address';
 import { canSeePlans, hasOwnTeaching } from '../features/teaching/teaching-access';
 import { readTeachingAddress, teachingAddress } from '../features/teaching/teaching-address';
 import type { TeachingView } from '../features/teaching/teaching-address';
@@ -35,7 +37,7 @@ import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
-export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | AdvisingView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
+export type Screen = AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | StudentResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | AdvisingView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
 export type MenuItem = { screen: Screen; label: string; icon: IconName };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
@@ -48,6 +50,7 @@ export type RequestedView =
   | TeachingView
   | ThesisView
   | ResearchView
+  | StudentResearchView
   | WorkloadsView
   | CurriculumView
   | EOfficeView
@@ -82,6 +85,8 @@ const theses: MenuItem = { screen: 'theses', label: 'Khóa luận tốt nghiệp
 const councils: MenuItem = { screen: 'councils', label: 'Hội đồng bảo vệ', icon: 'council' };
 const outputs: MenuItem = { screen: 'outputs', label: 'Kê khai nghiên cứu', icon: 'research' };
 const myResearch: MenuItem = { screen: 'my-research', label: 'Nghiên cứu của tôi', icon: 'document' };
+const studentProjects: MenuItem = { screen: 'student-projects', label: 'Sinh viên nghiên cứu', icon: 'people' };
+const conferences: MenuItem = { screen: 'conferences', label: 'Hội thảo khoa học', icon: 'calendar' };
 const workloads: MenuItem = { screen: 'workloads', label: 'Giờ cả năm', icon: 'clock' };
 const facultyRules: MenuItem = { screen: 'faculty-rules', label: 'Hệ số và định mức', icon: 'sliders' };
 const myWorkload: MenuItem = { screen: 'my-workload', label: 'Giờ của tôi', icon: 'timer' };
@@ -116,7 +121,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
       ],
     },
     { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
-    { label: 'Nghiên cứu', items: [...(canSeeOutputs(activeAssignment) ? [outputs] : []), ...(canDeclare(activeAssignment) ? [myResearch] : [])] },
+    { label: 'Nghiên cứu', items: [...(canSeeOutputs(activeAssignment) ? [outputs] : []), ...(canDeclare(activeAssignment) ? [myResearch] : []), studentProjects, conferences] },
     { label: 'Định mức giờ', items: [...(canSeeWorkloads(role) ? [workloads] : []), facultyRules, ...(hasOwnWorkload(role) ? [myWorkload] : [])] },
     {
       label: 'E-Office', items: [
@@ -165,6 +170,8 @@ export function readView(pathname: string, historyState: unknown, search = ''): 
   if (thesis) return thesis;
   const research = readResearchAddress(path);
   if (research) return research;
+  const studentResearch = readStudentResearchAddress(path);
+  if (studentResearch) return studentResearch;
   const yearlyHours = readWorkloadsAddress(path);
   if (yearlyHours) return yearlyHours;
   const curriculum = readCurriculumAddress(path);
@@ -189,6 +196,7 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if ((requested.area === 'theses' || requested.area === 'councils') && canSeeTheses(active)) return requested;
   if (requested.area === 'outputs' && (requested.id !== null || canSeeOutputs(active))) return requested;
   if (requested.area === 'my-research' && canDeclare(active)) return requested;
+  if (requested.area === 'student-projects' || requested.area === 'conferences') return requested;
   if (requested.area === 'faculty-rules') return requested;
   if (requested.area === 'programs' && canSeePrograms(active)) return requested;
   if (requested.area === 'syllabuses' && canSeeSyllabuses(active)) return requested;
@@ -214,6 +222,7 @@ export function addressOf(view: RequestedView): string {
   if (view.area === 'administration') return '/administration';
   if (view.area === 'lecturers') return lecturerAddress(view.lecturerId);
   if (view.area === 'outputs' || view.area === 'my-research') return researchAddress(view);
+  if (view.area === 'student-projects' || view.area === 'conferences') return studentResearchAddress(view);
   if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return workloadsAddress(view);
   if (view.area === 'programs' || view.area === 'syllabuses') return curriculumAddress(view);
   if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return eofficeAddress(view);
@@ -229,6 +238,7 @@ export function viewOf(screen: Screen, person: Pick<Person, 'id'>): View {
   if (screen === 'plans') return { area: 'plans', planId: null };
   if (screen === 'theses' || screen === 'councils') return { area: screen, id: null };
   if (screen === 'outputs') return { area: 'outputs', id: null };
+  if (screen === 'student-projects' || screen === 'conferences') return { area: screen, id: null };
   if (screen === 'programs' || screen === 'syllabuses') return { area: screen, id: null };
   if (screen === 'requests') return { area: 'requests', id: null };
   if (screen === 'labs' || screen === 'lab-bookings' || screen === 'equipment-reports') return { area: screen, id: null };
@@ -256,6 +266,8 @@ export function notificationTarget(recordType: string, openId: string): Requeste
   if (recordType === 'theses') return { area: 'theses', id: openId };
   if (recordType === 'thesis_councils') return { area: 'councils', id: openId };
   if (recordType === 'research_outputs') return { area: 'outputs', id: openId };
+  if (recordType === 'student_projects') return { area: 'student-projects', id: openId };
+  if (recordType === 'conferences') return { area: 'conferences', id: openId };
   if (recordType === 'syllabuses') return { area: 'syllabuses', id: openId };
   if (recordType === 'faculty_rules') return { area: 'faculty-rules' };
   if (recordType === 'lecturer_workloads') return { area: 'my-workload' };
@@ -280,7 +292,7 @@ export function resolveHistoryLink(
   recordId: string,
   recordName: string | null,
 ): { view: View; href: string } | null {
-  if (recordName === null || !['student_classes', 'advising_entries'].includes(recordType)) return null;
+  if (recordName === null || !['student_classes', 'advising_entries', 'student_projects', 'conferences'].includes(recordType)) return null;
   const target = notificationTarget(recordType, recordId);
   return target && resolveTarget(active, target);
 }

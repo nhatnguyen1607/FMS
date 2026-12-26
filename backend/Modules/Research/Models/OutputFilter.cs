@@ -23,7 +23,7 @@ internal sealed record OutputFilter(string? Search, short? AcademicYear, Guid? F
         return new(search, year, faculty, department, category, status, mine, page, pageSize);
     }
 
-    private static bool TryReadYear(string? value, out short? year)
+    internal static bool TryReadYear(string? value, out short? year)
     {
         year = short.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
         return year is not null || string.IsNullOrEmpty(value);

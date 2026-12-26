@@ -51,6 +51,15 @@ const allKinds = [
   'equipment_report.finished',
   'class_adviser.received',
   'class_warnings.received',
+  'student_project.waiting',
+  'student_project.approved',
+  'student_project.returned',
+  'student_project.submitted',
+  'student_project.finished',
+  'student_project.corrected',
+  'conference.waiting',
+  'conference.approved',
+  'conference.returned',
 ];
 
 describe('notification text', () => {

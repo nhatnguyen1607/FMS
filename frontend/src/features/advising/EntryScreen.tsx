@@ -57,8 +57,8 @@ export function EntryScreen({ entryId, onOpen }: {
 
   return <>
     <ScreenMessages action={action} sources={[detail]} />
-    <article className="workspace-panel advising-card" aria-label="Chi tiết ghi nhận sổ tay">
-      <div className="advising-head">
+    <article className="workspace-panel record-card" aria-label="Chi tiết ghi nhận sổ tay">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>{advisingEntryKindLabels[data.kind]}, lớp {data.class.code}, {formatDay(data.heldOn)}</h2>
           <EntryKindBadge kind={data.kind} />
@@ -101,12 +101,12 @@ export function EntryScreen({ entryId, onOpen }: {
         </dl>
       </div>
 
-      <div className="advising-body-grid">
-        <section className="advising-section" aria-label="Nội dung ghi nhận">
+      <div className="record-body">
+        <section className="record-section" aria-label="Nội dung ghi nhận">
           <h3>Nội dung</h3>
           <p className="advising-text">{data.content}</p>
         </section>
-        <section className="advising-section" aria-label="Hướng xử lý">
+        <section className="record-section" aria-label="Hướng xử lý">
           <h3>Hướng xử lý</h3>
           {data.followUp
             ? <p className="advising-text">{data.followUp}</p>

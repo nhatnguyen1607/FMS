@@ -81,8 +81,8 @@ export function RequestScreen({ requestId, active, assignments }: {
 
   return <>
     <ScreenMessages action={action} sources={[detail]} />
-    <article className="workspace-panel request-card" aria-label="Chi tiết đơn từ">
-      <div className="request-head">
+    <article className="workspace-panel record-card" aria-label="Chi tiết đơn từ">
+      <div className="record-card-head">
         <div className="record-head-title">
           <h2>{data.title}</h2>
           <RequestStatusBadge status={data.status} />
@@ -117,13 +117,13 @@ export function RequestScreen({ requestId, active, assignments }: {
 
       {data.classChange && <ClassChangeSection change={data.classChange} check={data.classCheck} />}
 
-      <div className="request-body-grid">
-        <section className="request-section" aria-label="Nội dung đơn">
+      <div className="record-body">
+        <section className="record-section" aria-label="Nội dung đơn">
           <h3>Nội dung</h3>
           <p className="request-content">{data.content}</p>
         </section>
 
-        <section className="request-section" aria-label="Trình tự duyệt">
+        <section className="record-section" aria-label="Trình tự duyệt">
           <h3>Trình tự duyệt</h3>
           {data.steps.length > 0
             ? <StepsList steps={data.steps} currentStepNo={data.current?.stepNo ?? null} />
@@ -152,7 +152,7 @@ function ClassChangeSection({ change, check }: { change: ClassChangeDetail; chec
   const oldLabel = `${describeDate(change.oldDate)}, ${describePeriods({ firstPeriod: change.oldFirstPeriod, lastPeriod: change.oldLastPeriod })}`;
   const newLabel = `${describeDate(change.newDate)}, ${describePeriods({ firstPeriod: change.newFirstPeriod, lastPeriod: change.newLastPeriod })}, phòng ${change.newRoom}`;
 
-  return <section className="request-section" aria-label="Chi tiết đổi lịch giảng">
+  return <section className="record-section" aria-label="Chi tiết đổi lịch giảng">
     <h3>Chi tiết đổi lịch giảng</h3>
     <dl className="record-facts class-change-facts">
       <div><dt>Học kỳ</dt><dd>{semesterName(change.semesterCode)}</dd></div>
