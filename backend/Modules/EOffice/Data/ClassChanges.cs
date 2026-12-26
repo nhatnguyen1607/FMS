@@ -17,7 +17,9 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
     internal async Task<(ClassChange? Move, Refusal? Refusal)> CheckAsync(Change change, Guid author, Guid? id,
         ProposedClassChange input)
     {
-        await change.LockTextAsync($"request-timetable:{author}");
+        // Everybody in the same order, so that two changes never wait for each other.
+        var lecturers = await timetable.FindLecturersAsync(input.ClassCode ?? "", input.SemesterId, change.Ct);
+        foreach (var lecturer in lecturers) await change.LockTextAsync($"request-timetable:{lecturer.Id}");
         var classes = await timetable.ReadAsync(author, input.SemesterId, change.Ct);
         var taught = classes.FirstOrDefault(item => item.ClassCode == input.ClassCode);
         if (taught is null) return (null, new(400, "Hãy chọn một lớp bạn đang dạy."));
@@ -43,23 +45,50 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
 
         await change.LockTextAsync($"request-session:{move.SemesterId}:{move.ClassCode}:{move.OldDate:O}:{move.OldFirstPeriod}");
         if (await IsSessionTakenAsync(change, id, move)) return (null, new(409, "Buổi học này đã có đơn đổi lịch khác."));
-        var moves = await FindMovesAsync(change, author, [.. classes.Select(item => item.ClassCode)], id, move);
+        if (await FindClashAsync(change, author, classes, id, move) is { } own) return (null, DescribeOwn(own, author));
+        foreach (var lecturer in lecturers.Where(lecturer => lecturer.Id != author))
+        {
+            var taughtByOther = await timetable.ReadAsync(lecturer.Id, input.SemesterId, change.Ct);
+            if (await FindClashAsync(change, lecturer.Id, taughtByOther, id, move) is { } other) return (null, DescribeOther(other, lecturer.Name));
+        }
+        return (move, null);
+    }
 
+    /// <summary>What a lecturer already has at the new time. AskedBy is empty when it is certain, and names who asked when it still waits.</summary>
+    private sealed record Clash(string ClassCode, string Room, DateOnly Day, int First, int Last, Guid? AskedBy = null);
+
+    private static async Task<Clash?> FindClashAsync(Change change, Guid lecturer, IReadOnlyList<TaughtClass> classes, Guid? id, ClassChange move)
+    {
+        var moves = await FindMovesAsync(change, lecturer, [.. classes.Select(item => item.ClassCode)], id, move);
         foreach (var item in classes)
         {
-            foreach (var weekly in item.Sessions.Where(weekly => weekly.Weekday == Weekday(newDate) &&
-                         weekly.FirstPeriod <= last && weekly.LastPeriod >= first))
+            foreach (var weekly in item.Sessions.Where(weekly => weekly.Weekday == Weekday(move.NewDate) &&
+                         weekly.FirstPeriod <= move.NewLastPeriod && weekly.LastPeriod >= move.NewFirstPeriod))
             {
-                if (IsMoved(move, item, weekly, newDate, move.SemesterId) ||
-                    moves.Any(other => other.Approved && IsMoved(other.Move, item, weekly, newDate, move.SemesterId))) continue;
-                return (null, Busy(item.ClassCode, weekly.Room, newDate, weekly.FirstPeriod, weekly.LastPeriod));
+                if (IsMoved(move, item, weekly, move.NewDate, move.SemesterId) ||
+                    moves.Any(other => other.AskedBy is null && IsMoved(other.Move, item, weekly, move.NewDate, move.SemesterId))) continue;
+                return new(item.ClassCode, weekly.Room, move.NewDate, weekly.FirstPeriod, weekly.LastPeriod);
             }
         }
-
-        var clash = moves.Select(other => other.Move).FirstOrDefault(other =>
-            other.NewDate == newDate && other.NewFirstPeriod <= last && other.NewLastPeriod >= first);
-        return clash is null ? (move, null) : (null, Busy(clash.ClassCode, clash.NewRoom, newDate, clash.NewFirstPeriod, clash.NewLastPeriod));
+        return moves
+            .Where(other => other.Move.NewDate == move.NewDate && other.Move.NewFirstPeriod <= move.NewLastPeriod &&
+                other.Move.NewLastPeriod >= move.NewFirstPeriod)
+            .Select(other => new Clash(other.Move.ClassCode, other.Move.NewRoom, move.NewDate, other.Move.NewFirstPeriod, other.Move.NewLastPeriod,
+                other.AskedBy))
+            .FirstOrDefault();
     }
+
+    /// <summary>A request that somebody else still waits for stays private, so its time and room are not named.</summary>
+    private static Refusal DescribeOwn(Clash clash, Guid author) => new(409, clash.AskedBy is null || clash.AskedBy == author
+        ? $"Bạn đã có lịch dạy lớp {clash.ClassCode} tại phòng {clash.Room} ({DescribeTime(clash)})."
+        : $"Lớp {clash.ClassCode} bạn cùng dạy đang có đơn xin đổi sang giờ này.");
+
+    private static Refusal DescribeOther(Clash clash, string name) => new(409, clash.AskedBy is null
+        ? $"{name} cùng dạy lớp này và đã có lịch dạy lớp {clash.ClassCode} ({DescribeTime(clash)})."
+        : $"{name} cùng dạy lớp này và không trống lịch vào giờ mới.");
+
+    private static string DescribeTime(Clash clash) =>
+        $"{clash.Day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, tiết {clash.First}–{clash.Last}";
 
     internal static async Task SaveAsync(Change change, Guid id, ClassChange move)
     {
@@ -114,31 +143,29 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         return (bool)(await command.ExecuteScalarAsync(change.Ct))!;
     }
 
-    /// <summary>The moves of the author onto the new day, and the approved ones of the own classes from or onto it, whoever asked.</summary>
-    private static async Task<List<(ClassChange Move, bool Approved)>> FindMovesAsync(Change change, Guid author, string[] classes,
+    /// <summary>The moves onto the new day that a lecturer asked for or whose class they teach, and the approved ones that free a session on it.</summary>
+    private static async Task<List<(ClassChange Move, Guid? AskedBy)>> FindMovesAsync(Change change, Guid lecturer, string[] classes,
         Guid? id, ClassChange move)
     {
         await using var command = change.CreateCommand($"""
-            SELECT {Columns},r.status='APPROVED'
+            SELECT {Columns},CASE WHEN r.status='PENDING' THEN r.created_by END
             FROM class_changes c JOIN semesters t ON t.id=c.semester_id JOIN requests r ON r.id=c.request_id
             WHERE r.id IS DISTINCT FROM @id AND (
-                (r.created_by=@author AND r.status IN ('PENDING','APPROVED') AND c.new_date=@newDate)
-                OR (r.status='APPROVED' AND c.semester_id=@semester AND c.class_code=ANY(@classes) AND @newDate IN (c.old_date,c.new_date)))
+                (r.status IN ('PENDING','APPROVED') AND c.new_date=@newDate
+                    AND (r.created_by=@lecturer OR (c.semester_id=@semester AND c.class_code=ANY(@classes))))
+                OR (r.status='APPROVED' AND c.old_date=@newDate AND c.semester_id=@semester AND c.class_code=ANY(@classes)))
             ORDER BY c.new_first_period,r.id
             """);
-        command.Parameters.AddWithValue("author", author);
+        command.Parameters.AddWithValue("lecturer", lecturer);
         command.Parameters.AddWithValue("semester", move.SemesterId);
         command.Parameters.AddWithValue("classes", classes);
         Sql.AddId(command, "id", id);
         command.Parameters.AddWithValue("newDate", move.NewDate);
-        return await Sql.ReadAllAsync(command, row => (Read(row), row.GetBoolean(10)), change.Ct);
+        return await Sql.ReadAllAsync(command, row => (Read(row), Sql.ReadValue<Guid>(row, 10)), change.Ct);
     }
 
     private static bool IsMoved(ClassChange move, TaughtClass item, WeeklySession session, DateOnly day, Guid semester) =>
         move.SemesterId == semester && move.ClassCode == item.ClassCode && move.OldDate == day && move.OldFirstPeriod == session.FirstPeriod;
 
     private static int Weekday(DateOnly day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
-
-    private static Refusal Busy(string code, string room, DateOnly day, int first, int last) =>
-        new(409, $"Bạn đã có lịch dạy lớp {code} tại phòng {room} ({day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, tiết {first}–{last}).");
 }

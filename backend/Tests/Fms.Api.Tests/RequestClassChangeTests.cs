@@ -116,6 +116,75 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_class_cannot_move_onto_a_time_when_another_lecturer_of_it_teaches()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
+        await AddClassAsync(scenario, plan, scenario.Class("B"), 3, 7, 9, colleagueId);
+        var name = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", colleagueId);
+        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
+        await RefusedAsync(scenario, form,
+            $"{name} cùng dạy lớp này và đã có lịch dạy lớp {scenario.Class("B")} (19/08/2026, tiết 7–9).", HttpStatusCode.Conflict);
+
+        var away = Move(semester, scenario.Class("B"), "2026-08-19", 7, "2026-08-20", 1, 3);
+        away["submit"] = "true";
+        var id = await scenario.CreateRequestAsync(away, colleague);
+        foreach (var approver in new[] { scenario.Head, scenario.Dean })
+            Assert.Equal(Done, (await scenario.MoveAsync(approver, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
+        await scenario.CreateRequestAsync(form);
+        form["newDate"] = "2026-08-20";
+        form["newFirstPeriod"] = "3";
+        form["newLastPeriod"] = "5";
+        await RefusedAsync(scenario, form,
+            $"{name} cùng dạy lớp này và đã có lịch dạy lớp {scenario.Class("B")} (20/08/2026, tiết 1–3).", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task A_waiting_request_of_another_lecturer_counts_without_showing_what_it_says()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        await AddClassAsync(scenario, plan, scenario.Class("C"), 4, 1, 3);
+        var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
+        await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6, colleagueId);
+        await AddClassAsync(scenario, plan, scenario.Class("D"), 5, 1, 3);
+        var waiting = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
+        await scenario.CreateRequestAsync(waiting, colleague);
+        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
+        await scenario.CreateRequestAsync(form);
+
+        waiting["submit"] = "true";
+        await scenario.CreateRequestAsync(waiting, colleague);
+        var name = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", colleagueId);
+        await RefusedAsync(scenario, form, $"{name} cùng dạy lớp này và không trống lịch vào giờ mới.", HttpStatusCode.Conflict);
+
+        var shared = Move(semester, scenario.Class("C"), "2026-08-20", 1, "2026-08-21", 7, 9);
+        shared["submit"] = "true";
+        await scenario.CreateRequestAsync(shared, colleague);
+        await RefusedAsync(scenario, Move(semester, scenario.Class("D"), "2026-08-21", 1, "2026-08-21", 8, 10),
+            $"Lớp {scenario.Class("C")} bạn cùng dạy đang có đơn xin đổi sang giờ này.", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Two_lecturers_cannot_give_the_same_colleague_two_classes_at_once()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
+        await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6, colleagueId);
+        var first = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 7, 9);
+        var second = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 8, 10);
+        first["submit"] = second["submit"] = "true";
+        var results = await Task.WhenAll(SendAsync(scenario.Author, HttpMethod.Post, Requests, first),
+            SendAsync(colleague, HttpMethod.Post, Requests, second));
+        Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, results.Select(result => result.Status).Order());
+    }
+
+    [Fact]
     public async Task Lecturers_of_two_faculties_cannot_both_move_the_same_session()
     {
         using var scenario = await CreateAsync(database);
@@ -148,7 +217,11 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
     }
 
     /// <summary>Another lecturer of every class that the plan has so far.</summary>
-    private async Task<HttpClient> AddColleagueAsync(EOfficeScenario scenario, Guid plan, Guid? faculty = null, Guid? department = null)
+    private async Task<HttpClient> AddColleagueAsync(EOfficeScenario scenario, Guid plan, Guid? faculty = null, Guid? department = null) =>
+        (await AddColleagueWithIdAsync(scenario, plan, faculty, department)).Browser;
+
+    private async Task<(Guid Id, HttpClient Browser)> AddColleagueWithIdAsync(EOfficeScenario scenario, Guid plan, Guid? faculty = null,
+        Guid? department = null)
     {
         var (id, colleague) = await scenario.AddPersonAsync("Lecturer", membership: department ?? scenario.Department, faculty: faculty);
         await using var share = database.Source.CreateCommand("""
@@ -158,7 +231,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         share.Parameters.AddWithValue("colleague", id);
         share.Parameters.AddWithValue("plan", plan);
         await share.ExecuteNonQueryAsync(Cancel);
-        return colleague;
+        return (id, colleague);
     }
 
     private static Dictionary<string, string> Move(Guid semester, string code, string oldDate, int first, string newDate, int start, int end)
@@ -200,7 +273,8 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         return (semester, (Guid)(await command.ExecuteScalarAsync(Cancel))!);
     }
 
-    private async Task AddClassAsync(EOfficeScenario scenario, Guid plan, string code, short weekday, short first, short last)
+    private async Task AddClassAsync(EOfficeScenario scenario, Guid plan, string code, short weekday, short first, short last,
+        Guid? lecturer = null)
     {
         await using var command = database.Source.CreateCommand("""
             WITH course AS (
@@ -220,7 +294,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         command.Parameters.AddWithValue("weekday", weekday);
         command.Parameters.AddWithValue("first", first);
         command.Parameters.AddWithValue("last", last);
-        command.Parameters.AddWithValue("author", scenario.AuthorId);
+        command.Parameters.AddWithValue("author", lecturer ?? scenario.AuthorId);
         await command.ExecuteNonQueryAsync(Cancel);
     }
 }
