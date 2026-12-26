@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
+import { ScopeTabs } from '../../shared/ScopeTabs';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { OutputScreen } from './OutputScreen';
@@ -20,7 +21,7 @@ function describeScreen(view: ResearchView, { role, facultyName, departmentName 
   return { heading: 'Kê khai nghiên cứu', subtitle: `Công trình của giảng viên ${place ? `thuộc ${place}` : 'trong toàn trường'}` };
 }
 
-export function ResearchPage({ session, view, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOpen }: {
+export function ResearchPage({ session, view, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, hasScopeTabs, onOpen }: {
   session: Session;
   view: ResearchView;
   navigation: ReactNode;
@@ -29,6 +30,7 @@ export function ResearchPage({ session, view, navigation, navigationLabel, onExi
   exitDisabled: boolean;
   sessionError: string;
   accountControls?: ReactNode;
+  hasScopeTabs: boolean;
   onOpen: (view: ResearchView) => void;
 }) {
   // Kept here so the filters are still set after a look at one output.
@@ -63,6 +65,10 @@ export function ResearchPage({ session, view, navigation, navigationLabel, onExi
         </div>
         {view.area === 'outputs' && view.id !== null && <AppLink className="workspace-button workspace-back" href={researchAddress(list)} onFollow={() => onOpen(list)}>Về danh sách</AppLink>}
       </div>
+      {hasScopeTabs && (view.area === 'my-research' || (view.area === 'outputs' && view.id === null)) && <ScopeTabs label="Nghiên cứu" tabs={[
+        { label: 'Kê khai của đơn vị', href: researchAddress({ area: 'outputs', id: null }), isCurrent: view.area === 'outputs', onOpen: () => onOpen({ area: 'outputs', id: null }) },
+        { label: 'Nghiên cứu của tôi', href: researchAddress({ area: 'my-research' }), isCurrent: view.area === 'my-research', onOpen: () => onOpen({ area: 'my-research' }) },
+      ]} />}
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'my-research' && <OutputsScreen key="own" area="my-research" active={active} query={ownQuery} onQueryChange={setOwnQuery} onOpen={open} />}
       {view.area === 'outputs' && (view.id === null

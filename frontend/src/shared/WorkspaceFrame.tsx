@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from './Icons';
 import { userInitials } from './user-initials';
 import './workspace.css';
@@ -28,11 +28,23 @@ export function WorkspaceBreadcrumb({ area, current }: { area: string; current: 
   </span>;
 }
 
-export function WorkspaceNavGroup({ label, children }: { label: string; children: ReactNode }) {
-  const labelId = useId();
-  return <div className="workspace-nav-group" role="group" aria-labelledby={labelId}>
-    <span className="workspace-nav-label" id={labelId}>{label}</span>
-    {children}
+/** One group of the menu. `isCurrent` says that it holds the screen on show, also while it is closed. */
+export function WorkspaceNavGroup({ label, open, isCurrent, onToggle, children }: {
+  label: string; open: boolean; isCurrent: boolean; onToggle: () => void; children: ReactNode;
+}) {
+  const itemsId = useId();
+
+  function toggle(event: MouseEvent) {
+    // A choice closes the menu of a phone. Opening a group is not a choice yet.
+    event.stopPropagation();
+    onToggle();
+  }
+
+  return <div className={`workspace-nav-group${open ? ' is-open' : ''}`}>
+    <button className={`workspace-nav-label${isCurrent ? ' is-current' : ''}`} type="button" aria-expanded={open} aria-controls={itemsId} onClick={toggle}>
+      {label}<Icon name="chevron" size={16} />
+    </button>
+    <div className="workspace-nav-items" id={itemsId} hidden={!open}>{children}</div>
   </div>;
 }
 

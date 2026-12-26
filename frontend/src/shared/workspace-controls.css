@@ -20,8 +20,8 @@
   background: var(--color-surface);
 }
 .workspace-filters { display: grid; grid-template-columns: minmax(0, 1.45fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: end; min-width: 0; }
-.workspace-filter-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
-.workspace-filter-meta .workspace-button { margin-inline-start: auto; min-height: 36px; padding: 6px 12px; }
+.workspace-filter-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--control-compact); }
+.workspace-filter-meta .workspace-button { margin-inline-start: auto; min-height: var(--control-compact); padding: 6px 12px; }
 .workspace-filter-count { color: var(--color-text-muted); font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace-form label, .workspace-toolbar label, .workspace-field-label { display: grid; gap: 6px; min-width: 0; font-weight: 500; font-size: .875rem; color: var(--color-text-muted); }
 .workspace-field { display: grid; gap: 6px; min-width: 0; align-content: start; }

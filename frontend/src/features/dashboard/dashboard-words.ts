@@ -11,6 +11,8 @@ export const targetOwnerNote = `${roleLabels.Secretary} nhập, ${roleLabels.Dea
 export const noSemestersText = 'Chưa nhận được năm học và học kỳ từ Phòng Đào tạo.';
 export const hoursOwnerNote = `Định mức do Phòng Tổ chức gửi; hệ số do ${roleLabels.Secretary} nhập, ${roleLabels.Dean} duyệt`;
 
+export const hoursNotReady = 'Chưa tính được phần trăm giờ của Bộ môn nào vì còn thiếu định mức hoặc hệ số.';
+
 export const graduationRateNote = {
   label: 'Tỷ lệ sinh viên tốt nghiệp đúng hạn',
   value: 'Chưa có dữ liệu',

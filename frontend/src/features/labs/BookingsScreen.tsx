@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
@@ -155,10 +156,10 @@ export function BookingsScreen({ active, query, initialRoomId, onRoomTaken, onQu
           value={query.departmentId}
           onChange={departmentId => change({ departmentId })} />}
         <label>Từ ngày
-          <input type="date" value={query.from} max={query.to || undefined} onChange={event => change({ from: event.target.value })} />
+          <DateInput value={query.from} max={query.to || undefined} onChange={day => change({ from: day })} />
         </label>
         <label>Đến ngày
-          <input type="date" value={query.to} min={query.from || undefined} onChange={event => change({ to: event.target.value })} />
+          <DateInput value={query.to} min={query.from || undefined} onChange={day => change({ to: day })} />
         </label>
       </FilterBar>
     </div>

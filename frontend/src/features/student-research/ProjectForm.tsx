@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { nameWithCode } from '../../shared/names';
 import { SourceErrors } from '../../shared/ScreenMessages';
 import { academicYearName, academicYears, currentSemester, todayText } from '../../shared/semesters';
@@ -125,12 +126,11 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
         </select>
       </label>
       <label>Hạn nghiệm thu
-        <input
-          type="date"
+        <DateInput
           min={today}
           value={draft.dueOn}
           disabled={action.busy}
-          onChange={event => change({ dueOn: event.target.value })} />
+          onChange={day => change({ dueOn: day })} />
       </label>
     </div>
 

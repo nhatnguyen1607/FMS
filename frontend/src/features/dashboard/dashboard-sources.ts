@@ -313,3 +313,9 @@ export function dashboardAddressesFor(active: ActiveRole, year: string, departme
   if (blocks.week) addresses.push(myTeachingHref());
   return [...new Set(addresses)];
 }
+
+/** Nobody's hours can be compared yet, so one notice says it better than every bar and card. */
+export function lacksAllHours({ faculty, departments }: Pick<DashboardWorkloadPage, 'faculty' | 'departments'>): boolean {
+  const places = [...(departments ?? []), ...(faculty ? [faculty] : [])];
+  return places.length > 0 && places.every(({ teaching, research }) => teaching.percent === null && research.percent === null);
+}

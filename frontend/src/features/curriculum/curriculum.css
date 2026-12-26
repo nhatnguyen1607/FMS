@@ -39,7 +39,7 @@
 .outcome-text .workspace-button { margin-top: 27px; }
 .outcome-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .outcome-links > span { flex-basis: 100%; color: var(--color-text-muted); font-size: .875rem; font-weight: 500; }
-.workspace-form .outcome-links label { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-text); cursor: pointer; }
+.workspace-form .outcome-links label { display: inline-flex; align-items: center; gap: 7px; min-height: var(--control-compact); padding: 4px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-text); cursor: pointer; }
 .workspace-form .outcome-links label:has(:checked) { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-info-surface); }
 .workspace-form .outcome-links input { width: 16px; min-height: 16px; height: 16px; padding: 0; accent-color: var(--color-primary); }
 

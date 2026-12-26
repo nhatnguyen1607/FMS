@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
-import { addressOf, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, hasScopeTabs, isShownBy, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import type { Screen } from './navigation';
 
 const ownId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const otherId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e02';
@@ -29,7 +30,7 @@ describe('menuFor', () => {
       ['Cố vấn học tập', 'Lớp sinh viên', 'Sổ tay cố vấn'],
       ['Nhân sự', roleLabels.Lecturer],
       ['Người dùng', 'Người dùng và quyền', 'Lịch sử thao tác'],
-      ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
+      ['Tài khoản', 'Thông tin tài khoản'],
     ]);
   });
 
@@ -39,14 +40,14 @@ describe('menuFor', () => {
       ['Danh mục', 'Bộ môn'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
-      ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
+      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
+      ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức'],
       ['E-Office', 'Đơn từ', 'Ủy quyền'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
       ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Người dùng', 'Người dùng và quyền'],
-      ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
+      ['Tài khoản', 'Thông tin tài khoản'],
     ]);
   });
 
@@ -55,24 +56,35 @@ describe('menuFor', () => {
       ['Tổng quan', 'Tổng quan'],
       ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần', 'Lịch dạy của tôi'],
       ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', ...(role === 'DepartmentHead' ? ['Kê khai nghiên cứu'] : []), 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
-      ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'],
-      ['E-Office', 'Đơn từ', 'Đơn của tôi'],
+      ['Nghiên cứu', role === 'DepartmentHead' ? 'Kê khai nghiên cứu' : 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
+      ['Định mức giờ', role === 'DepartmentHead' ? 'Giờ cả năm' : 'Giờ của tôi', 'Hệ số và định mức'],
+      ['E-Office', 'Đơn từ'],
       ...(role === 'DepartmentHead' ? [['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng']] : []),
       ...(role === 'ViceDean'
         ? [['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn']]
         : [['Cố vấn học tập', 'Lớp sinh viên', 'Phổ điểm', 'Sổ tay cố vấn']]),
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
-      ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
+      ['Tài khoản', 'Thông tin tài khoản'],
     ]);
   });
 
   test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, requests, labs, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Sổ tay cố vấn'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Lecturer')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Giờ của tôi', 'Hệ số và định mức'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Sổ tay cố vấn'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông tin tài khoản']]);
+  });
+
+  test('one place in the menu leads to the records of the unit and to the own ones', () => {
+    const menu = menuFor({ ...person('DepartmentHead'), assignments: [] });
+    const requests = menu.flatMap(group => group.items).find(item => item.screen === 'requests')!;
+    expect(isShownBy(requests, 'my-requests')).toBe(true);
+    expect(isShownBy(requests, 'requests')).toBe(true);
+    expect(isShownBy(requests, null)).toBe(false);
+    expect(['requests', 'my-requests', 'outputs', 'my-research', 'workloads', 'my-workload'].every(screen => hasScopeTabs(screen as Screen, menu))).toBe(true);
+    expect(hasScopeTabs('delegations', menu)).toBe(false);
+    expect(hasScopeTabs('my-requests', menuFor({ ...person('Lecturer'), assignments: [] }))).toBe(false);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Secretary')).toEqual([['Tổng quan', 'Tổng quan'], ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông tin tài khoản']]);
     expect(labels('Secretary', 'Lecturer')[8]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });

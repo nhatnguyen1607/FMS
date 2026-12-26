@@ -30,7 +30,8 @@ import type { Session } from '../shared/session';
 import { onExpiredSession, rememberAssignment, rememberReturnAddress, takeReturnAddress } from '../shared/tab-session';
 import { confirmLeaving } from '../shared/unsaved-changes';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
-import { addressOf, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, hasScopeTabs, isShownBy, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import type { Screen } from './navigation';
 import { acceptMove, isAtCurrentPosition, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
 import type { RequestedView, View } from './navigation';
 import { SessionExpiredDialog } from './SessionExpiredDialog';
@@ -98,6 +99,8 @@ export function App() {
   const [error, setError] = useState(getSsoError);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadTick, setUnreadTick] = useState(0);
+  /** Undefined shows the group of the screen, null shows none. */
+  const [toggledGroup, setToggledGroup] = useState<string | null>();
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
   const currentLocation = useRef<{ address: string; tab: string | null; keepsFilters: boolean }>({ address: '', tab: null, keepsFilters: false });
@@ -319,13 +322,25 @@ export function App() {
     onOpen={() => navigate({ area: 'notifications' })} />;
 
   const shownScreen = view && session ? screenOf(view, session) : null;
-  const navigation = session && menuFor(session).map(({ label, items }) => (
-    <WorkspaceNavGroup label={label} key={label}>
-      {items.map(item => <button type="button" key={item.screen} aria-current={item.screen === shownScreen ? 'page' : undefined} onClick={() => navigate(viewOf(item.screen, session))}>
-        <Icon name={item.icon} size={19} />{item.label}
-      </button>)}
-    </WorkspaceNavGroup>
-  ));
+  const menu = session ? menuFor(session) : [];
+  const shownGroup = menu.find(({ items }) => items.some(item => isShownBy(item, shownScreen)))?.label ?? null;
+  const openGroup = toggledGroup === undefined ? shownGroup : toggledGroup;
+
+  function openFromMenu(screen: Screen) {
+    if (!session) return;
+    setToggledGroup(undefined);
+    navigate(viewOf(screen, session));
+  }
+
+  const navigation = menu.map(({ label, items }) => {
+    const buttons = items.map(item => <button type="button" key={item.screen} aria-current={isShownBy(item, shownScreen) ? 'page' : undefined} onClick={() => openFromMenu(item.screen)}>
+      <Icon name={item.icon} size={19} />{item.label}
+    </button>);
+    // A group of one would only add a click.
+    if (items.length === 1) return buttons[0];
+    return <WorkspaceNavGroup label={label} key={label} open={label === openGroup} isCurrent={label === shownGroup}
+      onToggle={() => setToggledGroup(label === openGroup ? null : label)}>{buttons}</WorkspaceNavGroup>;
+  });
 
   if (session && view) {
     const frame = {
@@ -340,6 +355,7 @@ export function App() {
         {expired && <SessionExpiredDialog onResume={resumeSession} onClose={() => setExpired(false)} />}
       </>,
     };
+    const hasTabs = shownScreen !== null && hasScopeTabs(shownScreen, menu);
     const resolveTarget = (item: Pick<NotificationItem, 'recordType' | 'openId' | 'recordName'>): NotificationTarget => {
       const target = resolveNotificationLink(session, item.recordType, item.openId, item.recordName);
       if (target.kind === 'open') return { kind: 'open', href: target.href, open: () => navigate(target.view) };
@@ -356,11 +372,11 @@ export function App() {
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
     if (view.area === 'student-projects' || view.area === 'conferences') return <StudentResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
-    if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
+    if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
     if (view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports') return <LabsPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'student-classes' || view.area === 'student-results' || view.area === 'scholarships' || view.area === 'grades' || view.area === 'advising-notes') return <AdvisingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;

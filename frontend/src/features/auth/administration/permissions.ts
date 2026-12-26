@@ -10,6 +10,11 @@ export function canManageAccounts(actor: Actor): boolean {
   return actor.activeAssignment.role === 'Admin';
 }
 
+/** Another Admin has to give a role to an Admin, so nobody decides about their own rights. */
+export function canGrant(actor: Actor, target: Target): boolean {
+  return canManageAccounts(actor) && target.id !== actor.id;
+}
+
 export function canRevoke(actor: Actor, target: Target, role: Role): boolean {
   const isOwnAdminRole = target.id === actor.id && role === 'Admin';
   return canManageAccounts(actor) && !isOwnAdminRole;

@@ -5,7 +5,7 @@ const errorMessages: Record<number, string> = {
   401: 'Phiên đã hết hạn. Hãy đăng nhập lại.',
   403: 'Bạn không có quyền thực hiện thao tác này.',
   404: 'Không tìm thấy dữ liệu.',
-  409: 'Có hơn 5.000 dòng. Hãy lọc bớt rồi xuất lại.',
+  409: 'Có hơn 20.000 dòng. Hãy lọc bớt rồi xuất lại.',
   429: 'Có quá nhiều lần thử. Hãy đợi một phút rồi thử lại.',
 };
 

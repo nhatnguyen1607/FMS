@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { formatNumber } from '../../shared/format-number';
 import { nameWithCode } from '../../shared/names';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
@@ -98,12 +99,11 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
           {capacity !== undefined && <span className="workspace-hint">Sức chứa: {formatNumber(capacity)} chỗ</span>}
         </label>
         <label>Ngày sử dụng
-          <input
-            type="date"
+          <DateInput
             min={today}
             value={draft.usedOn}
             disabled={action.busy}
-            onChange={event => change({ usedOn: event.target.value })} />
+            onChange={day => change({ usedOn: day })} />
         </label>
         <label>Tiết bắt đầu
           <select value={draft.firstPeriod} disabled={action.busy} onChange={event => change({ firstPeriod: event.target.value })}>

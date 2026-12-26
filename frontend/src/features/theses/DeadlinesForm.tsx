@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { SemesterFilter } from '../../shared/SemesterFilter';
 import type { Semester } from '../../shared/semesters';
 import type { useAction } from '../../shared/use-action';
@@ -16,8 +17,8 @@ export function DateFields({ dates, onChange }: { dates: readonly string[]; onCh
   return <fieldset className="milestone-dates">
     <legend>Hạn của bốn mốc</legend>
     {milestoneNames.map((name, index) => <label key={name}>{name}
-      <input type="date" value={dates[index]} min={index > 0 ? dates[index - 1] : undefined}
-        onChange={event => onChange(dates.map((date, position) => position === index ? event.target.value : date))} />
+      <DateInput value={dates[index]} min={index > 0 ? dates[index - 1] : undefined}
+        onChange={day => onChange(dates.map((date, position) => position === index ? day : date))} />
     </label>)}
   </fieldset>;
 }

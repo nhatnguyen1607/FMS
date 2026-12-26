@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { advisingEntryKindLabels } from './advising-words';
 import type { AdvisingEntryKind } from './advising-words';
+import { DateInput } from '../../shared/DateInput';
 import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
@@ -116,10 +117,10 @@ export function NotebookScreen({ active, query, onQueryChange, onOpen }: {
           value={query.facultyId}
           onChange={facultyId => change({ facultyId, classId: '' })} />}
         <label>Từ ngày
-          <input type="date" value={query.from} max={query.to || undefined} onChange={event => change({ from: event.target.value })} />
+          <DateInput value={query.from} max={query.to || undefined} onChange={day => change({ from: day })} />
         </label>
         <label>Đến ngày
-          <input type="date" value={query.to} min={query.from || undefined} onChange={event => change({ to: event.target.value })} />
+          <DateInput value={query.to} min={query.from || undefined} onChange={day => change({ to: day })} />
         </label>
       </FilterBar>
     </div>

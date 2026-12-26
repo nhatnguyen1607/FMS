@@ -2,11 +2,12 @@
 
 Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment. A browser tab names its own in the `X-FMS-Assignment` header (a file link in `?assignment=`), so two tabs can work in two roles; only an assignment of the signed-in person counts. A session ends after one hour without a request.
 
-- Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
+- Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves, grant to themselves or revoke their own Admin assignment.
 - A Vice Dean has one portfolio: training, research or facilities. The facilities portfolio approves laboratory bookings (document 04).
 - A Dean only reads the people of their faculty, excluding administrators.
 - `PeopleReceiver` saves the staff code, email, name and department that the school sent. New people get no role. Roles, status and people who are no longer sent stay. An email that belongs to another staff code is refused.
 - `users.last_received_at` is the last delivery that named the person. `AccountSql.NoLongerReceived` finds who has rights but is missing from the newest one. FMS only shows them; an Admin decides, because the file may be incomplete.
+- `AccessStore.GrantLecturersAsync` gives the Lecturer role to everybody whom `AccountSql.WaitsForLecturerRole` finds: active, in the newest delivery, without any role. It leaves out people who once had a role revoked, so an Admin decides about them one by one.
 - `DeliveryLog` keeps what came of every load of the data of the offices in `audit_logs` (`school_data`). `Fms.Api` does the loading through `ISchoolDataReceiver`.
 - For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. The next data of the school replaces it.
 - Admin changes that block a person or revoke an assignment take the lock in `AccessStore.IsStillAdminAsync`, which then checks the caller again. Any new change that can take rights from an Admin must do the same, so the school always keeps an active Admin.

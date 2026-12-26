@@ -7,7 +7,7 @@ import { WorkspaceUser } from '../../../shared/WorkspaceFrame';
 import { resolveAccountRowLocation } from './account-location';
 import { hasNoRights, missingLabel, statusLabels } from './administration-api';
 import type { Account, Department } from './administration-api';
-import { canChangeStatus, canManageAccounts, canRevoke } from './permissions';
+import { canChangeStatus, canGrant, canManageAccounts, canRevoke } from './permissions';
 
 type RowHandlers = {
   onGrant: (account: Account) => void;
@@ -72,8 +72,8 @@ function AccountRows({ session, account, departmentsById, busy, onGrant, onRevok
         </td>}
         {canManage && index === 0 && <td rowSpan={rowSpan} className="account-cell-account">
           <div className="account-actions">
-            <button className="workspace-button" type="button" id={`grant-${account.id}`} disabled={busy}
-              aria-label={`Cấp quyền cho ${account.name}`} onClick={() => onGrant(account)}>Cấp quyền</button>
+            {canGrant(session, account) && <button className="workspace-button" type="button" id={`grant-${account.id}`} disabled={busy}
+              aria-label={`Cấp quyền cho ${account.name}`} onClick={() => onGrant(account)}>Cấp quyền</button>}
             {canChangeStatus(session, account) && <button className="workspace-button workspace-quiet" type="button" disabled={busy}
               aria-label={`${isBlocked ? 'Mở khóa' : 'Khóa'} tài khoản của ${account.name}`} onClick={() => onToggleLock(account)}>{isBlocked ? 'Mở khóa' : 'Khóa'}</button>}
           </div>

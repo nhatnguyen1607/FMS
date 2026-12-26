@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ConfirmDialog } from '../../../shared/Dialogs';
 import { formatNumber } from '../../../shared/format-number';
 import { LoadingPanel, ScreenMessages } from '../../../shared/ScreenMessages';
 import { formatTime } from '../../../shared/semesters';
@@ -13,6 +15,8 @@ export function SchoolDataScreen({ onShowMissingPeople }: { onShowMissingPeople:
   const last = deliveries.data?.items[0];
   const earlier = deliveries.data?.items.slice(1) ?? [];
   const missingPeople = deliveries.data?.missingPeople ?? 0;
+  const waitingLecturers = deliveries.data?.waitingLecturers ?? 0;
+  const [granting, setGranting] = useState(false);
 
   function receive() {
     void action.run({
@@ -24,8 +28,26 @@ export function SchoolDataScreen({ onShowMissingPeople }: { onShowMissingPeople:
     });
   }
 
+  function grantLecturers() {
+    void action.run<{ granted: number }>({
+      path: '/users/lecturer-roles',
+      method: 'POST',
+      success: 'Đã cấp vai trò Giảng viên.',
+      onSuccess: () => { setGranting(false); deliveries.reload(); },
+    });
+  }
+
   return <>
     <ScreenMessages action={action} sources={[deliveries]} />
+    {waitingLecturers > 0 && <div className="workspace-notice tone-warning school-data-missing" role="status">
+      <span>{formatNumber(waitingLecturers)} giảng viên trong danh sách nhân sự chưa có vai trò nên chưa dùng được FMS.</span>
+      <button className="workspace-button" type="button" disabled={action.busy} onClick={() => setGranting(true)}>Cấp vai trò Giảng viên</button>
+    </div>}
+    {granting && <ConfirmDialog heading="Cấp vai trò Giảng viên" confirmLabel={`Cấp cho ${formatNumber(waitingLecturers)} người`}
+      busy={action.busy} error={action.error} onConfirm={grantLecturers} onClose={() => setGranting(false)}>
+      <p>Mỗi người nhận vai trò Giảng viên tại Khoa của Bộ môn ghi trong danh sách nhân sự.</p>
+      <p>Người đang bị khóa, chưa có Bộ môn hoặc từng bị thu hồi quyền không nằm trong số này. Hãy cấp riêng cho họ ở Người dùng và quyền.</p>
+    </ConfirmDialog>}
     {missingPeople > 0 && <div className="workspace-load-error school-data-missing" role="status">
       <span>{formatNumber(missingPeople)} người không còn trong danh sách nhân sự mới nhất nhưng vẫn vào được FMS. Hãy kiểm tra rồi thu hồi quyền hoặc khóa tài khoản.</span>
       <button className="workspace-button" type="button" onClick={onShowMissingPeople}>Xem danh sách</button>

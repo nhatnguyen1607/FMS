@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
 import { roleLabels } from '../../shared/roles';
+import { ScopeTabs } from '../../shared/ScopeTabs';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { DelegationsScreen } from './DelegationsScreen';
@@ -22,7 +23,7 @@ function describeScreen(view: EOfficeView, { role, facultyName, departmentName }
   return { heading: 'Đơn từ', subtitle: `Đơn hành chính ${place ? `thuộc ${place}` : 'trong toàn trường'}` };
 }
 
-export function EOfficePage({ session, view, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOpen }: {
+export function EOfficePage({ session, view, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, hasScopeTabs, onOpen }: {
   session: Session;
   view: EOfficeView;
   navigation: ReactNode;
@@ -31,6 +32,7 @@ export function EOfficePage({ session, view, navigation, navigationLabel, onExit
   exitDisabled: boolean;
   sessionError: string;
   accountControls?: ReactNode;
+  hasScopeTabs: boolean;
   onOpen: (view: EOfficeView) => void;
 }) {
   const [requestsQuery, setRequestsQuery] = useAddressQuery(eofficeAddress({ area: 'requests', id: null }), emptyRequestsQuery);
@@ -69,6 +71,10 @@ export function EOfficePage({ session, view, navigation, navigationLabel, onExit
           </AppLink>
         )}
       </div>
+      {hasScopeTabs && (view.area === 'my-requests' || (view.area === 'requests' && view.id === null)) && <ScopeTabs label="Đơn từ" tabs={[
+        { label: 'Đơn từ của đơn vị', href: eofficeAddress({ area: 'requests', id: null }), isCurrent: view.area === 'requests', onOpen: () => onOpen({ area: 'requests', id: null }) },
+        { label: 'Đơn của tôi', href: eofficeAddress({ area: 'my-requests' }), isCurrent: view.area === 'my-requests', onOpen: () => onOpen({ area: 'my-requests' }) },
+      ]} />}
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'my-requests' && (
         <RequestsScreen

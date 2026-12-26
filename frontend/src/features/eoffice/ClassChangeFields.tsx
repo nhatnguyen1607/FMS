@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/DateInput';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { SemesterFilter } from '../../shared/SemesterFilter';
 import { formatDay } from '../../shared/semesters';
@@ -89,13 +90,12 @@ export function ClassChangeFields({ draft, semesters, semesterId, options, disab
     )}
     {options.data && classes.length > 0 && <div className="workspace-form-grid">
       <label>Ngày học mới
-        <input
-          type="date"
+        <DateInput
           min={options.data.startsOn}
           max={options.data.endsOn}
           value={draft.newDate}
           disabled={disabled}
-          onChange={event => onChange({ newDate: event.target.value })} />
+          onChange={day => onChange({ newDate: day })} />
       </label>
       <label>Tiết bắt đầu mới
         <select value={draft.newFirstPeriod} disabled={disabled} onChange={event => onChange({ newFirstPeriod: event.target.value })}>

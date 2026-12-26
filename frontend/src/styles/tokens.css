@@ -33,8 +33,15 @@
   --radius-control: 9px;
   --radius-panel: 14px;
   --control-height: 42px;
+  /* Buttons inside a table row or a panel header. */
+  --control-compact: 36px;
   --space-tight: 8px;
   --space-base: 16px;
   --space-section: 24px;
   --color-line: color-mix(in srgb, var(--color-border) 70%, var(--color-surface));
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  :root { --control-height: 44px; --control-compact: 44px; }
 }

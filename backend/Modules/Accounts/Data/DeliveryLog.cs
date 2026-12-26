@@ -36,8 +36,13 @@ internal sealed class DeliveryLog(NpgsqlDataSource database, IAuditLog audit)
             var saved = JsonSerializer.Deserialize<SavedOutcome>(row.GetString(3), JsonSerializerOptions.Web)!;
             return new Delivery(row.GetGuid(0), row.GetDateTime(1), Sql.ReadText(row, 2), saved.Received, saved.Problems ?? [], saved.ProblemCount);
         }, ct);
-        await using var missing = database.CreateCommand($"SELECT count(*)::int FROM users u WHERE {AccountSql.NoLongerReceived}");
-        return new(items, (int)(await missing.ExecuteScalarAsync(ct))!);
+        return new(items, await CountAsync(AccountSql.NoLongerReceived, ct), await CountAsync(AccountSql.WaitsForLecturerRole, ct));
+    }
+
+    private async Task<int> CountAsync(string condition, CancellationToken ct)
+    {
+        await using var command = database.CreateCommand($"SELECT count(*)::int FROM users u WHERE {condition}");
+        return (int)(await command.ExecuteScalarAsync(ct))!;
     }
 
     private sealed record SavedOutcome(Dictionary<string, int>? Received, List<string>? Problems, int ProblemCount);
