@@ -15,7 +15,7 @@ export type RequestsQuery = RequestGroup & {
   page: number;
 };
 
-export const everyRequestGroup: RequestGroup = { status: '', waiting: '', overdue: '' };
+const everyRequestGroup: RequestGroup = { status: '', waiting: '', overdue: '' };
 
 export const emptyRequestsQuery: RequestsQuery = {
   search: '',

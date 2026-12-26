@@ -22,7 +22,7 @@ internal sealed record RequestInput(IFormCollection Form)
         DateOnly? endsOn = null;
         Guid? student = null;
         long? amount = null;
-        if (kind is "LEAVE" or "TRAVEL" || (kind == "REFERRAL" &&
+        if (kind is "LEAVE" or "TRAVEL" || (kind == RequestKind.Referral &&
             (!string.IsNullOrEmpty(Form["startsOn"]) || !string.IsNullOrEmpty(Form["endsOn"]))))
         {
             startsOn = Day("startsOn");
@@ -31,7 +31,7 @@ internal sealed record RequestInput(IFormCollection Form)
                 return (null, new(400, "Hãy nhập ngày bắt đầu và ngày kết thúc hợp lệ."));
         }
 
-        if (kind == "REFERRAL")
+        if (kind == RequestKind.Referral)
         {
             if (!Guid.TryParse(Form["studentId"], out var id)) return (null, new(400, "Hãy chọn một sinh viên của Khoa."));
             student = id;

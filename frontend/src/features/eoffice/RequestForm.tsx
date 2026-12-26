@@ -6,10 +6,11 @@ import { currentSemester, todayText } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { StudentPicker } from '../../shared/StudentPicker';
+import type { StudentItem } from '../../shared/StudentPicker';
 import type { useAction } from '../../shared/use-action';
 import { ClassChangeFields } from './ClassChangeFields';
 import { ownRequestKinds } from './eoffice-api';
-import type { ClassOptions, RequestDetail, RequestKind, StudentOption } from './eoffice-api';
+import type { ClassOptions, RequestDetail, RequestKind } from './eoffice-api';
 import {
   approverRolesFor,
   emptyRequestDraft,
@@ -146,7 +147,7 @@ export function RequestForm({ mode, fixedKind, edited, isDepartmentHead, action,
       </div>}
 
       {draft.kind === 'REFERRAL' && <>
-        <StudentPicker<StudentOption>
+        <StudentPicker<StudentItem>
           student={draft.student}
           path={search => `/requests/students?${new URLSearchParams({ search })}`}
           emptyText="Không có sinh viên phù hợp trong Khoa."

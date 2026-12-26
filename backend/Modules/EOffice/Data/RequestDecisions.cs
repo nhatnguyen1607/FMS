@@ -32,7 +32,7 @@ internal sealed class RequestDecisions(RequestChanges changes)
             await decide.ExecuteNonQueryAsync(ct);
 
             var forwarded = result == "APPROVED" && step.Role == "DepartmentHead";
-            var status = forwarded ? "PENDING" : result;
+            var status = forwarded ? RequestStatus.Pending : result;
             await SetStatusAsync(change, id, status);
             await change.RecordAsync(rejection is null ? "request.approved" : "request.rejected", RequestChanges.Table, id,
                 new { facts.Status },

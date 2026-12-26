@@ -90,7 +90,7 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
             var record = await RequestSql.FindAsync(connection, transaction, id, scope, delegation is not null, ct);
             if (record is null) return (null, RequestRules.Missing);
             if (RequestRules.Edit.Check(record.Facts, scope) is { } refusal) return (null, refusal);
-            if (record.Item.Kind != "CLASS_CHANGE") return (null, new(400, "Hãy chọn đơn đổi lịch giảng."));
+            if (record.Item.Kind != RequestKind.ClassChange) return (null, new(400, "Hãy chọn đơn đổi lịch giảng."));
             lecturer = record.Facts.Author;
         }
 

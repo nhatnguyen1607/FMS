@@ -30,9 +30,9 @@ internal static class RequestWorkflow
         command.Parameters.AddWithValue("role", role);
         command.Parameters.AddWithValue("head", head);
         await command.ExecuteNonQueryAsync(change.Ct);
-        await SetStatusAsync(change, facts.Id, "PENDING");
+        await SetStatusAsync(change, facts.Id, RequestStatus.Pending);
         await change.RecordAsync("request.submitted", RequestChanges.Table, facts.Id, new { facts.Status },
-            new { status = "PENDING", stepNo = 1, role });
+            new { status = RequestStatus.Pending, stepNo = 1, role });
         await change.NotifyAsync("request.waiting", RequestChanges.Table, facts.Id, await RecipientsAsync(change, facts, role));
         return null;
     }

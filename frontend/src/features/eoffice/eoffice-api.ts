@@ -2,6 +2,7 @@ import type { Page } from '../../shared/list-query';
 import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import type { Portfolio } from '../../shared/session';
 import type { BadgeTone } from '../../shared/StatusBadge';
+import type { StudentItem } from '../../shared/StudentPicker';
 
 export const ownRequestKinds: readonly RequestKind[] = ['LEAVE', 'TRAVEL', 'CLASS_CHANGE', 'PURCHASE'];
 
@@ -39,7 +40,6 @@ export type ApproverRole = 'DepartmentHead' | 'Dean';
 
 export type NamedRef = { id: string; name: string };
 export type DepartmentOption = { id: string; name: string; facultyId: string };
-export type StudentOption = { id: string; code: string; name: string };
 
 export type CurrentStep = {
   stepNo: number;
@@ -117,7 +117,7 @@ export type RequestActions = {
 
 export type RequestDetail = RequestSummary & {
   content: string;
-  student: StudentOption | null;
+  student: StudentItem | null;
   classChange: ClassChangeDetail | null;
   fileName: string | null;
   version: string;

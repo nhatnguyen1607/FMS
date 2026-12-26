@@ -1,10 +1,10 @@
 import { formatNumber } from '../../shared/format-number';
 import { findPdfProblem } from '../../shared/pdf-file';
+import type { StudentItem } from '../../shared/StudentPicker';
 import type {
   ApproverRole,
   RequestDetail,
   RequestKind,
-  StudentOption,
   WeeklySessionOption,
 } from './eoffice-api';
 
@@ -24,7 +24,7 @@ export type RequestDraft = {
   startsOn: string;
   endsOn: string;
   amount: string;
-  student: StudentOption | null;
+  student: StudentItem | null;
   semesterId: string;
   classCode: string;
   sessionKey: string;

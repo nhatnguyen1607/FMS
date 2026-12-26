@@ -14,8 +14,8 @@ internal sealed record RequestFilter(bool Mine, string? Search, string? Kind, st
         QueryValues.TryReadSearch(query.Search, out var search) && QueryValues.TryReadId(query.FacultyId, out var faculty) &&
         QueryValues.TryReadId(query.DepartmentId, out var department) && QueryValues.TryReadPage(query.Page, out var page) &&
         QueryValues.TryReadPageSize(query.PageSize, out var size) &&
-        (QueryValues.NullIfEmpty(query.Kind) is null or "LEAVE" or "TRAVEL" or "CLASS_CHANGE" or "REFERRAL" or "PURCHASE") &&
-        (QueryValues.NullIfEmpty(query.Status) is null or "DRAFT" or "PENDING" or "APPROVED" or "REJECTED" or "WITHDRAWN")
+        (QueryValues.NullIfEmpty(query.Kind) is not { } kind || RequestKind.All.Contains(kind)) &&
+        (QueryValues.NullIfEmpty(query.Status) is not { } status || RequestStatus.All.Contains(status))
             ? new(mine, search, QueryValues.NullIfEmpty(query.Kind), QueryValues.NullIfEmpty(query.Status),
                 faculty, department, waiting, overdue, page, size)
             : null;

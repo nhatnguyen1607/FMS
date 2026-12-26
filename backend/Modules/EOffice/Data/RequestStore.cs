@@ -18,7 +18,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
         await using var change = await changes.StartAsync(actor, ct);
         var (department, denied) = await ReadAuthorScopeAsync(change, scope);
         if (denied is not null) return (null, denied);
-        if (scope.Role == "Secretary" ? input.Kind != "REFERRAL" : input.Kind is not ("LEAVE" or "TRAVEL" or "CLASS_CHANGE" or "PURCHASE"))
+        if (scope.Role == "Secretary" ? input.Kind != RequestKind.Referral : !RequestKind.Own.Contains(input.Kind))
             return (null, new(400, "Hãy chọn loại đơn phù hợp với vai trò của bạn."));
 
         var (content, move, refusal) = await ReadAsync(change, input, input.Kind, scope.Person, scope.Faculty!.Value, null);
@@ -38,8 +38,8 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
             var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
             if (move is not null) await ClassChanges.SaveAsync(change, id, move);
             await change.RecordAsync("request.created", RequestChanges.Table, id, null,
-                new { input.Kind, status = "DRAFT", content, classChange = move, fileId = file?.Id });
-            var facts = new RequestFacts(id, input.Kind, "DRAFT", scope.Person, scope.Faculty.Value, department, false, null);
+                new { input.Kind, status = RequestStatus.Draft, content, classChange = move, fileId = file?.Id });
+            var facts = new RequestFacts(id, input.Kind, RequestStatus.Draft, scope.Person, scope.Faculty.Value, department, false, null);
             if (input.Submit && await RequestWorkflow.SubmitAsync(change, facts) is { } failure) return (null, failure);
             await change.CommitAsync();
             file?.Keep();
@@ -78,7 +78,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                     new { record.Content, classChange = oldMove, record.FileId, facts.Status },
                     new { content, classChange = move, fileId, facts.Status });
                 await change.NotifyAsync("request.edited", RequestChanges.Table, id, [facts.Author]);
-                if (!input.Submit || facts.Status != "DRAFT") return null;
+                if (!input.Submit || facts.Status != RequestStatus.Draft) return null;
                 return RequestRules.Submit.Check(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts);
             }, ct);
             if (failure is null) file?.Keep();
@@ -97,7 +97,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
     internal Task<Refusal?> SubmitAsync(Guid id, VersionCheck version, RequestScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(id, version, scope, actor, RequestRules.Submit, async (change, record) =>
         {
-            if (record.Facts.Kind == "CLASS_CHANGE")
+            if (record.Facts.Kind == RequestKind.ClassChange)
             {
                 var saved = (await ClassChanges.FindAsync(change.Connection, change.Transaction, id, ct))!;
                 var (move, refusal) = await classes.CheckAsync(change, record.Facts.Author, id, ProposedClassChange.From(saved));
@@ -130,7 +130,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
             command.Parameters.AddWithValue("faculty", faculty);
             if (await command.ExecuteScalarAsync(change.Ct) is null) return (null, null, new(400, "Hãy chọn một sinh viên của Khoa."));
         }
-        if (kind != "CLASS_CHANGE") return (content, null, null);
+        if (kind != RequestKind.ClassChange) return (content, null, null);
         var (move, wrong) = await classes.CheckAsync(change, author, id, input.ReadClassChange());
         return (content, move, wrong);
     }

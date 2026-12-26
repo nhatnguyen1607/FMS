@@ -30,7 +30,7 @@ internal static class RequestRules
         (facts, scope) => IsWriter(facts, scope) || (scope.Role == "Secretary" && facts.Faculty == scope.Faculty) ? null : Refusal.NotAllowed,
         CheckOpen);
 
-    internal static readonly RequestRule Submit = new(CheckWriter, (facts, _) => facts.Status == "DRAFT" ? null : Closed);
+    internal static readonly RequestRule Submit = new(CheckWriter, (facts, _) => facts.Status == RequestStatus.Draft ? null : Closed);
 
     internal static readonly RequestRule Withdraw = new(CheckWriter, CheckOpen);
 
@@ -44,5 +44,5 @@ internal static class RequestRules
     private static Refusal? CheckWriter(RequestFacts facts, RequestScope scope) => IsWriter(facts, scope) ? null : Refusal.NotAllowed;
 
     private static Refusal? CheckOpen(RequestFacts facts, RequestScope scope) =>
-        facts.Status == "DRAFT" || (facts.Status == "PENDING" && !facts.HasDecision) ? null : Closed;
+        facts.Status == RequestStatus.Draft || (facts.Status == RequestStatus.Pending && !facts.HasDecision) ? null : Closed;
 }
