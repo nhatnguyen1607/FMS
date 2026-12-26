@@ -29,6 +29,9 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         ["courses.csv"] = ["code", "department_code", "name", "credits"],
         ["lecturers.csv"] = ["staff_code", "email", "full_name", "department_code", "academic_rank", "degree"],
         ["students.csv"] = ["code", "faculty_code", "full_name", "email"],
+        ["student_statuses.csv"] = ["student_code", "status", "decided_on", "semester_code"],
+        ["scholarships.csv"] = ["semester_code", "cohort", "program", "number", "student_code", "class_code",
+            "average_score", "conduct_score", "rank", "note"],
         ["sections.csv"] = ["semester_code", "class_code", "course_code", "student_count", "language", "class_type"],
         ["sessions.csv"] = ["semester_code", "class_code", "weekday", "first_period", "last_period", "room"],
         ["quotas.csv"] = ["staff_code", "academic_year", "teaching_quota", "research_quota", "reduction_hours"],
@@ -36,6 +39,11 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         ["programs.csv"] = ["code", "major_code", "name", "first_cohort"],
         ["program_courses.csv"] = ["program_code", "course_code", "knowledge_block", "planned_semester"],
         ["program_outcomes.csv"] = ["program_code", "code", "content"],
+        ["student_classes.csv"] = ["code", "faculty_code", "cohort"],
+        ["class_students.csv"] = ["class_code", "student_code"],
+        ["class_advisers.csv"] = ["class_code", "staff_code", "starts_on", "ends_on"],
+        ["course_results.csv"] = ["semester_code", "student_code", "course_code", "class_code", "score", "result"],
+        ["student_semesters.csv"] = ["semester_code", "student_code", "average_score", "earned_credits", "warning_level"],
     };
 
     private static readonly string[] Weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -71,8 +79,16 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
             [.. tables["majors.csv"].Select(row => ReadMajor(row, reader))],
             [.. tables["programs.csv"].Select(row => ReadProgram(row, reader))],
             [.. tables["program_courses.csv"].Select(row => ReadProgramCourse(row, reader))],
-            [.. tables["program_outcomes.csv"].Select(row => ReadProgramOutcome(row, reader))]);
+            [.. tables["program_outcomes.csv"].Select(row => ReadProgramOutcome(row, reader))],
+            [.. tables["student_classes.csv"].Select(row => ReadStudentClass(row, reader))],
+            [.. tables["class_students.csv"].Select(row => ReadClassStudent(row, reader))],
+            [.. tables["class_advisers.csv"].Select(row => ReadClassAdviser(row, reader))],
+            [.. tables["course_results.csv"].Select(row => ReadCourseResult(row, reader))],
+            [.. tables["student_semesters.csv"].Select(row => ReadStudentSemester(row, reader))],
+            [.. tables["student_statuses.csv"].Select(row => ReadStudentStatus(row, reader))],
+            [.. tables["scholarships.csv"].Select(row => ReadScholarship(row, reader))]);
         CheckRepeats(data, problems);
+        CheckAdviserPeriods(data.ClassAdvisers, problems);
         SchoolDataException.ThrowIfAny(problems);
         return data;
     }
@@ -175,6 +191,12 @@ public sealed partial class SchoolDataFiles(IConfiguration configuration, IHostE
         Check("code", data.Programs, row => row.Code, row => row.Origin);
         Check("course_code", data.ProgramCourses, row => $"{row.ProgramCode}/{row.CourseCode}", row => row.Origin);
         Check("code", data.ProgramOutcomes, row => $"{row.ProgramCode}/{row.Code}", row => row.Origin);
+        Check("code", data.StudentClasses, row => row.Code, row => row.Origin);
+        Check("student_code", data.ClassStudents, row => row.StudentCode, row => row.Origin);
+        Check("course_code", data.CourseResults, row => $"{row.SemesterCode}/{row.StudentCode}/{row.CourseCode}", row => row.Origin);
+        Check("student_code", data.StudentSemesters, row => $"{row.SemesterCode}/{row.StudentCode}", row => row.Origin);
+        Check("student_code", data.StudentStatuses, row => row.StudentCode, row => row.Origin);
+        Check("student_code", data.Scholarships, row => $"{row.SemesterCode}/{row.StudentCode}", row => row.Origin);
 
         void Check<T>(string column, IEnumerable<T> rows, Func<T, string> key, Func<T, string> origin) =>
             problems.AddRange(rows.GroupBy(key).Where(group => group.Key.Length > 0).SelectMany(group => group.Skip(1))

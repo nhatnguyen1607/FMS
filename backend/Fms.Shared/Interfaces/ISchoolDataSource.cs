@@ -12,7 +12,11 @@ public sealed record SchoolData(IReadOnlyList<SchoolFaculty> Faculties, IReadOnl
     IReadOnlyList<SchoolSemester> Semesters, IReadOnlyList<SchoolCourse> Courses, IReadOnlyList<SchoolLecturer> Lecturers,
     IReadOnlyList<SchoolStudent> Students, IReadOnlyList<SchoolSection> Sections,
     IReadOnlyList<SchoolQuota> Quotas, IReadOnlyList<SchoolMajor> Majors, IReadOnlyList<SchoolProgram> Programs,
-    IReadOnlyList<SchoolProgramCourse> ProgramCourses, IReadOnlyList<SchoolProgramOutcome> ProgramOutcomes);
+    IReadOnlyList<SchoolProgramCourse> ProgramCourses, IReadOnlyList<SchoolProgramOutcome> ProgramOutcomes,
+    IReadOnlyList<SchoolStudentClass> StudentClasses, IReadOnlyList<SchoolClassStudent> ClassStudents,
+    IReadOnlyList<SchoolClassAdviser> ClassAdvisers, IReadOnlyList<SchoolCourseResult> CourseResults,
+    IReadOnlyList<SchoolStudentSemester> StudentSemesters, IReadOnlyList<SchoolStudentStatus> StudentStatuses,
+    IReadOnlyList<SchoolScholarship> Scholarships);
 
 // The origin says where a row was read, so a problem can be reported with its place.
 public sealed record SchoolFaculty(string Origin, string Code, string Name);

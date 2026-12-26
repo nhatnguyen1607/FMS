@@ -27,10 +27,6 @@ internal static class LabEndpoints
         IsAppRequest(http) ? WithScopeAsync(http, scope => allowed(scope) ? write(scope) : Task.FromResult(Forbidden()))
             : Task.FromResult(MissingHeader());
 
-    internal static IResult Detail(object? value) => value is null ? Answer(LabRules.Missing) : Results.Ok(value);
-
-    internal static IResult BadFilter() => Error(400, "Bộ lọc không hợp lệ.");
-
     private static Task<IResult> WithScopeAsync(HttpContext http, Func<LabScope, Task<IResult>> run) =>
         http.Features.Get<ICurrentUser>() is { } user && new LabScope(user.Id, user.Active) is { Allowed: true } scope
             ? run(scope) : Task.FromResult(Forbidden());

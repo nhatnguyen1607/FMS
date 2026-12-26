@@ -12,12 +12,8 @@ internal sealed class LabPage(NpgsqlDataSource database)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        await using var count = new NpgsqlCommand(totals, connection, transaction);
-        filter.Add(count, scope);
-        var (total, counts) = (await Sql.ReadAllAsync(count, row => (row.GetInt64(0), readCounts(row)), ct)).Single();
-        await using var command = new NpgsqlCommand(page, connection, transaction);
-        filter.Add(command, scope);
-        var items = await Sql.ReadAllAsync(command, readItem, ct);
+        var (total, counts, items) = await Sql.ReadPageAsync(connection, transaction, totals, page,
+            command => filter.Add(command, scope), readCounts, readItem, ct);
         return new { items, total, filter.Page, filter.PageSize, counts };
     }
 }

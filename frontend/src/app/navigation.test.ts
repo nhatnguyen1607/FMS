@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
-import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
 
 const ownId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const otherId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e02';
@@ -25,6 +25,7 @@ describe('menuFor', () => {
       ['Định mức giờ', 'Hệ số và định mức'],
       ['E-Office', 'Đơn từ'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
+      ['Cố vấn học tập', 'Lớp sinh viên', 'Sổ tay cố vấn'],
       ['Nhân sự', roleLabels.Lecturer],
       ['Người dùng', 'Người dùng và quyền', 'Lịch sử thao tác'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
@@ -40,6 +41,7 @@ describe('menuFor', () => {
       ['Định mức giờ', 'Giờ cả năm', 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', 'Ủy quyền duyệt đơn'],
       ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
+      ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'],
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Người dùng', 'Người dùng và quyền'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
@@ -54,18 +56,21 @@ describe('menuFor', () => {
       ['Định mức giờ', ...(role === 'DepartmentHead' ? ['Giờ cả năm'] : []), 'Hệ số và định mức', 'Giờ của tôi'],
       ['E-Office', 'Đơn từ', ...(role === 'DepartmentHead' ? ['Đơn của tôi'] : [])],
       ...(role === 'DepartmentHead' ? [['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng']] : []),
+      ...(role === 'ViceDean'
+        ? [['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn']]
+        : [['Cố vấn học tập', 'Lớp sinh viên', 'Phổ điểm', 'Sổ tay cố vấn']]),
       ['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi'],
       ['Tài khoản', 'Thông báo', 'Thông tin tài khoản'],
     ]);
   });
 
   test('a Lecturer sees only syllabuses and the own timetable, theses, research, hours, requests, labs, profile and account', () => {
-    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Lecturer')).toEqual([['Giảng dạy', 'Đề cương học phần', 'Lịch dạy của tôi'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Nghiên cứu của tôi'], ['Định mức giờ', 'Hệ số và định mức', 'Giờ của tôi'], ['E-Office', 'Đơn của tôi'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Sổ tay cố vấn'], ['Nhân sự', 'Hồ sơ của tôi'], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
   });
 
   test('a Secretary has an own profile only with an academic role in another assignment', () => {
-    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
-    expect(labels('Secretary', 'Lecturer')[6]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
+    expect(labels('Secretary')).toEqual([['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'], ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'], ['Nghiên cứu', 'Kê khai nghiên cứu'], ['Định mức giờ', 'Hệ số và định mức'], ['E-Office', 'Đơn từ'], ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'], ['Cố vấn học tập', 'Lớp sinh viên', 'Kết quả học tập', 'Học bổng', 'Phổ điểm', 'Sổ tay cố vấn'], ['Nhân sự', roleLabels.Lecturer], ['Tài khoản', 'Thông báo', 'Thông tin tài khoản']]);
+    expect(labels('Secretary', 'Lecturer')[7]).toEqual(['Nhân sự', roleLabels.Lecturer, 'Hồ sơ của tôi']);
   });
 });
 
@@ -92,7 +97,10 @@ describe('views and addresses', () => {
     '/research-outputs', `/research-outputs/${ownId}`, '/my-research', '/faculty-rules', '/workloads', '/my-workload',
     '/programs', `/programs/${ownId}`, '/syllabuses', `/syllabuses/${ownId}`,
     '/requests', `/requests/${ownId}`, '/my-requests', '/delegations',
-    '/labs', `/labs/${ownId}`, '/lab-bookings', `/lab-bookings/${ownId}`, '/equipment-reports', `/equipment-reports/${ownId}`])('%s opens the same address again', address => {
+    '/labs', `/labs/${ownId}`, '/lab-bookings', `/lab-bookings/${ownId}`, '/equipment-reports', `/equipment-reports/${ownId}`,
+    '/student-classes', `/student-classes/${ownId}`, '/student-results', `/student-results/${ownId}`, '/scholarships',
+    '/grades', `/grades/${ownId}`, `/grades/${ownId}?semesterId=${otherId}`,
+    '/advising-notes', `/advising-notes/${ownId}`])('%s opens the same address again', address => {
     expect(addressOf(readView(address, null))).toBe(address);
   });
 
@@ -203,6 +211,32 @@ describe('views and addresses', () => {
       .some(group => group.label === 'Phòng Lab')).toBe(false);
   });
 
+  test('advising screens follow role and portfolio scope', () => {
+    const training = activeAs('ViceDean');
+    const research = { role: 'ViceDean', portfolio: 'research' } as const;
+    const facilities = { role: 'ViceDean', portfolio: 'facilities' } as const;
+    expect(resolveView(training, readView('/student-results', null))).toEqual({ area: 'student-results', id: null });
+    expect(resolveView(training, readView('/scholarships', null))).toEqual({ area: 'scholarships' });
+    expect(resolveView(activeAs('Dean'), readView('/scholarships', null))).toEqual({ area: 'scholarships' });
+    expect(resolveView(activeAs('Secretary'), readView('/scholarships', null))).toEqual({ area: 'scholarships' });
+    expect(resolveView(activeAs('Lecturer'), readView('/scholarships', null))).toEqual({ area: 'scholarships' });
+    expect(resolveView(training, readView(`/grades/${ownId}?semesterId=${otherId}`, null)))
+      .toEqual({ area: 'grades', courseId: ownId, semesterId: otherId });
+    expect(resolveView(activeAs('DepartmentHead'), readView('/student-results', null))).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('DepartmentHead'), readView('/scholarships', null))).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('DepartmentHead'), readView('/grades', null))).toEqual({ area: 'grades', courseId: null, semesterId: null });
+    expect(resolveView(activeAs('Lecturer'), readView('/grades', null))).toEqual({ area: 'account' });
+    expect(resolveView(activeAs('Lecturer'), readView('/student-results', null))).toEqual({ area: 'student-results', id: null });
+    expect(resolveView(activeAs('Admin'), readView('/student-results', null))).toEqual({ area: 'administration', tab: 'faculties' });
+    expect(resolveView(activeAs('Admin'), readView('/scholarships', null))).toEqual({ area: 'administration', tab: 'faculties' });
+    expect(resolveView(activeAs('Admin'), readView('/grades', null))).toEqual({ area: 'administration', tab: 'faculties' });
+    for (const portfolio of [research, facilities]) {
+      for (const address of ['/student-classes', '/student-results', '/scholarships', '/grades', '/advising-notes']) {
+        expect(resolveView(portfolio, readView(address, null))).toEqual({ area: 'account' });
+      }
+    }
+  });
+
   test('marks the own profile and the list in the menu', () => {
     expect(screenOf(viewOf('my-profile', { id: ownId }), person('Dean'))).toBe('my-profile');
     expect(screenOf({ area: 'lecturers', lecturerId: otherId }, person('Dean'))).toBe('lecturers');
@@ -232,6 +266,8 @@ describe('resolveNotificationLink', () => {
     ['lab_equipment', `/labs/${otherId}`],
     ['lab_bookings', `/lab-bookings/${otherId}`],
     ['equipment_reports', `/equipment-reports/${otherId}`],
+    ['student_classes', `/student-classes/${otherId}`],
+    ['advising_entries', `/advising-notes/${otherId}`],
   ])('maps %s to %s for a Dean', (recordType, expectedHref) => {
     const link = resolveNotificationLink(session('Dean'), recordType, otherId, 'Bản ghi');
     expect(link).toMatchObject({ kind: 'open', href: expectedHref });
@@ -250,5 +286,14 @@ describe('resolveNotificationLink', () => {
     expect(resolveNotificationLink(session('ViceDean'), 'delegations', otherId, 'Ủy quyền')).toMatchObject({ kind: 'open', href: '/requests' });
     expect(resolveNotificationLink(session('Lecturer'), 'delegations', otherId, 'Ủy quyền')).toEqual({ kind: 'none' });
     expect(resolveNotificationLink(session('Lecturer', 'ViceDean'), 'delegations', otherId, 'Ủy quyền')).toEqual({ kind: 'switch-scope' });
+  });
+
+  test('resolves history links for advising entries and student classes', () => {
+    expect(resolveHistoryLink(activeAs('Admin'), 'advising_entries', otherId, 'Họp lớp 22IT1, 01/12/2026'))
+      .toEqual({ view: { area: 'advising-notes', id: otherId }, href: `/advising-notes/${otherId}` });
+    expect(resolveHistoryLink(activeAs('Admin'), 'student_classes', otherId, 'Lớp 22IT1'))
+      .toEqual({ view: { area: 'student-classes', id: otherId }, href: `/student-classes/${otherId}` });
+    expect(resolveHistoryLink(activeAs('Admin'), 'advising_entries', otherId, null)).toBeNull();
+    expect(resolveHistoryLink(activeAs('Admin'), 'courses', otherId, 'IT101')).toBeNull();
   });
 });

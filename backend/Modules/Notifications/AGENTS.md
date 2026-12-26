@@ -11,12 +11,12 @@ Messages to one person about one record. Other modules can send them. The API li
 
 ## Permissions
 
-Any signed-in person can read and mark their own messages as read. Writes require the app header. Marking a message twice keeps its first read time and writes no history.
+Any signed-in person can read and mark their own messages as read. Writes require the app header. Kinds listed by an `INotificationRights` are listed, counted and marked only while the person may read about that record. Others stay in the table unread. Marking a message twice keeps its first read time and writes no history.
 
 ## Interfaces
 
 - Offers: `INotificationSender`, declared in `Fms.Shared`. It writes inside the transaction of the caller, so a message is only kept when the change is.
-- Uses: `ICurrentUser` and the shared record-name lookup.
+- Uses: `ICurrentUser`, `INotificationRights` of the module that sends a sensitive kind, and the shared record-name lookup.
 
 ## Business rules
 

@@ -17,18 +17,18 @@ internal static class NotificationEndpoints
         api.MapGet("/unread-count", async (HttpContext http, NotificationReader reader, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new { unread = await reader.CountUnreadAsync(UserId(http), ct) });
+            return Results.Ok(new { unread = await reader.CountUnreadAsync(CurrentUser(http), ct) });
         });
         api.MapPost("/{id:guid}/read", async (Guid id, HttpContext http, NotificationReadStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            return await store.ReadAsync(UserId(http), id, ct)
+            return await store.ReadAsync(CurrentUser(http), id, ct)
                 ? Results.NoContent() : Error(404, "Không tìm thấy thông báo.");
         });
         api.MapPost("/read-all", async (HttpContext http, NotificationReadStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            await store.ReadAllAsync(UserId(http), ct);
+            await store.ReadAllAsync(CurrentUser(http), ct);
             return Results.NoContent();
         });
     }
@@ -40,8 +40,8 @@ internal static class NotificationEndpoints
         if (NullIfEmpty(state) is not (null or "unread") ||
             !TryReadPage(page, out var number) || !TryReadPageSize(pageSize, out var size))
             return Error(400, "Bộ lọc hoặc số trang không hợp lệ.");
-        return Results.Ok(await reader.FindAsync(UserId(http), state == "unread", number, size, ct));
+        return Results.Ok(await reader.FindAsync(CurrentUser(http), state == "unread", number, size, ct));
     }
 
-    private static Guid UserId(HttpContext http) => http.Features.Get<ICurrentUser>()!.Id;
+    private static ICurrentUser CurrentUser(HttpContext http) => http.Features.Get<ICurrentUser>()!;
 }

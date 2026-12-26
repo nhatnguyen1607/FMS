@@ -9,9 +9,11 @@ import { reviewStatuses } from '../../shared/review-statuses';
 import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { portfolioLabels } from '../../shared/session';
+import { studyStatusLabels } from '../../shared/student-status';
 import type { HistorySource } from './history-api';
 
 export const hiddenValuesNotice = 'Định mức và giờ chỉ Trưởng khoa và người đó được xem.';
+export const hiddenAdvisingNotice = 'Nội dung sổ tay được đọc trong mục Sổ tay cố vấn.';
 export const missingRecordText = 'Dữ liệu đã xóa';
 export const missingFileText = 'Tệp đã xóa';
 export const hiddenCodeText = 'Mã kỹ thuật (không hiển thị)';
@@ -35,6 +37,7 @@ export const recordTypeLabels = {
   majors: 'Ngành học',
   courses: 'Học phần',
   students: 'Sinh viên',
+  student_classes: 'Lớp sinh viên',
   programs: 'Chương trình đào tạo',
   lecturer_profiles: 'Hồ sơ giảng viên',
   lecturer_qualifications: 'Bằng cấp và chứng chỉ',
@@ -52,6 +55,7 @@ export const recordTypeLabels = {
   lab_equipment: 'Thiết bị phòng Lab',
   lab_bookings: 'Lịch đặt phòng Lab',
   equipment_reports: 'Phiếu báo hỏng thiết bị',
+  advising_entries: 'Sổ tay cố vấn',
   report_exports: 'Báo cáo đã xuất',
   files: 'Tệp đã tải',
   sign_ins: 'Đăng nhập và đăng xuất',
@@ -78,6 +82,16 @@ export const actionLabels: Record<string, string> = {
   'semester.received': 'Nhận dữ liệu học kỳ',
   'course.received': 'Nhận dữ liệu học phần',
   'student.received': 'Nhận dữ liệu sinh viên',
+  'student.status_received': 'Cập nhật tình trạng học tập của sinh viên',
+  'student_class.received': 'Nhận dữ liệu lớp sinh viên',
+  'student.class_received': 'Cập nhật lớp của sinh viên',
+  'class_adviser.received': 'Nhận cố vấn học tập',
+  'class_adviser.removed': 'Bỏ cố vấn học tập',
+  'course_results.received': 'Nhận kết quả học phần',
+  'student_semesters.received': 'Nhận tổng kết học kỳ',
+  'scholarships.received': 'Nhận danh sách học bổng',
+  'advising_entry.created': 'Ghi sổ tay cố vấn',
+  'advising_entry.edited': 'Sửa sổ tay cố vấn',
   'major.received': 'Nhận dữ liệu ngành học',
   'program.received': 'Nhận chương trình đào tạo',
   'program.courses_received': 'Cập nhật học phần của chương trình',
@@ -201,6 +215,14 @@ const fieldLabels: Record<string, string> = {
   lecturerId: roleLabels.Lecturer,
   overloadReason: 'Giải trình vượt giờ',
   studentId: 'Sinh viên',
+  studyStatus: 'Tình trạng học tập',
+  statusDecidedOn: 'Ngày quyết định',
+  statusSemesterId: 'Học kỳ quyết định',
+  classId: 'Lớp sinh viên',
+  cohort: 'Khóa học',
+  added: 'Số bản ghi thêm mới',
+  changed: 'Số bản ghi cập nhật',
+  removed: 'Số bản ghi gỡ bỏ',
   titleVi: 'Tên đề tài tiếng Việt',
   titleEn: 'Tên đề tài tiếng Anh',
   supervisorId: 'Giảng viên hướng dẫn',
@@ -308,6 +330,7 @@ export const labBookingStatuses: Record<string, string> = bookingStatusLabels;
 export const equipmentReportStatuses: Record<string, string> = reportStatusLabels;
 export const equipmentConditionNames: Record<string, string> = equipmentConditionLabels;
 export const labRoomStateNames = roomStateLabels;
+export const studyStatusNames: Record<string, string> = studyStatusLabels;
 
 export const academicRankLabels: Record<string, string> = {
   GS: 'Giáo sư',
@@ -390,6 +413,10 @@ export function describeStatus(status: string, recordType?: string): string {
     ?? labBookingStatuses[status]
     ?? equipmentReportStatuses[status]
     ?? status;
+}
+
+export function describeHiddenValues(recordType: string): string {
+  return recordType === 'advising_entries' ? hiddenAdvisingNotice : hiddenValuesNotice;
 }
 
 export function describeKind(kind: string, recordType?: string): string {

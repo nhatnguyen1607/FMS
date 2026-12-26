@@ -1,0 +1,93 @@
+.advising .workspace-panel + .workspace-panel { margin-top: var(--workspace-gap); }
+.advising-form { margin-bottom: var(--workspace-gap); }
+.advising-form .workspace-messages:empty { display: none; }
+.advising-fixed-value { font-weight: 600; color: var(--color-text); min-height: var(--control-height); display: flex; align-items: center; }
+
+.advising-table td { overflow-wrap: anywhere; }
+.advising-table td.workspace-tabular { white-space: nowrap; }
+.advising-table .workspace-button { white-space: nowrap; }
+.advising-subtext { display: block; margin-top: 2px; color: var(--color-text-muted); font-weight: 400; }
+.advising-snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; color: var(--color-text-muted); font-weight: 400; }
+.advising-table-note { margin: 0; padding: 12px 20px; border-bottom: 1px solid var(--color-line); color: var(--color-text-muted); }
+.advising-quiet-note { margin: 0 0 var(--space-base); color: var(--color-text-muted); }
+.advising-scholarships-table tbody + tbody > tr:first-child :is(th, td) { border-top: 1px solid var(--color-line); }
+.advising-scholarships-table tbody tr.advising-group-row.is-cohort,
+.advising-scholarships-table tbody tr.advising-group-row.is-cohort:hover { background: var(--color-tint); }
+.advising-scholarships-table tbody tr.advising-group-row.is-cohort th { color: var(--color-primary-dark); font-weight: 700; }
+.advising-scholarships-table tbody tr.advising-group-row.is-program,
+.advising-scholarships-table tbody tr.advising-group-row.is-program:hover { background: var(--color-page); }
+.advising-scholarships-table tbody tr.advising-group-row.is-program th { color: var(--color-text); font-weight: 600; }
+.advising-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+.advising-card { margin-bottom: var(--workspace-gap); border-left: 6px solid var(--color-primary-dark); }
+.advising-head { display: grid; gap: var(--space-base); padding: 20px; }
+.advising-section { display: grid; align-content: start; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--color-line); }
+.advising-section h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.advising-body-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.advising-body-grid .advising-section + .advising-section { border-left: 1px solid var(--color-line); }
+.advising-semester-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-tight) 20px; color: var(--color-text-muted); }
+.advising-semester-summary strong { color: var(--color-text); }
+
+.advising-toolbar .workspace-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+
+.workspace-form .advising-remove-file { display: inline-flex; align-items: center; gap: 8px; justify-self: start; color: var(--color-text); font-weight: 400; cursor: pointer; }
+.workspace-form .advising-remove-file input { width: 18px; min-height: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--color-primary); }
+
+.advising-versions summary { padding: 16px 20px; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
+.advising-version-list { margin: 0; padding: 0; list-style: none; }
+.advising-version-item { display: grid; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--color-line); }
+.advising-version-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.advising-version-facts dt { color: var(--color-text-muted); font-weight: 500; }
+.advising-version-facts dd { margin-top: 2px; font-weight: 600; overflow-wrap: anywhere; }
+
+.advising-chart-wrap { padding: 16px 20px 20px; border-top: 1px solid var(--color-line); }
+.advising-chart { width: 100%; }
+.advising-bars { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; align-items: end; }
+.advising-bar-item { display: grid; gap: 6px; justify-items: center; min-width: 0; }
+.advising-bar-count { font-weight: 600; color: var(--color-text); }
+.advising-bar-track { display: flex; align-items: flex-end; width: 100%; max-width: 56px; height: 128px; border-radius: 6px 6px 0 0; background: var(--color-tint); overflow: hidden; }
+.advising-bar-fill { width: 100%; height: var(--bar-pct, 0%); background: var(--color-primary); }
+.advising-bar-label { color: var(--color-text-muted); font-weight: 500; white-space: nowrap; }
+
+.advising-chart.is-compact .advising-bar-track { height: 72px; }
+.advising-section-list { margin: 0; padding: 0; list-style: none; }
+.advising-section-item { display: grid; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--color-line); }
+.advising-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-tight) 16px; }
+.advising-section-head h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.advising-section-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-tight) 18px; color: var(--color-text-muted); }
+.advising-section-stats strong { color: var(--color-text); }
+.advising-inline-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+
+@media (max-width: 900px) {
+  .advising-body-grid { grid-template-columns: minmax(0, 1fr); }
+  .advising-body-grid .advising-section + .advising-section { border-left: 0; }
+  .advising-toolbar .workspace-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advising-toolbar .workspace-filters > :first-child { grid-column: 1 / -1; }
+  .advising-bars { gap: 6px; }
+}
+
+@media (max-width: 640px) {
+  .advising-head, .advising-section, .advising-chart-wrap, .advising-section-item, .advising-version-item, .advising-table-note { padding: var(--space-base); }
+  .advising-versions summary { padding: var(--space-base); }
+  .advising-toolbar .workspace-filters { grid-template-columns: minmax(0, 1fr); }
+  .advising-bars { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .advising-bar-item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 2.5rem; align-items: center; justify-items: stretch; gap: 10px; }
+  .advising-bar-label { grid-column: 1; grid-row: 1; }
+  .advising-bar-track, .advising-chart.is-compact .advising-bar-track { grid-column: 2; grid-row: 1; align-items: stretch; max-width: none; height: 22px; border-radius: 6px; }
+  .advising-bar-fill { width: var(--bar-pct, 0%); height: 100%; }
+  .advising-bar-count { grid-column: 3; grid-row: 1; text-align: right; }
+}
+
+@media (max-width: 900px) {
+  .advising-table td[data-label] > :is(.advising-snippet, .advising-subtext) { grid-column: 2; margin: 0; }
+  .advising-scholarships-table tbody + tbody > tr:first-child { border-top: 1px solid var(--color-line); }
+  .advising-scholarships-table tbody tr.advising-group-row { padding: 10px 20px; }
+  .advising-scholarships-table tbody tr:not(.advising-group-row) th[scope="row"] { order: -1; }
+}
+
+@media (max-width: 520px) {
+  .advising-scholarships-table tbody tr.advising-group-row { padding: 10px var(--space-base); }
+}

@@ -123,6 +123,7 @@
   }
 
   .workspace-stack-table td[data-label]::before {
+    white-space: normal;
     content: attr(data-label);
     color: var(--color-text-muted);
     font-weight: 500;

@@ -11,6 +11,7 @@ public static class NotificationsModule
     public static void AddNotifications(this IServiceCollection services)
     {
         services.AddSingleton<INotificationSender, NotificationSender>();
+        services.AddSingleton<NotificationAccess>();
         services.AddSingleton<NotificationReader>();
         services.AddSingleton<NotificationReadStore>();
     }

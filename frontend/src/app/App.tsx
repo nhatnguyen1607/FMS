@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AdvisingPage } from '../features/advising/AdvisingPage';
 import { AdministrationPage } from '../features/auth/administration/AdministrationPage';
 import { changeScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
 import type { AuthOptions } from '../features/auth/auth-api';
@@ -7,6 +8,7 @@ import { ProfilePage } from '../features/auth/ProfilePage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
 import { EOfficePage } from '../features/eoffice/EOfficePage';
 import { HistoryPage } from '../features/history/HistoryPage';
+import type { HistoryItem } from '../features/history/history-api';
 import { LabsPage } from '../features/labs/LabsPage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { NotificationBell } from '../features/notifications/NotificationBell';
@@ -21,8 +23,10 @@ import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
 import { formatAssignmentScope } from '../shared/session';
 import type { Session } from '../shared/session';
+import { confirmLeaving } from '../shared/unsaved-changes';
 import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
-import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { acceptMove, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
 import type { RequestedView, View } from './navigation';
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
@@ -39,7 +43,7 @@ function getSsoError() {
 }
 
 function readRequestedView(): RequestedView {
-  return readView(window.location.pathname, window.history.state);
+  return readView(window.location.pathname, window.history.state, window.location.search);
 }
 
 function describeView(view: View, session: Session): string {
@@ -65,6 +69,11 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'labs') return view.id === null ? 'Phòng và thiết bị' : 'Chi tiết phòng Lab';
   if (view.area === 'lab-bookings') return view.id === null ? 'Lịch đặt phòng' : 'Chi tiết lịch đặt phòng';
   if (view.area === 'equipment-reports') return 'Phiếu báo hỏng';
+  if (view.area === 'student-classes') return view.id === null ? 'Lớp sinh viên' : 'Chi tiết lớp sinh viên';
+  if (view.area === 'student-results') return view.id === null ? 'Kết quả học tập' : 'Kết quả học tập sinh viên';
+  if (view.area === 'scholarships') return 'Học bổng';
+  if (view.area === 'grades') return view.courseId === null ? 'Phổ điểm' : 'Phổ điểm học phần';
+  if (view.area === 'advising-notes') return view.id === null ? 'Sổ tay cố vấn' : 'Chi tiết ghi nhận sổ tay';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -81,10 +90,12 @@ export function App() {
   const [unreadTick, setUnreadTick] = useState(0);
   const sessionVersion = useRef(0);
   const focusAfterRoute = useRef(false);
+  const currentLocation = useRef<{ address: string; tab: string | null }>({ address: '', tab: null });
 
   const sessionId = session?.id ?? null;
   const view = session ? resolveView(session.activeAssignment, requestedView) : null;
   const address = view ? addressOf(view) : '/login';
+  const historyTab = view?.area === 'administration' ? view.tab : null;
   const pageTitle = view && session ? describeView(view, session) : 'Đăng nhập';
 
   useEffect(() => {
@@ -105,7 +116,25 @@ export function App() {
   }, [retry]);
 
   useEffect(() => {
+    currentLocation.current = { address, tab: historyTab };
+  }, [address, historyTab]);
+
+  useEffect(() => {
+    startPageHistory();
     const onPopState = () => {
+      const nextAddress = `${window.location.pathname}${window.location.search}`;
+      const rawTab = (window.history.state as { tab?: unknown } | null)?.tab;
+      const nextTab = typeof rawTab === 'string' ? rawTab : null;
+      const current = currentLocation.current;
+      if (nextAddress === current.address && nextTab === current.tab) {
+        acceptMove();
+        return;
+      }
+      if (!confirmLeaving()) {
+        undoMove(current.tab, current.address);
+        return;
+      }
+      acceptMove();
       focusAfterRoute.current = true;
       setRequestedView(readRequestedView());
     };
@@ -125,7 +154,7 @@ export function App() {
 
   useEffect(() => {
     if (!options) return;
-    if (window.location.pathname !== address || window.location.search) window.history.replaceState(null, '', address);
+    if (`${window.location.pathname}${window.location.search}` !== address) replacePage(address);
   }, [options, address, requestedView]);
 
   useEffect(() => {
@@ -150,9 +179,10 @@ export function App() {
     const nextAddress = addressOf(next);
     const nextTab = next.area === 'administration' ? next.tab : null;
     if (nextAddress === address && (view?.area !== 'administration' || view.tab === nextTab)) return;
+    if (!confirmLeaving()) return;
     focusAfterRoute.current = nextAddress !== address;
     setRequestedView(next);
-    window.history.pushState({ tab: nextTab }, '', nextAddress);
+    pushPage(nextTab, nextAddress);
     if (nextAddress !== address) window.scrollTo(0, 0);
   }
 
@@ -169,6 +199,8 @@ export function App() {
   }
 
   async function onScope(id: string) {
+    if (id === session?.activeAssignment.id) return;
+    if (!confirmLeaving()) return;
     setError('');
     setBusy(true);
     sessionVersion.current += 1;
@@ -191,6 +223,7 @@ export function App() {
   }
 
   async function onLogout() {
+    if (!confirmLeaving()) return;
     setError('');
     setBusy(true);
     sessionVersion.current += 1;
@@ -244,9 +277,13 @@ export function App() {
       if (target.kind === 'open') return { kind: 'open', href: target.href, open: () => navigate(target.view) };
       return target;
     };
+    const resolveHistoryTarget = (item: Pick<HistoryItem, 'recordType' | 'recordId' | 'recordName'>) => {
+      const target = resolveHistoryLink(session.activeAssignment, item.recordType, item.recordId, item.recordName);
+      return target ? { href: target.href, open: () => navigate(target.view) } : null;
+    };
     if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOwnRightsChange={reloadSession} />;
     if (view.area === 'notifications') return <NotificationsPage key={contextKey} {...frame} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />;
-    if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} />;
+    if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} resolveTarget={resolveHistoryTarget} />;
     if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
     if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
     if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
@@ -255,6 +292,7 @@ export function App() {
     if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
     if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports') return <LabsPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'student-classes' || view.area === 'student-results' || view.area === 'scholarships' || view.area === 'grades' || view.area === 'advising-notes') return <AdvisingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 

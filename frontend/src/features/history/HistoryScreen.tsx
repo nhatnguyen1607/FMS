@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { AppLink } from '../../shared/AppLink';
 import { changeFilters } from '../../shared/list-query';
 import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
@@ -14,18 +15,21 @@ import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateR
 import type { HistoryQuery, TypeFilter } from './history-query';
 import {
   describeAction,
+  describeHiddenValues,
   describeRecordType,
   everyTypeLabels,
-  hiddenValuesNotice,
   recordTypeLabels,
   sourceOptions,
 } from './history-words';
 
+export type HistoryTarget = { href: string; open: () => void };
+
 const noun = 'lượt thao tác';
 
-export function HistoryScreen({ query, onQueryChange }: {
+export function HistoryScreen({ query, onQueryChange, resolveTarget }: {
   query: HistoryQuery;
   onQueryChange: Dispatch<SetStateAction<HistoryQuery>>;
+  resolveTarget?: (item: Pick<HistoryItem, 'recordType' | 'recordId' | 'recordName'>) => HistoryTarget | null;
 }) {
   const invalidRange = isInvalidDateRange(query);
   const history = useServerData<HistoryPage>(historyPath(query));
@@ -94,11 +98,15 @@ export function HistoryScreen({ query, onQueryChange }: {
             <tbody>{data.items.map(item => {
               const expanded = Boolean(openIds[item.id]);
               const record = describeRecord(item);
+              const target = resolveTarget?.(item) ?? null;
               return <Fragment key={item.id}>
                 <tr>
                   <td data-label="Thời gian" className="workspace-tabular history-time">{formatTime(item.at)}</td>
                   <td data-label="Thao tác" className="history-sentence">
-                    <span><strong>{describeActor(item)}</strong> {describeDeed(item.action)}{record && <>: <strong>{record}</strong></>}</span>
+                    <span>
+                      <strong>{describeActor(item)}</strong> {describeDeed(item.action)}
+                      {record && <>: {target ? <AppLink className="record-link" href={target.href} onFollow={target.open}>{record}</AppLink> : <strong>{record}</strong>}</>}
+                    </span>
                   </td>
                   <td data-label="Loại dữ liệu">{describeRecordType(item.recordType)}</td>
                   <td data-label="Chi tiết">
@@ -112,7 +120,7 @@ export function HistoryScreen({ query, onQueryChange }: {
                     </button>
                   </td>
                 </tr>
-                {expanded && <HistoryDetailRow item={item} record={record} />}
+                {expanded && <HistoryDetailRow item={item} record={record} target={target} />}
               </Fragment>;
             })}</tbody>
           </table>
@@ -123,13 +131,13 @@ export function HistoryScreen({ query, onQueryChange }: {
   </>;
 }
 
-function HistoryDetailRow({ item, record }: { item: HistoryItem; record: string }) {
+function HistoryDetailRow({ item, record, target }: { item: HistoryItem; record: string; target: HistoryTarget | null }) {
   return <tr className="history-detail-row"><td colSpan={4}>
     <dl className="history-facts">
       <div><dt>Người thực hiện</dt><dd>{describeActor(item)}{item.person?.email && <span className="history-person-email">{item.person.email}</span>}</dd></div>
       <div><dt>Thời gian</dt><dd className="workspace-tabular">{formatTime(item.at)}</dd></div>
       <div><dt>Thao tác</dt><dd>{describeAction(item.action)}</dd></div>
-      {record && <div><dt>{describeRecordType(item.recordType)}</dt><dd>{record}</dd></div>}
+      {record && <div><dt>{describeRecordType(item.recordType)}</dt><dd>{target ? <AppLink className="record-link" href={target.href} onFollow={target.open}>{record}</AppLink> : record}</dd></div>}
       {item.ipAddress && <div><dt>Địa chỉ IP</dt><dd className="workspace-tabular">{item.ipAddress}</dd></div>}
     </dl>
     <HistoryChanges item={item} />
@@ -137,7 +145,7 @@ function HistoryDetailRow({ item, record }: { item: HistoryItem; record: string 
 }
 
 function HistoryChanges({ item }: { item: HistoryItem }) {
-  if (item.valuesHidden) return <p className="workspace-muted">{hiddenValuesNotice}</p>;
+  if (item.valuesHidden) return <p className="workspace-muted">{describeHiddenValues(item.recordType)}</p>;
   const diffs = diffValues(item.oldValue, item.newValue, item.names, item.recordType);
   if (diffs.length === 0) return <p className="workspace-muted">Không có thay đổi chi tiết.</p>;
   const isNew = item.oldValue === null;

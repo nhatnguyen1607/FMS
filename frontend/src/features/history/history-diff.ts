@@ -22,6 +22,7 @@ import {
   portfolioTextLabels,
   refusalLabels,
   requestStatuses,
+  studyStatusNames,
   technicalFields,
 } from './history-words';
 
@@ -173,7 +174,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   }
   if (typeof value === 'number') {
     if (key === 'academicYear') return [academicYearName(value)];
-    if (key === 'issuedYear' || key === 'firstCohort') return [String(value)];
+    if (key === 'issuedYear' || key === 'firstCohort' || key === 'cohort') return [String(value)];
     if (key === 'amount') return [formatMoney(value)];
     if (key === 'plagiarismRate') return [`${formatNumber(value)}%`];
     if (key === 'step' && value >= 1 && value <= milestoneNames.length) return [milestoneNames[value - 1]];
@@ -183,6 +184,7 @@ export function formatAuditValue(key: string, value: unknown, names: Record<stri
   if (uuidPattern.test(value)) return [names[value] ?? names[value.toLowerCase()] ?? (key === 'fileId' ? missingFileText : missingRecordText)];
   if (hashPattern.test(value)) return [hiddenCodeText];
   if (key === 'status') return [describeStatus(value, recordType)];
+  if (key === 'studyStatus') return [studyStatusNames[value] ?? value];
   if (key === 'condition') return [equipmentConditionNames[value] ?? value];
   if (key === 'role') return [describeRole(value)];
   if (key === 'portfolio') return [portfolioTextLabels[value] ?? value];

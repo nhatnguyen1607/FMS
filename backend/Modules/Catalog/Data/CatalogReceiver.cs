@@ -1,10 +1,11 @@
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using NpgsqlTypes;
 
 namespace Fms.Catalog.Data;
 
 /// <summary>Saves the semesters, courses and students that the school sent. Rows that are no longer sent stay, because plans and theses point at them.</summary>
-internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curriculum)
+internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curriculum, StudentClassReceiver classes)
 {
     internal async Task ReceiveAsync(SchoolDelivery delivery, CancellationToken ct)
     {
@@ -13,8 +14,41 @@ internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curric
         var problems = new List<string>();
         foreach (var course in delivery.Data.Courses) await SaveCourseAsync(delivery, course, problems, ct);
         foreach (var student in delivery.Data.Students) await SaveStudentAsync(delivery, student, problems, ct);
+        foreach (var status in delivery.Data.StudentStatuses) await SaveStatusAsync(delivery, status, problems, ct);
+        await classes.ReceiveAsync(delivery, problems, ct);
         SchoolDataException.ThrowIfAny(problems);
         await curriculum.ReceiveProgramsAsync(delivery, ct);
+    }
+
+    private sealed record StatusValues(string StudyStatus, DateOnly? StatusDecidedOn, Guid? StatusSemesterId);
+
+    private async Task SaveStatusAsync(SchoolDelivery delivery, SchoolStudentStatus row, List<string> problems, CancellationToken ct)
+    {
+        var semester = await delivery.FindIdAsync("semesters", row.SemesterCode, ct);
+        await using var find = delivery.CreateCommand("""
+            SELECT id, study_status, status_decided_on, status_semester_id FROM students WHERE student_code=@code FOR UPDATE
+            """);
+        find.Parameters.AddWithValue("code", row.StudentCode);
+        var student = (await Sql.ReadAllAsync(find, r => new
+        {
+            Id = r.GetGuid(0), Status = new StatusValues(r.GetString(1), Sql.ReadValue<DateOnly>(r, 2), Sql.ReadValue<Guid>(r, 3))
+        }, ct)).SingleOrDefault();
+        if (semester is null) problems.Add($"{row.Origin}: không có học kỳ mang mã {row.SemesterCode}.");
+        if (student is null) problems.Add($"{row.Origin}: không có sinh viên mang mã {row.StudentCode}.");
+        if (semester is null || student is null) return;
+        var next = new StatusValues(row.Status, row.DecidedOn, semester);
+        if (student.Status == next) return;
+        await using var save = delivery.CreateCommand("""
+            UPDATE students SET study_status=@status, status_decided_on=@day, status_semester_id=@semester, updated_at=now()
+            WHERE id=@id
+            """);
+        save.Parameters.AddWithValue("status", row.Status);
+        save.Parameters.AddWithValue("day", row.DecidedOn);
+        save.Parameters.AddWithValue("semester", semester.Value);
+        save.Parameters.AddWithValue("id", student.Id);
+        await save.ExecuteNonQueryAsync(ct);
+        await audit.RecordAsync(delivery.Connection, delivery.Transaction, new(Actor.System, "student.status_received",
+            "students", student.Id, student.Status, next), ct);
     }
 
     private async Task SaveSemesterAsync(SchoolDelivery delivery, SchoolSemester semester, CancellationToken ct)
@@ -36,9 +70,7 @@ internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curric
 
     private async Task SaveCourseAsync(SchoolDelivery delivery, SchoolCourse course, List<string> problems, CancellationToken ct)
     {
-        await using var findDepartment = delivery.CreateCommand("SELECT id FROM departments WHERE code=@code");
-        findDepartment.Parameters.AddWithValue("code", course.DepartmentCode);
-        if (await findDepartment.ExecuteScalarAsync(ct) is not Guid departmentId)
+        if (await delivery.FindIdAsync("departments", course.DepartmentCode, ct) is not { } departmentId)
         {
             problems.Add($"{course.Origin}: không có Bộ môn mang mã {course.DepartmentCode}.");
             return;
@@ -63,9 +95,7 @@ internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curric
 
     private async Task SaveStudentAsync(SchoolDelivery delivery, SchoolStudent student, List<string> problems, CancellationToken ct)
     {
-        await using var findFaculty = delivery.CreateCommand("SELECT id FROM faculties WHERE code=@code");
-        findFaculty.Parameters.AddWithValue("code", student.FacultyCode);
-        if (await findFaculty.ExecuteScalarAsync(ct) is not Guid facultyId)
+        if (await delivery.FindIdAsync("faculties", student.FacultyCode, ct) is not { } facultyId)
         {
             problems.Add($"{student.Origin}: không có Khoa mang mã {student.FacultyCode}.");
             return;
@@ -73,6 +103,18 @@ internal sealed class CatalogReceiver(IAuditLog audit, CurriculumReceiver curric
         if (await BelongsToAnotherAsync(delivery, student, ct))
         {
             problems.Add($"{student.Origin}: email đang thuộc một sinh viên có mã khác trong FMS.");
+            return;
+        }
+
+        await using var currentClass = delivery.CreateCommand("""
+            SELECT c.code FROM students s JOIN student_classes c ON c.id=s.class_id
+            WHERE s.student_code=@code AND c.faculty_id<>@faculty
+            """);
+        currentClass.Parameters.AddWithValue("code", student.Code);
+        currentClass.Parameters.AddWithValue("faculty", facultyId);
+        if (await currentClass.ExecuteScalarAsync(ct) is string classCode)
+        {
+            problems.Add($"{student.Origin}: sinh viên {student.Code} không thuộc Khoa của lớp {classCode}.");
             return;
         }
 

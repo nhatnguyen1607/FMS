@@ -48,6 +48,8 @@ export const notificationKinds: Record<string, string> = {
   'equipment_report.created': 'Có phiếu báo hỏng thiết bị phòng Lab mới.',
   'equipment_report.started': 'Phiếu báo hỏng thiết bị của bạn đang được xử lý.',
   'equipment_report.finished': 'Phiếu báo hỏng thiết bị của bạn đã được xử lý xong.',
+  'class_adviser.received': 'Bạn được phân công làm cố vấn học tập của một lớp sinh viên.',
+  'class_warnings.received': 'Lớp bạn cố vấn vừa có cập nhật danh sách cảnh báo học vụ.',
 };
 
 export function describeNotification(kind: string): string {

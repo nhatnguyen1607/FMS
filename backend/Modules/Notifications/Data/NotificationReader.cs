@@ -1,4 +1,5 @@
 using Fms.Shared.Infrastructure;
+using Fms.Shared.Interfaces;
 using Npgsql;
 
 namespace Fms.Notifications.Data;
@@ -8,18 +9,18 @@ internal sealed record NotificationItem(Guid Id, string Kind, string RecordType,
     Guid OpenId, DateTime CreatedAt, DateTime? ReadAt);
 internal sealed record NotificationPage(List<NotificationItem> Items, long Total, int Page, int PageSize, long Unread);
 
-internal sealed class NotificationReader(NpgsqlDataSource source, RecordNameLookup names)
+internal sealed class NotificationReader(NpgsqlDataSource source, NotificationAccess access, RecordNameLookup names)
 {
-    internal async Task<NotificationPage> FindAsync(Guid user, bool unreadOnly, int page, int pageSize, CancellationToken ct)
+    internal async Task<NotificationPage> FindAsync(ICurrentUser user, bool unreadOnly, int page, int pageSize, CancellationToken ct)
     {
-        await using var command = source.CreateCommand("""
-            SELECT count(*), count(*) FILTER (WHERE read_at IS NULL) FROM notifications WHERE user_id=@user;
+        await using var command = source.CreateCommand($"""
+            SELECT count(*), count(*) FILTER (WHERE read_at IS NULL) FROM notifications WHERE {NotificationAccess.Readable};
             SELECT id, kind, record_type, record_id, created_at, read_at
             FROM notifications
-            WHERE user_id=@user AND (NOT @unread OR read_at IS NULL)
+            WHERE {NotificationAccess.Readable} AND (NOT @unread OR read_at IS NULL)
             ORDER BY created_at DESC, id DESC LIMIT @size OFFSET @offset
             """);
-        command.Parameters.AddWithValue("user", user);
+        await access.AddAsync(command, user, ct);
         command.Parameters.AddWithValue("unread", unreadOnly);
         command.Parameters.AddWithValue("size", pageSize);
         command.Parameters.AddWithValue("offset", ((long)page - 1) * pageSize);
@@ -48,10 +49,11 @@ internal sealed class NotificationReader(NpgsqlDataSource source, RecordNameLook
         return new(items, unreadOnly ? unread : total, page, pageSize, unread);
     }
 
-    internal async Task<long> CountUnreadAsync(Guid user, CancellationToken ct)
+    internal async Task<long> CountUnreadAsync(ICurrentUser user, CancellationToken ct)
     {
-        await using var command = source.CreateCommand("SELECT count(*) FROM notifications WHERE user_id=@user AND read_at IS NULL");
-        command.Parameters.AddWithValue("user", user);
+        await using var command = source.CreateCommand(
+            $"SELECT count(*) FROM notifications WHERE {NotificationAccess.Readable} AND read_at IS NULL");
+        await access.AddAsync(command, user, ct);
         return (long)(await command.ExecuteScalarAsync(ct))!;
     }
 }
