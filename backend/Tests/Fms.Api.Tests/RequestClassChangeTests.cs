@@ -12,7 +12,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
         await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
         var options = await GetAsync(scenario.Author, $"{Requests}/class-options?semesterId={semester}");
         Assert.Equal(2, options.GetProperty("classes").GetArrayLength());
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Secretary, $"{Requests}/class-options?semesterId={semester}"));
@@ -26,7 +26,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         form["oldDate"] = "2026-08-17";
         await RefusedAsync(scenario, form, "Ngày học mới phải nằm trong học kỳ.");
         form["newDate"] = "2026-08-17";
-        form["newRoom"] = "A101";
+        form["newRoom"] = scenario.Room("A101");
         form["newFirstPeriod"] = "1";
         form["newLastPeriod"] = "3";
         await RefusedAsync(scenario, form, "Lịch mới phải khác lịch cũ.");
@@ -36,15 +36,15 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         form["newRoom"] = "";
         await RefusedAsync(scenario, form, "Phòng học mới cần từ 1 đến 50 ký tự.");
 
-        form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
-        await RefusedAsync(scenario, form, $"Bạn đã có lịch dạy lớp {scenario.Class("B")} tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
-        var first = await scenario.CreateRequestAsync(Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9));
+        form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
+        await RefusedAsync(scenario, form, await BusyAsync(scenario.AuthorId, scenario.Class("B"), scenario.Room("A101"), "18/08/2026, tiết 4–6"), HttpStatusCode.Conflict);
+        var first = await scenario.CreateRequestAsync(Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9));
         var detail = await scenario.ReadAsync(first);
         Assert.Equal(6, detail.GetProperty("classChange").GetProperty("oldLastPeriod").GetInt32());
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, first, "submit")).Status);
         var secretaryOptions = await GetAsync(scenario.Secretary, $"{Requests}/class-options?semesterId={semester}&requestId={first}");
         Assert.Equal(2, secretaryOptions.GetProperty("classes").GetArrayLength());
-        await RefusedAsync(scenario, form, $"Bạn đã có lịch dạy lớp {scenario.Class("B")} tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
+        await RefusedAsync(scenario, form, await BusyAsync(scenario.AuthorId, scenario.Class("B"), scenario.Room("A101"), "18/08/2026, tiết 4–6"), HttpStatusCode.Conflict);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, first, "approve")).Status);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, first, "approve")).Status);
         var second = await scenario.CreateRequestAsync(form);
@@ -53,16 +53,19 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Simultaneous_submissions_of_overlapping_moves_cannot_both_pass()
+    public async Task Two_overlapping_moves_can_wait_but_approvals_at_once_cannot_both_pass()
     {
         using var scenario = await CreateAsync(database);
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
         await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
-        var first = await scenario.CreateRequestAsync(Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 9));
-        var second = await scenario.CreateRequestAsync(Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 8, 9));
-        var results = await Task.WhenAll(scenario.MoveAsync(scenario.Author, first, "submit"),
-            scenario.MoveAsync(scenario.Author, second, "submit"));
+        Guid[] requests =
+        [
+            await SubmitAsync(scenario, Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 9)),
+            await SubmitAsync(scenario, Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 8, 9)),
+        ];
+        foreach (var id in requests) Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+        var results = await Task.WhenAll(requests.Select(id => scenario.MoveAsync(scenario.Dean, id, "approve")));
         Assert.Equal(new[] { Done, HttpStatusCode.Conflict }, results.Select(result => result.Status).Order());
     }
 
@@ -74,7 +77,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
         var colleague = await AddColleagueAsync(scenario, plan);
 
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 10);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 10);
         form["submit"] = "true";
         await scenario.CreateRequestAsync(form);
         Assert.Equal((HttpStatusCode.Conflict, "Buổi học này đã có đơn đổi lịch khác."), await CreateFailsAsync(colleague, form));
@@ -88,11 +91,11 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
         var colleague = await AddColleagueAsync(scenario, plan);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
-        var moved = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
+        var moved = Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
         moved["submit"] = "true";
         var id = await scenario.CreateRequestAsync(moved, colleague);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
-        await RefusedAsync(scenario, form, $"Bạn đã có lịch dạy lớp {scenario.Class("B")} tại phòng A101 (18/08/2026, tiết 4–6).", HttpStatusCode.Conflict);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-18", 4, 6);
+        await RefusedAsync(scenario, form, await BusyAsync(scenario.AuthorId, scenario.Class("B"), scenario.Room("A101"), "18/08/2026, tiết 4–6"), HttpStatusCode.Conflict);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
         await scenario.CreateRequestAsync(form);
@@ -106,13 +109,15 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6);
         var colleague = await AddColleagueAsync(scenario, plan);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
-        var moved = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
+        var moved = Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
         moved["submit"] = "true";
         var id = await scenario.CreateRequestAsync(moved, colleague);
         foreach (var approver in new[] { scenario.Head, scenario.Dean })
             Assert.Equal(Done, (await scenario.MoveAsync(approver, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
-        await RefusedAsync(scenario, Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11),
-            $"Bạn đã có lịch dạy lớp {scenario.Class("B")} tại phòng B102 (19/08/2026, tiết 7–9).", HttpStatusCode.Conflict);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
+        form["newRoom"] = scenario.Room("C103");
+        await RefusedAsync(scenario, form,
+            await BusyAsync(scenario.AuthorId, scenario.Class("B"), scenario.Room("B102"), "19/08/2026, tiết 7–9"), HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -123,65 +128,106 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
         var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
         await AddClassAsync(scenario, plan, scenario.Class("B"), 3, 7, 9, colleagueId);
-        var name = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", colleagueId);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
         await RefusedAsync(scenario, form,
-            $"{name} cùng dạy lớp này và đã có lịch dạy lớp {scenario.Class("B")} (19/08/2026, tiết 7–9).", HttpStatusCode.Conflict);
+            await BusyAsync(colleagueId, scenario.Class("B"), scenario.Room("A101"), "19/08/2026, tiết 7–9"), HttpStatusCode.Conflict);
 
-        var away = Move(semester, scenario.Class("B"), "2026-08-19", 7, "2026-08-20", 1, 3);
+        var away = Move(scenario, semester, scenario.Class("B"), "2026-08-19", 7, "2026-08-20", 1, 3);
         away["submit"] = "true";
         var id = await scenario.CreateRequestAsync(away, colleague);
         foreach (var approver in new[] { scenario.Head, scenario.Dean })
             Assert.Equal(Done, (await scenario.MoveAsync(approver, id, "approve", version: await scenario.VersionAsync(id, colleague))).Status);
         await scenario.CreateRequestAsync(form);
         form["newDate"] = "2026-08-20";
+        form["newRoom"] = scenario.Room("C103");
         form["newFirstPeriod"] = "3";
         form["newLastPeriod"] = "5";
         await RefusedAsync(scenario, form,
-            $"{name} cùng dạy lớp này và đã có lịch dạy lớp {scenario.Class("B")} (20/08/2026, tiết 1–3).", HttpStatusCode.Conflict);
+            await BusyAsync(colleagueId, scenario.Class("B"), scenario.Room("B102"), "20/08/2026, tiết 1–3"), HttpStatusCode.Conflict);
     }
 
     [Fact]
-    public async Task A_waiting_request_of_another_lecturer_counts_without_showing_what_it_says()
+    public async Task A_waiting_request_of_another_lecturer_warns_without_telling_whose_it_is()
     {
         using var scenario = await CreateAsync(database);
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
-        await AddClassAsync(scenario, plan, scenario.Class("C"), 4, 1, 3);
         var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
         await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6, colleagueId);
-        await AddClassAsync(scenario, plan, scenario.Class("D"), 5, 1, 3);
-        var waiting = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
+        var waiting = Move(scenario, semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 7, 9);
         await scenario.CreateRequestAsync(waiting, colleague);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
-        await scenario.CreateRequestAsync(form);
+        var id = await scenario.CreateRequestAsync(Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11));
+        Assert.Empty(await WarningsAsync(scenario, id));
 
-        waiting["submit"] = "true";
-        await scenario.CreateRequestAsync(waiting, colleague);
+        await SubmitAsync(scenario, waiting, colleague);
         var name = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", colleagueId);
-        await RefusedAsync(scenario, form, $"{name} cùng dạy lớp này và không trống lịch vào giờ mới.", HttpStatusCode.Conflict);
-
-        var shared = Move(semester, scenario.Class("C"), "2026-08-20", 1, "2026-08-21", 7, 9);
-        shared["submit"] = "true";
-        await scenario.CreateRequestAsync(shared, colleague);
-        await RefusedAsync(scenario, Move(semester, scenario.Class("D"), "2026-08-21", 1, "2026-08-21", 8, 10),
-            $"Lớp {scenario.Class("C")} bạn cùng dạy đang có đơn xin đổi sang giờ này.", HttpStatusCode.Conflict);
+        Assert.Equal(
+            [
+                $"Giảng viên {name} có thể bận: một đơn đổi lịch khác đang chờ duyệt vào giờ này.",
+                $"Phòng {scenario.Room("B102")} cũng được xin trong một đơn khác đang chờ duyệt vào giờ này.",
+            ], await WarningsAsync(scenario, id));
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, id, "submit")).Status);
+        Assert.Equal(2, (await WarningsAsync(scenario, id, scenario.Head)).Length);
     }
 
     [Fact]
-    public async Task Two_lecturers_cannot_give_the_same_colleague_two_classes_at_once()
+    public async Task A_room_that_another_faculty_uses_is_taken()
     {
         using var scenario = await CreateAsync(database);
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
-        var (colleagueId, colleague) = await AddColleagueWithIdAsync(scenario, plan);
-        await AddClassAsync(scenario, plan, scenario.Class("B"), 2, 4, 6, colleagueId);
-        var first = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 7, 9);
-        var second = Move(semester, scenario.Class("B"), "2026-08-18", 4, "2026-08-19", 8, 10);
-        first["submit"] = second["submit"] = "true";
-        var results = await Task.WhenAll(SendAsync(scenario.Author, HttpMethod.Post, Requests, first),
-            SendAsync(colleague, HttpMethod.Post, Requests, second));
-        Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, results.Select(result => result.Status).Order());
+        await ReceiveClassAsync(scenario, scenario.Class("X"), 3, 7, 9, scenario.Room("B102"));
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11);
+        form["newRoom"] = scenario.Room("b 102");
+        await RefusedAsync(scenario, form,
+            $"Phòng {scenario.Room("B102")} đã có lớp Học phần ({scenario.Class("X")}) (19/08/2026, tiết 7–9).", HttpStatusCode.Conflict);
+        form["newFirstPeriod"] = "10";
+        await scenario.CreateRequestAsync(form);
+    }
+
+    [Fact]
+    public async Task A_class_cannot_have_two_sessions_at_once()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        var code = scenario.Class("A");
+        await AddClassAsync(scenario, plan, code, 1, 1, 3);
+        await database.ReadAsync<int>("""
+            INSERT INTO section_sessions (section_id,weekday,first_period,last_period,room)
+            SELECT id,3,7,9,'Z1' FROM course_sections WHERE plan_id=@id RETURNING 1
+            """, plan);
+        await RefusedAsync(scenario, Move(scenario, semester, code, "2026-08-17", 1, "2026-08-19", 9, 11),
+            $"Lớp Học phần ({code}) đã có buổi học tại phòng Z1 (19/08/2026, tiết 7–9).", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Every_approval_checks_again_what_changed_since_the_request_was_sent()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        var id = await SubmitAsync(scenario, Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11));
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Head, id, "approve")).Status);
+
+        await ReceiveClassAsync(scenario, scenario.Class("X"), 3, 7, 9, scenario.Room("B102"));
+        var clash = $"Phòng {scenario.Room("B102")} đã có lớp Học phần ({scenario.Class("X")}) (19/08/2026, tiết 7–9).";
+        var check = (await scenario.ReadAsync(id, scenario.Dean)).GetProperty("classCheck");
+        Assert.Equal(clash, Assert.Single(check.GetProperty("certain").EnumerateArray()).GetString());
+        Assert.Equal((HttpStatusCode.Conflict, clash), await scenario.MoveAsync(scenario.Dean, id, "approve"));
+        Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, id, "reject", "Phòng đã có lớp")).Status);
+    }
+
+    [Fact]
+    public async Task A_request_cannot_be_approved_after_the_office_moved_its_session()
+    {
+        using var scenario = await CreateAsync(database);
+        var (semester, plan) = await AddPlanAsync(scenario);
+        await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
+        var id = await SubmitAsync(scenario, Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 9, 11));
+        await ReceiveClassAsync(scenario, scenario.Class("A"), 2, 1, 3, scenario.Room("A101"));
+        var (status, message) = await scenario.MoveAsync(scenario.Head, id, "approve");
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.StartsWith("Thời khóa biểu của lớp đã đổi", message);
     }
 
     [Fact]
@@ -191,7 +237,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
         var visitor = await AddColleagueAsync(scenario, plan, database.OtherFaculty, database.OtherDepartment);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 10);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-19", 8, 10);
         form["submit"] = "true";
         await scenario.CreateRequestAsync(form);
         form["submit"] = "false";
@@ -204,7 +250,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         using var scenario = await CreateAsync(database);
         var (semester, plan) = await AddPlanAsync(scenario);
         await AddClassAsync(scenario, plan, scenario.Class("A"), 1, 1, 3);
-        var form = Move(semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-17", 2, 4);
+        var form = Move(scenario, semester, scenario.Class("A"), "2026-08-17", 1, "2026-08-17", 2, 4);
         await scenario.CreateRequestAsync(form);
 
         await using var reopen = database.Source.CreateCommand(
@@ -214,6 +260,43 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         await RefusedAsync(scenario, form, "Hãy chọn một lớp bạn đang dạy.");
         var options = await GetAsync(scenario.Author, $"{Requests}/class-options?semesterId={semester}");
         Assert.Equal(0, options.GetProperty("classes").GetArrayLength());
+    }
+
+    private static async Task<Guid> SubmitAsync(EOfficeScenario scenario, Dictionary<string, string> form, HttpClient? browser = null)
+    {
+        form["submit"] = "true";
+        return await scenario.CreateRequestAsync(form, browser);
+    }
+
+    private static async Task<string?[]> WarningsAsync(EOfficeScenario scenario, Guid id, HttpClient? browser = null) =>
+        [.. (await scenario.ReadAsync(id, browser)).GetProperty("classCheck").GetProperty("waiting").EnumerateArray().Select(item => item.GetString())];
+
+    private async Task<string> BusyAsync(Guid lecturer, string code, string room, string time)
+    {
+        var name = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", lecturer);
+        return $"Giảng viên {name} đã có lịch dạy lớp Học phần ({code}) tại phòng {room} ({time}).";
+    }
+
+    /// <summary>A class that only the training office knows, without a plan in FMS.</summary>
+    private async Task ReceiveClassAsync(EOfficeScenario scenario, string code, int weekday, int first, int last, string room)
+    {
+        await using var command = database.Source.CreateCommand("""
+            WITH course AS (
+                INSERT INTO courses (department_id,code,name,credits) VALUES (@department,@course,'Học phần',3) RETURNING id
+            )
+            INSERT INTO received_sections (semester_id,course_id,class_code,student_count,language,class_type,sessions)
+            SELECT s.id,course.id,@class,30,'VI','STANDARD',jsonb_build_array(jsonb_build_object(
+                'weekday',@weekday,'firstPeriod',@first,'lastPeriod',@last,'room',@room))
+            FROM semesters s CROSS JOIN course WHERE s.code='20261'
+            """);
+        command.Parameters.AddWithValue("department", scenario.OtherDepartment);
+        command.Parameters.AddWithValue("course", Guid.NewGuid().ToString("N"));
+        command.Parameters.AddWithValue("class", code);
+        command.Parameters.AddWithValue("weekday", weekday);
+        command.Parameters.AddWithValue("first", first);
+        command.Parameters.AddWithValue("last", last);
+        command.Parameters.AddWithValue("room", room);
+        await command.ExecuteNonQueryAsync(Cancel);
     }
 
     /// <summary>Another lecturer of every class that the plan has so far.</summary>
@@ -234,7 +317,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         return (id, colleague);
     }
 
-    private static Dictionary<string, string> Move(Guid semester, string code, string oldDate, int first, string newDate, int start, int end)
+    private static Dictionary<string, string> Move(EOfficeScenario scenario, Guid semester, string code, string oldDate, int first, string newDate, int start, int end)
     {
         var form = Form("CLASS_CHANGE");
         form["semesterId"] = semester.ToString();
@@ -244,7 +327,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         form["newDate"] = newDate;
         form["newFirstPeriod"] = start.ToString(System.Globalization.CultureInfo.InvariantCulture);
         form["newLastPeriod"] = end.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        form["newRoom"] = "B102";
+        form["newRoom"] = scenario.Room("B102");
         return form;
     }
 
@@ -274,7 +357,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
     }
 
     private async Task AddClassAsync(EOfficeScenario scenario, Guid plan, string code, short weekday, short first, short last,
-        Guid? lecturer = null)
+        Guid? lecturer = null, string room = "A101")
     {
         await using var command = database.Source.CreateCommand("""
             WITH course AS (
@@ -283,7 +366,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
                 INSERT INTO course_sections (plan_id,course_id,class_code,student_count) SELECT @plan,id,@class,30 FROM course RETURNING id
             ), session AS (
                 INSERT INTO section_sessions (section_id,weekday,first_period,last_period,room)
-                SELECT id,@weekday,@first,@last,'A101' FROM section
+                SELECT id,@weekday,@first,@last,@room FROM section
             )
             INSERT INTO teaching_assignments (section_id,lecturer_id) SELECT id,@author FROM section
             """);
@@ -294,6 +377,7 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         command.Parameters.AddWithValue("weekday", weekday);
         command.Parameters.AddWithValue("first", first);
         command.Parameters.AddWithValue("last", last);
+        command.Parameters.AddWithValue("room", scenario.Room(room));
         command.Parameters.AddWithValue("author", lecturer ?? scenario.AuthorId);
         await command.ExecuteNonQueryAsync(Cancel);
     }

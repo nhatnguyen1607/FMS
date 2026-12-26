@@ -228,6 +228,7 @@ describe('request form rules and payloads', () => {
       student: null,
       createdAt: '2026-12-20T08:00:00Z',
       current: null,
+      classCheck: null,
       classChange: {
         semesterId: sampleId,
         semesterCode: '20261',

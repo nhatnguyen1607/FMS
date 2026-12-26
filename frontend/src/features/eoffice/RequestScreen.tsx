@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../../shared/api';
 import { formatMoney } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
+import { nameWithCode } from '../../shared/names';
 import { requestKindLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -13,7 +14,7 @@ import { describePeriods, weekdayName } from '../../shared/timetable';
 import { useAction } from '../../shared/use-action';
 import { isDepartmentHeadForOwnRequest } from './eoffice-access';
 import { stepResults, timetableNotice } from './eoffice-api';
-import type { ClassChangeDetail, RequestDetail, RequestStep } from './eoffice-api';
+import type { ClassChangeDetail, ClassCheck, RequestDetail, RequestStep } from './eoffice-api';
 import { OverdueBadge, RequestStatusBadge } from './EOfficeParts';
 import { weekdayOf } from './request-form';
 import { RequestDialogs } from './RequestDialogs';
@@ -114,7 +115,7 @@ export function RequestScreen({ requestId, active, assignments }: {
         </dl>
       </div>
 
-      {data.classChange && <ClassChangeSection change={data.classChange} />}
+      {data.classChange && <ClassChangeSection change={data.classChange} check={data.classCheck} />}
 
       <div className="request-body-grid">
         <section className="request-section" aria-label="Nội dung đơn">
@@ -150,7 +151,7 @@ function describeDate(day: string): string {
   return `${weekdayName(weekdayOf(day))}, ${formatDay(day)}`;
 }
 
-function ClassChangeSection({ change }: { change: ClassChangeDetail }) {
+function ClassChangeSection({ change, check }: { change: ClassChangeDetail; check: ClassCheck | null }) {
   const oldLabel = `${describeDate(change.oldDate)}, ${describePeriods({ firstPeriod: change.oldFirstPeriod, lastPeriod: change.oldLastPeriod })}`;
   const newLabel = `${describeDate(change.newDate)}, ${describePeriods({ firstPeriod: change.newFirstPeriod, lastPeriod: change.newLastPeriod })}, phòng ${change.newRoom}`;
 
@@ -158,12 +159,21 @@ function ClassChangeSection({ change }: { change: ClassChangeDetail }) {
     <h3>Chi tiết đổi lịch giảng</h3>
     <dl className="record-facts class-change-facts">
       <div><dt>Học kỳ</dt><dd>{semesterName(change.semesterCode)}</dd></div>
-      <div><dt>Lớp học phần</dt><dd>{change.classCode}</dd></div>
+      <div><dt>Lớp học phần</dt><dd>{nameWithCode(check?.courseName, change.classCode)}</dd></div>
       <div><dt>Lịch cũ</dt><dd className="workspace-tabular">{oldLabel}</dd></div>
       <div><dt>Lịch mới</dt><dd className="workspace-tabular">{newLabel}</dd></div>
     </dl>
+    {check && check.certain.length > 0 && <ClassClashes title="Trùng lịch, chưa duyệt được" tone="is-certain" lines={check.certain} />}
+    {check && check.waiting.length > 0 && <ClassClashes title="Có thể trùng với đơn khác" tone="is-waiting" lines={check.waiting} />}
     <p className="workspace-hint">{timetableNotice}</p>
   </section>;
+}
+
+function ClassClashes({ title, tone, lines }: { title: string; tone: 'is-certain' | 'is-waiting'; lines: readonly string[] }) {
+  return <div className={`class-clashes ${tone}`} role="note">
+    <strong>{title}</strong>
+    <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
+  </div>;
 }
 
 function StepsList({ steps, currentStepNo }: { steps: readonly RequestStep[]; currentStepNo: number | null }) {

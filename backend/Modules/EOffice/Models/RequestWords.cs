@@ -14,5 +14,6 @@ internal static class RequestStatus
 {
     internal const string Draft = "DRAFT";
     internal const string Pending = "PENDING";
-    internal static readonly string[] All = [Draft, Pending, "APPROVED", "REJECTED", "WITHDRAWN"];
+    internal const string Approved = "APPROVED";
+    internal static readonly string[] All = [Draft, Pending, Approved, "REJECTED", "WITHDRAWN"];
 }

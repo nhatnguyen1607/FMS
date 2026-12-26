@@ -99,6 +99,9 @@ internal sealed class EOfficeScenario(DatabaseFixture database) : IDisposable
     /// <summary>The school gives a class code only once in a semester, so every test has its own.</summary>
     internal string Class(string name) => $"{name}-{Department.ToString("N")[..12]}";
 
+    /// <summary>Rooms are checked in the whole school, so every test has its own.</summary>
+    internal string Room(string name) => $"{name}-{Department.ToString("N")[..12]}";
+
     internal Task<DateOnly> TodayAsync() => database.ReadAsync<DateOnly>($"SELECT {VietnamDate.Today} WHERE @id IS NOT NULL", Faculty);
     internal static string Date(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     internal static Task<JsonElement> GetAsync(HttpClient browser, string path) => ResearchScenario.GetAsync(browser, path);

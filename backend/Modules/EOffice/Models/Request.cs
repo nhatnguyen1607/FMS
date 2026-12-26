@@ -1,3 +1,5 @@
+using Fms.Shared.Http;
+
 namespace Fms.EOffice.Models;
 
 internal sealed record NamedId(Guid Id, string Name);
@@ -14,6 +16,14 @@ internal sealed record RequestRecord(RequestItem Item, RequestFacts Facts, DateT
 internal sealed record RequestContent(string Title, string Content, DateOnly? StartsOn, DateOnly? EndsOn, long? Amount, Guid? StudentId);
 internal sealed record ClassChange(Guid SemesterId, string SemesterCode, string ClassCode, DateOnly OldDate, short OldFirstPeriod,
     short OldLastPeriod, DateOnly NewDate, short NewFirstPeriod, short NewLastPeriod, string NewRoom);
+
+/// <summary>What the new time of a class change meets. Certain clashes refuse the request, waiting ones only warn.</summary>
+internal sealed record ClashReport(IReadOnlyList<string> Certain, IReadOnlyList<string> Waiting)
+{
+    internal static readonly ClashReport None = new([], []);
+    internal Refusal? Refusal => Certain.Count == 0 ? null : new(409, string.Join(' ', Certain));
+}
+
 internal sealed record Semester(string Code, DateOnly StartsOn, DateOnly EndsOn)
 {
     internal bool Includes(DateOnly day) => day >= StartsOn && day <= EndsOn;

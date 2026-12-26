@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Fms.EOffice.Data;
 
-internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files, ILecturerTimetable timetable)
+internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files, ILecturerTimetable timetable, ClassChangeClashes clashes)
 {
     internal async Task<object?> FindAsync(Guid id, RequestScope scope, CancellationToken ct)
     {
@@ -20,12 +20,23 @@ internal sealed class RequestReader(NpgsqlDataSource database, IFileStore files,
         var item = record.Item;
         var steps = await ReadStepsAsync(connection, transaction, id, ct);
         var classChange = await ClassChanges.FindAsync(connection, transaction, id, ct);
+        var classCheck = classChange is null ? null : await CheckClassAsync(connection, transaction, item, classChange, ct);
         return new
         {
             item.Id, item.Code, item.Kind, item.Status, item.Title, item.Author, item.Faculty, item.Department, item.StartsOn,
             item.EndsOn, item.Amount, item.StudentName, item.CreatedAt, item.Current, record.Content.Content, record.Student,
-            classChange, record.FileName, record.Version, steps, actions = RequestRules.Actions(record.Facts, scope),
+            classChange, classCheck, record.FileName, record.Version, steps, actions = RequestRules.Actions(record.Facts, scope),
         };
+    }
+
+    /// <summary>The name of the class, and what its new time meets while the request can still go on.</summary>
+    private async Task<object> CheckClassAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, RequestItem item, ClassChange move,
+        CancellationToken ct)
+    {
+        var report = item.Status is RequestStatus.Draft or RequestStatus.Pending
+            ? await clashes.FindAsync(connection, transaction, item.Id, move, ct) : ClashReport.None;
+        var courseName = (await timetable.FindClassAsync(move.ClassCode, move.SemesterId, ct))?.CourseName;
+        return new { courseName, report.Certain, report.Waiting };
     }
 
     private static async Task<List<RequestStep>> ReadStepsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,

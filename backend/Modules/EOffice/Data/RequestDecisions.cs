@@ -7,7 +7,7 @@ using static Fms.EOffice.Data.RequestChanges;
 
 namespace Fms.EOffice.Data;
 
-internal sealed class RequestDecisions(RequestChanges changes)
+internal sealed class RequestDecisions(RequestChanges changes, ClassChanges classes)
 {
     internal Task<Refusal?> DecideAsync(Guid id, VersionCheck version, ReasonInput? rejection, RequestScope scope, Actor actor,
         CancellationToken ct) =>
@@ -16,6 +16,7 @@ internal sealed class RequestDecisions(RequestChanges changes)
             string? reason = null;
             if (rejection is not null && !rejection.TryRead(out reason)) return new(400, ReasonInput.Problem);
             var facts = record.Facts;
+            if (rejection is null && facts.Kind == RequestKind.ClassChange && await classes.CheckAgainAsync(change, id) is { } clash) return clash;
             var step = facts.Current!;
             var result = rejection is null ? "APPROVED" : "REJECTED";
             await using var decide = change.CreateCommand("""

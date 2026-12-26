@@ -96,6 +96,9 @@ export type ClassChangeDetail = {
   newRoom: string;
 };
 
+/** What the new time meets in the whole school. Certain clashes stop the request, waiting ones only warn. */
+export type ClassCheck = { courseName: string | null; certain: string[]; waiting: string[] };
+
 export type RequestStep = {
   stepNo: number;
   role: ApproverRole;
@@ -119,6 +122,7 @@ export type RequestDetail = RequestSummary & {
   content: string;
   student: StudentItem | null;
   classChange: ClassChangeDetail | null;
+  classCheck: ClassCheck | null;
   fileName: string | null;
   version: string;
   steps: RequestStep[];

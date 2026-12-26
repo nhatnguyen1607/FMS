@@ -1,4 +1,3 @@
-using System.Globalization;
 using Fms.EOffice.Models;
 using Fms.Shared.Http;
 using Fms.Shared.Infrastructure;
@@ -7,7 +6,7 @@ using Npgsql;
 
 namespace Fms.EOffice.Data;
 
-internal sealed class ClassChanges(ILecturerTimetable timetable)
+internal sealed class ClassChanges(ILecturerTimetable timetable, ClassChangeClashes clashes)
 {
     private const string Columns = """
         c.semester_id,t.code,c.class_code,c.old_date,c.old_first_period,c.old_last_period,
@@ -17,9 +16,6 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
     internal async Task<(ClassChange? Move, Refusal? Refusal)> CheckAsync(Change change, Guid author, Guid? id,
         ProposedClassChange input)
     {
-        // Everybody in the same order, so that two changes never wait for each other.
-        var lecturers = await timetable.FindLecturersAsync(input.ClassCode ?? "", input.SemesterId, change.Ct);
-        foreach (var lecturer in lecturers) await change.LockTextAsync($"request-timetable:{lecturer.Id}");
         var classes = await timetable.ReadAsync(author, input.SemesterId, change.Ct);
         var taught = classes.FirstOrDefault(item => item.ClassCode == input.ClassCode);
         if (taught is null) return (null, new(400, "Hãy chọn một lớp bạn đang dạy."));
@@ -45,50 +41,25 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
 
         await change.LockTextAsync($"request-session:{move.SemesterId}:{move.ClassCode}:{move.OldDate:O}:{move.OldFirstPeriod}");
         if (await IsSessionTakenAsync(change, id, move)) return (null, new(409, "Buổi học này đã có đơn đổi lịch khác."));
-        if (await FindClashAsync(change, author, classes, id, move) is { } own) return (null, DescribeOwn(own, author));
-        foreach (var lecturer in lecturers.Where(lecturer => lecturer.Id != author))
-        {
-            var taughtByOther = await timetable.ReadAsync(lecturer.Id, input.SemesterId, change.Ct);
-            if (await FindClashAsync(change, lecturer.Id, taughtByOther, id, move) is { } other) return (null, DescribeOther(other, lecturer.Name));
-        }
-        return (move, null);
+        return await CheckTimeAsync(change, id, move) is { } clash ? (null, clash) : (move, null);
     }
 
-    /// <summary>What a lecturer already has at the new time. AskedBy is empty when it is certain, and names who asked when it still waits.</summary>
-    private sealed record Clash(string ClassCode, string Room, DateOnly Day, int First, int Last, Guid? AskedBy = null);
-
-    private static async Task<Clash?> FindClashAsync(Change change, Guid lecturer, IReadOnlyList<TaughtClass> classes, Guid? id, ClassChange move)
+    /// <summary>Things change while a request waits, so every approval looks at the timetable of that moment.</summary>
+    internal async Task<Refusal?> CheckAgainAsync(Change change, Guid id)
     {
-        var moves = await FindMovesAsync(change, lecturer, [.. classes.Select(item => item.ClassCode)], id, move);
-        foreach (var item in classes)
-        {
-            foreach (var weekly in item.Sessions.Where(weekly => weekly.Weekday == Weekday(move.NewDate) &&
-                         weekly.FirstPeriod <= move.NewLastPeriod && weekly.LastPeriod >= move.NewFirstPeriod))
-            {
-                if (IsMoved(move, item, weekly, move.NewDate, move.SemesterId) ||
-                    moves.Any(other => other.AskedBy is null && IsMoved(other.Move, item, weekly, move.NewDate, move.SemesterId))) continue;
-                return new(item.ClassCode, weekly.Room, move.NewDate, weekly.FirstPeriod, weekly.LastPeriod);
-            }
-        }
-        return moves
-            .Where(other => other.Move.NewDate == move.NewDate && other.Move.NewFirstPeriod <= move.NewLastPeriod &&
-                other.Move.NewLastPeriod >= move.NewFirstPeriod)
-            .Select(other => new Clash(other.Move.ClassCode, other.Move.NewRoom, move.NewDate, other.Move.NewFirstPeriod, other.Move.NewLastPeriod,
-                other.AskedBy))
-            .FirstOrDefault();
+        var move = (await FindAsync(change.Connection, change.Transaction, id, change.Ct))!;
+        var sessions = await timetable.FindSessionsAsync(move.SemesterId, Weekday(move.OldDate), move.OldFirstPeriod, move.OldFirstPeriod, change.Ct);
+        if (!sessions.Any(item => item.Class.ClassCode == move.ClassCode && item.Session.FirstPeriod == move.OldFirstPeriod))
+            return new(409, "Thời khóa biểu của lớp đã đổi sau khi gửi đơn nên buổi học cũ không còn. Hãy từ chối để người tạo gửi đơn mới.");
+        return await CheckTimeAsync(change, id, move);
     }
 
-    /// <summary>A request that somebody else still waits for stays private, so its time and room are not named.</summary>
-    private static Refusal DescribeOwn(Clash clash, Guid author) => new(409, clash.AskedBy is null || clash.AskedBy == author
-        ? $"Bạn đã có lịch dạy lớp {clash.ClassCode} tại phòng {clash.Room} ({DescribeTime(clash)})."
-        : $"Lớp {clash.ClassCode} bạn cùng dạy đang có đơn xin đổi sang giờ này.");
-
-    private static Refusal DescribeOther(Clash clash, string name) => new(409, clash.AskedBy is null
-        ? $"{name} cùng dạy lớp này và đã có lịch dạy lớp {clash.ClassCode} ({DescribeTime(clash)})."
-        : $"{name} cùng dạy lớp này và không trống lịch vào giờ mới.");
-
-    private static string DescribeTime(Clash clash) =>
-        $"{clash.Day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, tiết {clash.First}–{clash.Last}";
+    /// <summary>Changes onto the same day wait for each other, so two of them never take the same time.</summary>
+    private async Task<Refusal?> CheckTimeAsync(Change change, Guid? id, ClassChange move)
+    {
+        await change.LockTextAsync($"request-day:{move.NewDate:O}");
+        return (await clashes.FindAsync(change.Connection, change.Transaction, id, move, change.Ct)).Refusal;
+    }
 
     internal static async Task SaveAsync(Change change, Guid id, ClassChange move)
     {
@@ -143,29 +114,5 @@ internal sealed class ClassChanges(ILecturerTimetable timetable)
         return (bool)(await command.ExecuteScalarAsync(change.Ct))!;
     }
 
-    /// <summary>The moves onto the new day that a lecturer asked for or whose class they teach, and the approved ones that free a session on it.</summary>
-    private static async Task<List<(ClassChange Move, Guid? AskedBy)>> FindMovesAsync(Change change, Guid lecturer, string[] classes,
-        Guid? id, ClassChange move)
-    {
-        await using var command = change.CreateCommand($"""
-            SELECT {Columns},CASE WHEN r.status='PENDING' THEN r.created_by END
-            FROM class_changes c JOIN semesters t ON t.id=c.semester_id JOIN requests r ON r.id=c.request_id
-            WHERE r.id IS DISTINCT FROM @id AND (
-                (r.status IN ('PENDING','APPROVED') AND c.new_date=@newDate
-                    AND (r.created_by=@lecturer OR (c.semester_id=@semester AND c.class_code=ANY(@classes))))
-                OR (r.status='APPROVED' AND c.old_date=@newDate AND c.semester_id=@semester AND c.class_code=ANY(@classes)))
-            ORDER BY c.new_first_period,r.id
-            """);
-        command.Parameters.AddWithValue("lecturer", lecturer);
-        command.Parameters.AddWithValue("semester", move.SemesterId);
-        command.Parameters.AddWithValue("classes", classes);
-        Sql.AddId(command, "id", id);
-        command.Parameters.AddWithValue("newDate", move.NewDate);
-        return await Sql.ReadAllAsync(command, row => (Read(row), Sql.ReadValue<Guid>(row, 10)), change.Ct);
-    }
-
-    private static bool IsMoved(ClassChange move, TaughtClass item, WeeklySession session, DateOnly day, Guid semester) =>
-        move.SemesterId == semester && move.ClassCode == item.ClassCode && move.OldDate == day && move.OldFirstPeriod == session.FirstPeriod;
-
-    private static int Weekday(DateOnly day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
+    internal static int Weekday(DateOnly day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
 }

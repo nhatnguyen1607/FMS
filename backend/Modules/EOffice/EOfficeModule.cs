@@ -14,6 +14,7 @@ public static class EOfficeModule
         services.AddSingleton<RequestList>();
         services.AddSingleton<RequestChanges>();
         services.AddSingleton<ClassChanges>();
+        services.AddSingleton<ClassChangeClashes>();
         services.AddSingleton<RequestStore>();
         services.AddSingleton<RequestDecisions>();
         services.AddSingleton<DelegationStore>();
