@@ -3,10 +3,10 @@ import { SemesterFilter } from '../../shared/SemesterFilter';
 import { formatDay } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import type { ServerData } from '../../shared/server-data';
-import { describePeriods, weekdayName } from '../../shared/timetable';
+import { describePeriods, periods, weekdayName } from '../../shared/timetable';
 import { timetableNotice } from './eoffice-api';
 import type { ClassOptions } from './eoffice-api';
-import { datesForSession, periods, sessionKeyOf } from './request-form';
+import { datesForSession, sessionKeyOf } from './request-form';
 import type { RequestDraft } from './request-form';
 
 export function ClassChangeFields({ draft, semesters, semesterId, options, disabled, onChange }: {

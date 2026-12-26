@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/api';
+import { DecisionBar } from '../../shared/DecisionBar';
 import { formatMoney } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { nameWithCode } from '../../shared/names';
@@ -10,13 +11,12 @@ import { formatDay, formatTime, semesterName } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
-import { describePeriods, weekdayName } from '../../shared/timetable';
+import { describePeriods, weekdayName, weekdayOf } from '../../shared/timetable';
 import { useAction } from '../../shared/use-action';
 import { isDepartmentHeadForOwnRequest } from './eoffice-access';
 import { stepResults, timetableNotice } from './eoffice-api';
 import type { ClassChangeDetail, ClassCheck, RequestDetail, RequestStep } from './eoffice-api';
 import { OverdueBadge, RequestStatusBadge } from './EOfficeParts';
-import { weekdayOf } from './request-form';
 import { RequestDialogs } from './RequestDialogs';
 import type { RequestDialogStep } from './RequestDialogs';
 import { RequestForm } from './RequestForm';
@@ -138,10 +138,7 @@ export function RequestScreen({ requestId, active, assignments }: {
       {actions.canWithdraw && <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('withdraw')}>Rút đơn</button>}
     </div>}
 
-    {actions.canDecide && <div className="record-steps is-review" role="group" aria-label="Duyệt đơn từ">
-      <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('reject')}>Từ chối</button>
-      <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setStep('approve')}>Duyệt</button>
-    </div>}
+    {actions.canDecide && <DecisionBar label="Duyệt đơn từ" busy={busy} onReject={() => setStep('reject')} onApprove={() => setStep('approve')} />}
 
     {step && <RequestDialogs key={step} step={step} detail={data} action={action} onDone={finishDialog} onClose={closeDialog} />}
   </>;

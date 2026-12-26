@@ -7,6 +7,7 @@ import { ProfilePage } from '../features/auth/ProfilePage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
 import { EOfficePage } from '../features/eoffice/EOfficePage';
 import { HistoryPage } from '../features/history/HistoryPage';
+import { LabsPage } from '../features/labs/LabsPage';
 import { LecturersPage } from '../features/lecturers/LecturersPage';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { getUnreadCount } from '../features/notifications/notifications-api';
@@ -61,6 +62,9 @@ function describeView(view: View, session: Session): string {
   if (view.area === 'requests') return view.id === null ? 'Đơn từ' : 'Chi tiết đơn từ';
   if (view.area === 'my-requests') return 'Đơn của tôi';
   if (view.area === 'delegations') return 'Ủy quyền duyệt đơn';
+  if (view.area === 'labs') return view.id === null ? 'Phòng và thiết bị' : 'Chi tiết phòng Lab';
+  if (view.area === 'lab-bookings') return view.id === null ? 'Lịch đặt phòng' : 'Chi tiết lịch đặt phòng';
+  if (view.area === 'equipment-reports') return 'Phiếu báo hỏng';
   if (view.lecturerId === null) return roleLabels.Lecturer;
   return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
@@ -250,6 +254,7 @@ export function App() {
     if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} view={view} />;
     if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    if (view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports') return <LabsPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
     return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
   }
 

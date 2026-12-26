@@ -30,6 +30,8 @@ public sealed class RequestClassChangeTests(DatabaseFixture database)
         form["newFirstPeriod"] = "1";
         form["newLastPeriod"] = "3";
         await RefusedAsync(scenario, form, "Lịch mới phải khác lịch cũ.");
+        form["newRoom"] = scenario.Room("A101").ToLowerInvariant().Replace("a1", "a 1");
+        await RefusedAsync(scenario, form, "Lịch mới phải khác lịch cũ.");
         form["newFirstPeriod"] = "21";
         await RefusedAsync(scenario, form, "Tiết học mới phải từ 1 đến 20 và theo đúng thứ tự.");
         form["newFirstPeriod"] = "1";

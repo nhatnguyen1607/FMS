@@ -1,4 +1,10 @@
 import { researchCategories } from '../../shared/faculty-numbers';
+import {
+  bookingStatusLabels,
+  equipmentConditionLabels,
+  reportStatusLabels,
+  roomStateLabels,
+} from '../../shared/lab-words';
 import { reviewStatuses } from '../../shared/review-statuses';
 import { requestKindLabels, requestStatusLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
@@ -42,6 +48,10 @@ export const recordTypeLabels = {
   syllabuses: 'Đề cương học phần',
   requests: 'Đơn từ',
   delegations: 'Ủy quyền duyệt đơn',
+  lab_rooms: 'Phòng Lab',
+  lab_equipment: 'Thiết bị phòng Lab',
+  lab_bookings: 'Lịch đặt phòng Lab',
+  equipment_reports: 'Phiếu báo hỏng thiết bị',
   report_exports: 'Báo cáo đã xuất',
   files: 'Tệp đã tải',
   sign_ins: 'Đăng nhập và đăng xuất',
@@ -126,6 +136,20 @@ export const actionLabels: Record<string, string> = {
   'delegation.created': 'Ủy quyền duyệt đơn',
   'delegation.ended': 'Kết thúc ủy quyền duyệt đơn',
   'delegation.expired': 'Ghi nhận ủy quyền hết hạn',
+  'lab_room.created': 'Thêm phòng Lab',
+  'lab_room.edited': 'Sửa phòng Lab',
+  'lab_room.deleted': 'Xóa phòng Lab',
+  'lab_equipment.created': 'Thêm thiết bị phòng Lab',
+  'lab_equipment.edited': 'Sửa thiết bị phòng Lab',
+  'lab_equipment.deleted': 'Xóa thiết bị phòng Lab',
+  'lab_booking.created': 'Đặt phòng Lab',
+  'lab_booking.edited': 'Sửa lịch đặt phòng Lab',
+  'lab_booking.approved': 'Duyệt lịch đặt phòng Lab',
+  'lab_booking.rejected': 'Từ chối lịch đặt phòng Lab',
+  'lab_booking.cancelled': 'Hủy lịch đặt phòng Lab',
+  'equipment_report.created': 'Báo hỏng thiết bị phòng Lab',
+  'equipment_report.started': 'Nhận xử lý phiếu báo hỏng thiết bị',
+  'equipment_report.finished': 'Hoàn thành phiếu báo hỏng thiết bị',
   'user.signed_in': 'Đăng nhập',
   'user.signed_out': 'Đăng xuất',
   'user.sign_in_refused': 'Bị từ chối đăng nhập',
@@ -216,6 +240,19 @@ const fieldLabels: Record<string, string> = {
   viceDeanId: roleLabels.ViceDean,
   delegatedBy: 'Người ủy quyền',
   endedAt: 'Thời điểm kết thúc',
+  capacity: 'Sức chứa',
+  inUse: 'Trạng thái sử dụng',
+  roomId: 'Phòng Lab',
+  quantity: 'Số lượng',
+  condition: 'Tình trạng thiết bị',
+  usedOn: 'Ngày sử dụng',
+  firstPeriod: 'Tiết bắt đầu',
+  lastPeriod: 'Tiết kết thúc',
+  purpose: 'Mục đích sử dụng',
+  peopleCount: 'Số người sử dụng',
+  reviewNote: 'Lý do từ chối',
+  description: 'Mô tả hỏng hóc',
+  outcome: 'Kết quả xử lý',
   result: 'Kết quả',
   report: 'Báo cáo',
   fileName: 'Tên tệp',
@@ -267,6 +304,10 @@ export const syllabusStatusLabels: Record<string, string> = {
 
 const requestKinds: Record<string, string> = requestKindLabels;
 export const requestStatuses: Record<string, string> = requestStatusLabels;
+export const labBookingStatuses: Record<string, string> = bookingStatusLabels;
+export const equipmentReportStatuses: Record<string, string> = reportStatusLabels;
+export const equipmentConditionNames: Record<string, string> = equipmentConditionLabels;
+export const labRoomStateNames = roomStateLabels;
 
 export const academicRankLabels: Record<string, string> = {
   GS: 'Giáo sư',
@@ -338,12 +379,16 @@ export function describeStatus(status: string, recordType?: string): string {
   if (recordType === 'research_outputs') return researchStatusLabels[status] ?? status;
   if (recordType === 'syllabuses') return syllabusStatusLabels[status] ?? status;
   if (recordType === 'requests') return requestStatuses[status] ?? status;
+  if (recordType === 'lab_bookings') return labBookingStatuses[status] ?? status;
+  if (recordType === 'equipment_reports') return equipmentReportStatuses[status] ?? status;
   return accountStatusLabels[status]
     ?? planStatusLabels[status]
     ?? thesisStatusLabels[status]
     ?? researchStatusLabels[status]
     ?? syllabusStatusLabels[status]
     ?? requestStatuses[status]
+    ?? labBookingStatuses[status]
+    ?? equipmentReportStatuses[status]
     ?? status;
 }
 

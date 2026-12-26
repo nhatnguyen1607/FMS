@@ -40,6 +40,14 @@ export const notificationKinds: Record<string, string> = {
   'request.edited': 'Đơn của bạn đã được cập nhật.',
   'delegation.created': 'Bạn được Trưởng khoa ủy quyền duyệt đơn.',
   'delegation.ended': 'Ủy quyền duyệt đơn của bạn đã kết thúc.',
+  'lab_booking.waiting': 'Có lịch đặt phòng Lab đang chờ bạn duyệt.',
+  'lab_booking.approved': 'Lịch đặt phòng Lab của bạn đã được duyệt.',
+  'lab_booking.rejected': 'Lịch đặt phòng Lab của bạn đã bị từ chối.',
+  'lab_booking.edited': 'Lịch đặt phòng Lab đã được cập nhật.',
+  'lab_booking.cancelled': 'Một lịch đặt phòng Lab đã được hủy.',
+  'equipment_report.created': 'Có phiếu báo hỏng thiết bị phòng Lab mới.',
+  'equipment_report.started': 'Phiếu báo hỏng thiết bị của bạn đang được xử lý.',
+  'equipment_report.finished': 'Phiếu báo hỏng thiết bị của bạn đã được xử lý xong.',
 };
 
 export function describeNotification(kind: string): string {

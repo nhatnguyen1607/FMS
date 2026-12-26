@@ -41,6 +41,14 @@ const allKinds = [
   'request.edited',
   'delegation.created',
   'delegation.ended',
+  'lab_booking.waiting',
+  'lab_booking.approved',
+  'lab_booking.rejected',
+  'lab_booking.edited',
+  'lab_booking.cancelled',
+  'equipment_report.created',
+  'equipment_report.started',
+  'equipment_report.finished',
 ];
 
 describe('notification text', () => {

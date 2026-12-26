@@ -1,5 +1,6 @@
 using Fms.EOffice.Data;
 using Fms.EOffice.Endpoints;
+using Fms.EOffice.Interfaces;
 using Fms.Shared.Interfaces;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,8 @@ public static class EOfficeModule
         services.AddSingleton<RequestList>();
         services.AddSingleton<RequestChanges>();
         services.AddSingleton<ClassChanges>();
+        services.AddSingleton<SchoolClassDay>();
+        services.AddSingleton<IClassDay>(services => services.GetRequiredService<SchoolClassDay>());
         services.AddSingleton<ClassChangeClashes>();
         services.AddSingleton<RequestStore>();
         services.AddSingleton<RequestDecisions>();

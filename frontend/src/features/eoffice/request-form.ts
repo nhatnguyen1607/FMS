@@ -1,6 +1,7 @@
 import { formatNumber } from '../../shared/format-number';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { StudentItem } from '../../shared/StudentPicker';
+import { isSameRoom, periods, shiftDay, weekdayOf } from '../../shared/timetable';
 import type {
   ApproverRole,
   RequestDetail,
@@ -9,7 +10,6 @@ import type {
 } from './eoffice-api';
 
 const maxAmount = 999_999_999_999;
-export const periods = Array.from({ length: 20 }, (_, index) => index + 1);
 
 const minTitleLength = 2;
 const maxTitleLength = 200;
@@ -45,27 +45,14 @@ export function sessionKeyOf(session: Pick<WeeklySessionOption, 'weekday' | 'fir
   return `${session.weekday}:${session.firstPeriod}`;
 }
 
-const utcDay = (day: string): Date => new Date(`${day}T00:00:00Z`);
-
-/** Monday is 1 and Sunday is 7, as in the timetable. */
-export function weekdayOf(day: string): number {
-  return utcDay(day).getUTCDay() || 7;
-}
-
 /** The days of the semester that fall on the weekday of a session. */
 export function datesForSession(startsOn: string, endsOn: string, weekday: number): string[] {
   const dates: string[] = [];
-  const day = utcDay(startsOn);
-  day.setUTCDate(day.getUTCDate() + (weekday - weekdayOf(startsOn) + 7) % 7);
-  for (let text = isoDay(day); text <= endsOn; text = isoDay(day)) {
+  const offset = (weekday - weekdayOf(startsOn) + 7) % 7;
+  for (let text = shiftDay(startsOn, offset); text <= endsOn; text = shiftDay(text, 7)) {
     dates.push(text);
-    day.setUTCDate(day.getUTCDate() + 7);
   }
   return dates;
-}
-
-function isoDay(day: Date): string {
-  return day.toISOString().slice(0, 10);
 }
 
 /** The draft keeps the digits only, without leading zeros. */
@@ -151,7 +138,7 @@ function findClassChangeProblem(draft: RequestDraft, classContext: ClassChangeCo
     && draft.newDate === draft.oldDate
     && newFirst === classContext.session.firstPeriod
     && newLast === classContext.session.lastPeriod
-    && room === classContext.session.room
+    && isSameRoom(room, classContext.session.room)
   ) {
     return 'Lịch mới phải khác lịch cũ.';
   }

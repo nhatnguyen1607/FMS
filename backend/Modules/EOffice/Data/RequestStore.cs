@@ -144,20 +144,7 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
     private static async Task<(Guid? Department, Refusal? Refusal)> ReadAuthorScopeAsync(Change change, RequestScope scope)
     {
         if (await RequestWorkflow.IsDeanAsync(change, scope.Person, scope.Faculty!.Value)) return (null, RequestWorkflow.DeanWritesNothing);
-        if (scope.Role == "Secretary") return (null, null);
-        await using var command = change.CreateCommand("""
-            SELECT d.id,u.department_id
-            FROM users u LEFT JOIN departments d ON d.id=CASE WHEN @role='DepartmentHead' THEN @department ELSE u.department_id END
-                AND d.faculty_id=@faculty
-            WHERE u.id=@person
-            """);
-        scope.Add(command);
-        var (department, membership) = (await Sql.ReadAllAsync(command,
-            row => (Sql.ReadValue<Guid>(row, 0), Sql.ReadValue<Guid>(row, 1)), change.Ct)).Single();
-        if (department is not null) return (department, null);
-        return (null, new(409, membership is null && scope.Role == "Lecturer"
-            ? "Bạn chưa có Bộ môn. Dữ liệu này do Trường gửi."
-            : "Bộ môn của bạn không thuộc Khoa đang chọn. Dữ liệu này do Trường gửi."));
+        return await AuthorDepartment.FindAsync(change, scope.Role, scope.Faculty, scope.Department);
     }
 
     private static void AddContent(NpgsqlCommand command, RequestContent content, Guid? file)

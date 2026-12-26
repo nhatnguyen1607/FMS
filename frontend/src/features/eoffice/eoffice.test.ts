@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { formatMoney } from '../../shared/format-number';
 import { roleLabels } from '../../shared/roles';
+import { weekdayOf } from '../../shared/timetable';
 import { findDelegationProblem, emptyDelegationDraft } from './delegation-form';
 import {
   canCreateReferral,
@@ -23,7 +24,6 @@ import {
   readAmountDigits,
   requestDraftOf,
   requestFormBody,
-  weekdayOf,
 } from './request-form';
 
 const sampleId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
@@ -177,6 +177,7 @@ describe('request form rules and payloads', () => {
     };
     const context = { startsOn: '2026-12-01', endsOn: '2027-01-31', session };
     expect(findRequestProblem(classChange, null, context)).toBe('Lịch mới phải khác lịch cũ.');
+    expect(findRequestProblem({ ...classChange, newRoom: 'a 101' }, null, context)).toBe('Lịch mới phải khác lịch cũ.');
     expect(findRequestProblem({ ...classChange, newRoom: 'B202' }, null, context)).toBe('');
     expect(findRequestProblem({ ...classChange, oldDate: '2026-12-22', newRoom: 'B202' }, null, context))
       .toBe('Ngày học cũ không khớp với thời khóa biểu của lớp.');

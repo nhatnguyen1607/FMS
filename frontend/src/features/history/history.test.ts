@@ -38,8 +38,8 @@ describe('access, address and query', () => {
 });
 
 describe('words', () => {
-  test('covers all 24 record types and core backend actions', () => {
-    expect(Object.keys(recordTypeLabels)).toHaveLength(24);
+  test('covers all 28 record types and core backend actions', () => {
+    expect(Object.keys(recordTypeLabels)).toHaveLength(28);
     const actions = [
       'user.first_sign_in', 'user.blocked', 'user.unblocked', 'user.department_changed', 'user.received',
       'assignment.granted', 'assignment.revoked', 'faculty.received', 'department.received',
@@ -59,7 +59,12 @@ describe('words', () => {
       'research.verified', 'research.approved', 'research.returned',
       'syllabus.created', 'syllabus.edited', 'syllabus.submitted', 'syllabus.approved', 'syllabus.returned',
       'request.created', 'request.edited', 'request.submitted', 'request.approved', 'request.rejected', 'request.withdrawn',
-      'delegation.created', 'delegation.ended', 'delegation.expired', 'report.exported',
+      'delegation.created', 'delegation.ended', 'delegation.expired',
+      'lab_room.created', 'lab_room.edited', 'lab_room.deleted',
+      'lab_equipment.created', 'lab_equipment.edited', 'lab_equipment.deleted',
+      'lab_booking.created', 'lab_booking.edited', 'lab_booking.approved', 'lab_booking.rejected', 'lab_booking.cancelled',
+      'equipment_report.created', 'equipment_report.started', 'equipment_report.finished',
+      'report.exported',
       'user.signed_in', 'user.signed_out', 'user.sign_in_refused', 'file.downloaded',
     ];
     for (const action of actions) {
@@ -70,6 +75,8 @@ describe('words', () => {
     expect(describeStatus('WITHDRAWN', 'requests')).toBe('Đã rút');
     expect(describeKind('CLASS_CHANGE', 'requests')).toBe('Đổi lịch giảng');
     expect(describeField('title', 'requests')).toBe('Tiêu đề');
+    expect(describeStatus('CANCELLED', 'lab_bookings')).toBe('Đã hủy');
+    expect(describeStatus('IN_PROGRESS', 'equipment_reports')).toBe('Đang xử lý');
     expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
   });
 });
@@ -160,6 +167,37 @@ describe('diffValues', () => {
     expect(diffs.find(d => d.key === 'status')?.after).toEqual(['Đã duyệt']);
     expect(diffs.find(d => d.key === 'result')?.after).toEqual(['Đã duyệt']);
     expect(diffs.find(d => d.key === 'byDelegation')?.after).toEqual(['Có']);
+  });
+
+  test('formats lab audit values and deleted record sentences', () => {
+    const diffs = diffValues(
+      { inUse: true, condition: 'WORKING', status: 'NEW' },
+      { inUse: false, condition: 'BROKEN', status: 'IN_PROGRESS' },
+      {},
+      'equipment_reports',
+    );
+    expect(diffs.find(d => d.key === 'inUse')?.before).toEqual(['Đang dùng']);
+    expect(diffs.find(d => d.key === 'inUse')?.after).toEqual(['Ngừng dùng']);
+    expect(diffs.find(d => d.key === 'condition')?.before).toEqual(['Dùng tốt']);
+    expect(diffs.find(d => d.key === 'condition')?.after).toEqual(['Đang hỏng']);
+    expect(diffs.find(d => d.key === 'status')?.after).toEqual(['Đang xử lý']);
+
+    expect(describeRecord({
+      recordType: 'lab_rooms',
+      recordName: null,
+      action: 'lab_room.deleted',
+      oldValue: { name: 'Lab AI', code: 'A101' },
+      newValue: null,
+      names: {},
+    })).toBe('Lab AI (A101)');
+    expect(describeRecord({
+      recordType: 'lab_equipment',
+      recordName: null,
+      action: 'lab_equipment.deleted',
+      oldValue: { name: 'Máy chiếu', code: 'MC-01' },
+      newValue: null,
+      names: {},
+    })).toBe('Máy chiếu (MC-01)');
   });
 });
 

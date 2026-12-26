@@ -25,6 +25,8 @@ Requests approved online: leave, travel, class changes, internship letters and p
 ## Interfaces
 
 - Uses: `ILecturerTimetable` from Teaching, `IFileStore` from Files, and the shared current user, audit and notification interfaces.
+- Offers: `IClassDay`, the timetable for a date after approved class moves, and the day lock shared with Labs.
+- Uses room bookings through `IRoomBookings`, implemented by Labs.
 - Implements: `IRecordNames` for requests and delegations, `IRoleRevocation` to end delegations, and `ILateHistory` to record delegations that ran out, once, before the history is read.
 
 ## Business rules
@@ -33,8 +35,8 @@ Requests approved online: leave, travel, class changes, internship letters and p
 - The current step becomes overdue after 48 hours. Delegation dates are inclusive and follow the date in Vietnam. A delegation ends when the Dean who gave it loses that role in the faculty.
 - Changes to existing requests lock the row and compare the version. Class changes also lock by new day and by session. A decision holds the delegation it relies on, so the Dean cannot end it halfway.
 - An approved class change frees its original slot and takes the new one. A class code is unique in a semester, so one session is moved once in the whole school.
-- `ClassChangeClashes` compares the new time with the whole school: the class itself, every lecturer of it and the room, against the timetable of the training office and approved changes. A clash refuses the request when it is written, when it is sent and at every approval. Requests that still wait only give a warning, which names neither the author nor the request. Changes onto the same day wait for each other.
-- Not compared, because FMS holds no data for it: which students attend a class, and the clock time of a period (so the hours of a thesis council cannot be compared). Lab bookings are added in `ClassChangeClashes.FindCertainAsync` when that module exists.
+- `ClassChangeClashes` compares the new time with the whole school: the class itself, every lecturer of it and the room, against the timetable of the training office and approved changes. A clash refuses the request when it is written, when it is sent and at every approval. Requests that still wait only give a warning, which names neither the author nor the request. Changes and Lab bookings onto the same day wait for each other. An approved Lab booking also refuses a room clash. A waiting booking or a booking by a lecturer of the class gives a warning.
+- Not compared, because FMS holds no data for it: which students attend a class, and the clock time of a period (so the hours of a thesis council cannot be compared).
 - History and messages are saved in the transaction that makes the change. The history of a draft only tells that it was written or edited, because Admin IT reads the history. What was sent is recorded on submission.
 
 ## Checks

@@ -37,7 +37,7 @@ export function NotificationsPage({ session, navigation, navigationLabel, onExit
       <div className="workspace-page-heading">
         <div>
           <h1>Thông báo</h1>
-          <p>Cập nhật về phân công giảng dạy, khóa luận, nghiên cứu, đề cương, giờ chuẩn và đơn từ</p>
+          <p>Cập nhật về phân công giảng dạy, khóa luận, nghiên cứu, đề cương, giờ chuẩn, đơn từ và phòng Lab</p>
         </div>
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}

@@ -26,8 +26,9 @@ export function currentSemester(semesters: readonly Semester[], today: string): 
   return byStart.filter(semester => semester.startsOn <= today).at(-1) ?? byStart[0];
 }
 
+/** The day in Vietnam, as the backend counts it. */
 export function todayText(): string {
-  return new Date().toLocaleDateString('sv-SE');
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 }
 
 export function formatTime(time: string): string {
