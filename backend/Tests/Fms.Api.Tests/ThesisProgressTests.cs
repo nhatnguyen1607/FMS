@@ -132,6 +132,64 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_wrong_registration_is_cancelled_and_the_student_registers_again_in_the_same_semester()
+    {
+        var scenario = await CreateAsync(database);
+        var student = await scenario.AddStudentAsync();
+        var thesis = await scenario.RegisterAsync(student);
+        async Task<HttpStatusCode> CancelAsync(HttpClient browser, Guid id, string? reason) => (await WriteAsync(browser, HttpMethod.Post,
+            $"{ThesesPath}/{id}/cancel", new { reason, version = await scenario.ReadVersionAsync(id) })).Status;
+
+        foreach (var browser in new[] { scenario.Supervisor, scenario.Dean })
+            Assert.Equal(HttpStatusCode.Forbidden, await CancelAsync(browser, thesis, "Nhầm sinh viên"));
+        Assert.Equal(HttpStatusCode.NotFound, await CancelAsync(scenario.OtherHead, thesis, "Nhầm sinh viên"));
+        Assert.Equal(HttpStatusCode.BadRequest, await CancelAsync(scenario.Secretary, thesis, " "));
+        Assert.Equal(HttpStatusCode.NoContent, await CancelAsync(scenario.Secretary, thesis, "Nhầm sinh viên"));
+        Assert.Equal(HttpStatusCode.NotFound, (await scenario.ApproveOutlineAsync(thesis)).Status);
+
+        var last = (await database.ReadHistoryAsync(thesis)).Last();
+        Assert.Equal(("thesis.cancelled", student), (last.Action, last.Old!.Value.GetProperty("studentId").GetGuid()));
+        Assert.Equal("Nhầm sinh viên", last.New!.Value.GetProperty("reason").GetString());
+        var message = (await GetAsync(scenario.Supervisor, "/api/v1/notifications")).GetProperty("items")[0];
+        Assert.Equal("thesis.cancelled", message.GetProperty("kind").GetString());
+        Assert.StartsWith("Đề tài mẫu", message.GetProperty("recordName").GetString());
+
+        var again = await scenario.RegisterAsync(student);
+        Assert.Empty((await scenario.ReadAsync(again)).GetProperty("attempts").EnumerateArray());
+        Assert.Equal(Done, await scenario.ApproveOutlineAsync(again));
+        Assert.Equal(Done, await scenario.UploadAsync(again));
+        Assert.Equal(HttpStatusCode.Conflict, await CancelAsync(scenario.Head, again, "Nhầm sinh viên"));
+    }
+
+    [Fact]
+    public async Task The_dean_undoes_a_recorded_fail_until_the_student_registers_again()
+    {
+        var scenario = await CreateAsync(database);
+        var student = await scenario.AddStudentAsync();
+        var thesis = await scenario.RegisterAsync(student);
+        Assert.Equal(Done, await scenario.ApproveOutlineAsync(thesis));
+        Task<(HttpStatusCode Status, string? Detail)> FailAsync() =>
+            WriteAsync(scenario.Secretary, HttpMethod.Post, $"{ThesesPath}/{thesis}/fail", new { reason = "Ghi nhầm" });
+        async Task<HttpStatusCode> UndoAsync(HttpClient browser) => (await WriteAsync(browser, HttpMethod.Post, $"{ThesesPath}/{thesis}/undo-fail",
+            new { reason = "Giáo vụ ghi nhầm", version = await scenario.ReadVersionAsync(thesis) })).Status;
+
+        Assert.Equal(HttpStatusCode.Conflict, await UndoAsync(scenario.Dean));
+        Assert.Equal(Done, await FailAsync());
+        foreach (var browser in new[] { scenario.Secretary, scenario.Head, scenario.Supervisor })
+            Assert.Equal(HttpStatusCode.Forbidden, await UndoAsync(browser));
+        Assert.Equal(HttpStatusCode.NoContent, await UndoAsync(scenario.Dean));
+        var resumed = await scenario.ReadAsync(thesis);
+        Assert.Equal((2, "IN_PROGRESS"), (CurrentStep(resumed), resumed.GetProperty("thesis").GetProperty("status").GetString()));
+        Assert.All(resumed.GetProperty("milestones").EnumerateArray(), step => Assert.Equal(JsonValueKind.Null, step.GetProperty("note").ValueKind));
+        Assert.Equal("thesis.fail_undone", (await database.ReadHistoryAsync(thesis)).Last().Action);
+        Assert.Equal(Done, await scenario.UploadAsync(thesis));
+
+        Assert.Equal(Done, await FailAsync());
+        await scenario.RegisterAsync(student, scenario.NextSemester);
+        Assert.Equal(HttpStatusCode.Conflict, await UndoAsync(scenario.Dean));
+    }
+
+    [Fact]
     public async Task Students_who_left_the_school_cannot_register_but_keep_their_running_thesis()
     {
         var scenario = await CreateAsync(database);

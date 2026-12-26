@@ -32,6 +32,50 @@ public sealed class ThesisCouncilTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_council_without_a_date_a_room_or_a_chair_is_not_submitted_or_approved()
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.PrepareAsync();
+        var council = await scenario.CreateCouncilAsync(thesis);
+        var secretary = new { lecturerId = scenario.SecretaryOfCouncilId, role = "SECRETARY" };
+        var chair = new { lecturerId = scenario.ReviewerId, role = "CHAIR" };
+        async Task<string?> SubmitAsync(string? defendsAt, string? room, params object[] members)
+        {
+            var body = new { name = "Hội đồng", defendsAt, room, members, thesisIds = new[] { thesis }, version = await scenario.ReadCouncilVersionAsync(council) };
+            Assert.Equal(Done, await WriteAsync(scenario.Head, HttpMethod.Put, $"{CouncilsPath}/{council}", body));
+            return (await scenario.MoveAsync(scenario.Head, council, "submit")).Detail;
+        }
+
+        Assert.Contains("thời gian và phòng", await SubmitAsync(null, "A101", chair, secretary));
+        Assert.Contains("thời gian và phòng", await SubmitAsync("2099-05-01T08:00:00+07:00", null, chair, secretary));
+        Assert.Contains("chủ tịch", await SubmitAsync("2099-05-01T08:00:00+07:00", "A101", secretary));
+        Assert.Null(await SubmitAsync("2099-05-01T08:00:00+07:00", "A101", chair, secretary));
+
+        await database.ReadAsync<Guid>("UPDATE thesis_councils SET room=NULL WHERE id=@id RETURNING id", council);
+        Assert.Contains("thời gian và phòng", (await scenario.MoveAsync(scenario.Dean, council, "approve")).Detail);
+    }
+
+    [Fact]
+    public async Task The_secretary_never_supervises_a_thesis_of_the_council()
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.PrepareAsync();
+        var council = await scenario.CreateCouncilAsync(thesis);
+        async Task<(HttpStatusCode Status, string? Detail)> ChangeSupervisorAsync() => await WriteAsync(scenario.Head, HttpMethod.Put, $"{ThesesPath}/{thesis}",
+            new { titleVi = "A", titleEn = "B", supervisorId = scenario.SecretaryOfCouncilId, version = await scenario.ReadVersionAsync(thesis) });
+        Assert.Equal(HttpStatusCode.Conflict, (await ChangeSupervisorAsync()).Status);
+
+        const string swap = "UPDATE theses SET supervisor_id=(SELECT lecturer_id FROM thesis_council_members WHERE council_id=theses.council_id AND role='SECRETARY') WHERE id=@id RETURNING id";
+        await database.ReadAsync<Guid>(swap, thesis);
+        Assert.Contains("Thư ký hội đồng", (await scenario.MoveAsync(scenario.Head, council, "submit")).Detail);
+
+        await database.ReadAsync<Guid>(
+            "UPDATE thesis_councils SET status='DEAN_APPROVED',reviewed_at=now(),reviewed_by=(SELECT supervisor_id FROM theses WHERE council_id=@id) WHERE id=@id RETURNING id", council);
+        Assert.Equal(HttpStatusCode.Conflict, (await scenario.SaveScoresAsync(thesis)).Status);
+        Assert.False((await scenario.ReadAsync(thesis, scenario.SecretaryOfCouncil)).GetProperty("can").GetProperty("enterScores").GetBoolean());
+    }
+
+    [Fact]
     public async Task Scores_wait_for_the_approval_and_are_kept_in_the_history()
     {
         var scenario = await CreateAsync(database);

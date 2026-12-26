@@ -52,7 +52,7 @@ describe('words', () => {
       'course_section.received', 'course_section.removed', 'course_section.assigned',
       'thesis.registered', 'thesis.changed', 'thesis.reviewer_chosen', 'thesis.deadlines_set',
       'thesis.outline_approved', 'thesis.draft_submitted', 'thesis.plagiarism_checked',
-      'thesis.scored', 'thesis.graded', 'thesis.failed',
+      'thesis.scored', 'thesis.graded', 'thesis.failed', 'thesis.fail_undone', 'thesis.cancelled',
       'thesis_council.created', 'thesis_council.changed', 'thesis_council.submitted',
       'thesis_council.approved', 'thesis_council.rejected', 'thesis_council.reopened',
       'research.declared', 'research.edited', 'research.author_joined', 'research.author_left',

@@ -126,6 +126,8 @@ export const actionLabels: Record<string, string> = {
   'thesis.scored': 'Nhập điểm khóa luận',
   'thesis.graded': 'Chấm điểm tổng kết khóa luận',
   'thesis.failed': 'Ghi nhận khóa luận không đạt',
+  'thesis.fail_undone': 'Hoàn tác kết quả không đạt',
+  'thesis.cancelled': 'Hủy đăng ký khóa luận',
   'thesis_council.created': 'Tạo hội đồng bảo vệ',
   'thesis_council.changed': 'Cập nhật hội đồng bảo vệ',
   'thesis_council.submitted': 'Gửi hội đồng bảo vệ',

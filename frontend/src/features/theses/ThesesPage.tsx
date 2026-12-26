@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
@@ -37,9 +38,16 @@ export function ThesesPage({ session, view, navigation, navigationLabel, onExit,
   // Kept here so the filters are still set after a look at one record.
   const [thesesQuery, setThesesQuery] = useAddressQuery(thesesAddress, emptyThesesQuery);
   const [councilsQuery, setCouncilsQuery] = useAddressQuery(councilsAddress, emptyCouncilsQuery);
+  const [listNotice, setListNotice] = useState('');
+  const forgetNotice = useCallback(() => setListNotice(''), []);
   const active = session.activeAssignment;
   const { heading, subtitle } = describeScreen(view, active);
   const list: ThesisView = { area: view.area, id: null };
+
+  function showListAfterCancel(notice: string) {
+    setListNotice(notice);
+    onOpen({ area: 'theses', id: null });
+  }
 
   return <WorkspaceFrame
     className="theses"
@@ -62,8 +70,8 @@ export function ThesesPage({ session, view, navigation, navigationLabel, onExit,
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'theses' && (view.id === null
-        ? <ThesesScreen active={active} query={thesesQuery} onQueryChange={setThesesQuery} onOpen={onOpen} />
-        : <ThesisScreen key={view.id} thesisId={view.id} onOpen={onOpen} />)}
+        ? <ThesesScreen initialNotice={listNotice} onNoticeTaken={forgetNotice} active={active} query={thesesQuery} onQueryChange={setThesesQuery} onOpen={onOpen} />
+        : <ThesisScreen key={view.id} thesisId={view.id} onOpen={onOpen} onCancelled={showListAfterCancel} />)}
       {view.area === 'councils' && (view.id === null
         ? <CouncilsScreen active={active} query={councilsQuery} onQueryChange={setCouncilsQuery} onOpen={onOpen} />
         : <CouncilScreen key={view.id} councilId={view.id} onOpen={onOpen} />)}

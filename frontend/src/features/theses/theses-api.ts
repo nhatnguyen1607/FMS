@@ -36,7 +36,7 @@ export type Scores = { supervisor: number | null; reviewer: number | null; counc
 export type CouncilMember = Person & { role: CouncilRole };
 export type ThesisCouncil = { id: string; name: string; status: ReviewStatus; defendsAt: string | null; room: string | null; members: CouncilMember[] };
 export type Attempt = { semesterCode: string; titleVi: string; status: ThesisStatus; note: string | null };
-export type ThesisActions = Record<'edit' | 'chooseReviewer' | 'approveOutline' | 'submitDraft' | 'checkPlagiarism' | 'enterScores' | 'recordFail', boolean>;
+export type ThesisActions = Record<'edit' | 'chooseReviewer' | 'approveOutline' | 'submitDraft' | 'checkPlagiarism' | 'enterScores' | 'recordFail' | 'cancel' | 'undoFail', boolean>;
 export type ThesisDetail = {
   thesis: ThesisSummary; titleEn: string; version: string; reviewer: Person | null; scores: Scores; milestones: Milestone[];
   council: ThesisCouncil | null; attempts: Attempt[]; can: ThesisActions;
@@ -56,7 +56,7 @@ export type CouncilSummary = {
   submittedAt: string | null; overdue: boolean;
 };
 export type CouncilThesis = {
-  id: string; studentCode: string; studentName: string; titleVi: string; status: ThesisStatus; supervisorName: string;
+  id: string; studentCode: string; studentName: string; titleVi: string; status: ThesisStatus; supervisorId: string; supervisorName: string;
   reviewerName: string | null; hasScores: boolean;
 };
 export type CouncilDetail = {
@@ -74,9 +74,14 @@ export function describeProgress({ status, step }: Pick<ThesisSummary, 'status' 
 }
 
 /** Why the council cannot be sent to the Dean yet, or null when it can. */
-export function describeCouncilObstacle({ members, theses }: Pick<CouncilDetail, 'members' | 'theses'>): string | null {
+export function describeCouncilObstacle({ council, members, theses }: Pick<CouncilDetail, 'council' | 'members' | 'theses'>): string | null {
   if (theses.length === 0) return 'Cần xếp ít nhất một khóa luận trước khi gửi.';
-  if (!members.some(({ role }) => role === 'SECRETARY')) return 'Cần chọn thư ký, người sẽ nhập điểm sau buổi bảo vệ.';
+  if (council.defendsAt === null || council.room === null) return 'Cần đặt thời gian và phòng bảo vệ.';
+  if (!members.some(({ role }) => role === 'CHAIR')) return 'Cần chọn chủ tịch hội đồng.';
+  const secretary = members.find(({ role }) => role === 'SECRETARY');
+  if (!secretary) return 'Cần chọn thư ký, người sẽ nhập điểm sau buổi bảo vệ.';
+  const supervised = theses.filter(({ supervisorId }) => supervisorId === secretary.id);
+  if (supervised.length > 0) return `Thư ký ${secretary.name} đang hướng dẫn ${supervised.map(({ studentName }) => studentName).join(', ')}. Hãy chọn thư ký khác vì thư ký là người nhập điểm.`;
   const withoutReviewer = theses.filter(({ reviewerName }) => reviewerName === null);
   return withoutReviewer.length === 0 ? null
     : `Chưa có giảng viên phản biện: ${withoutReviewer.map(({ studentName }) => studentName).join(', ')}.`;

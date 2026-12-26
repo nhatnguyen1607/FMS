@@ -16,9 +16,9 @@ Graduation theses, their four milestones and the defence councils (FR-3.3, UC-02
 | Role | Sees | May |
 | --- | --- | --- |
 | Admin | Whole school | Nothing |
-| Secretary | Own faculty | Register, edit the topic, set the dates, enter the plagiarism rate, record a fail |
-| DepartmentHead | Own department, and where they take part | Register, edit the topic, choose the reviewer, make and submit councils |
-| Dean | Own faculty | Approve, reject and reopen councils |
+| Secretary | Own faculty | Register, edit the topic, set the dates, enter the plagiarism rate, record a fail, cancel a registration |
+| DepartmentHead | Own department, and where they take part | Register, edit the topic, choose the reviewer, cancel a registration, make and submit councils |
+| Dean | Own faculty | Approve, reject and reopen councils, undo a fail that was recorded by hand |
 | ViceDean for training | Own faculty | Nothing |
 | ViceDean for research | No | No |
 | Lecturer | Theses they supervise, review or sit in the council of | See the next line |
@@ -37,10 +37,12 @@ Whoever supervises a thesis approves the outline and submits the draft, also a D
 
 - Each attempt is one row. A student has one thesis per semester and at most one that is not `FAILED`. A retake is only possible in a later semester. Old attempts stay as they are.
 - Students who were expelled or have graduated cannot be registered. A thesis that already runs goes on.
+- A registration can be cancelled with a reason until the draft is submitted. The rows are deleted, the history keeps them, and the student can register again at once.
+- The Dean can undo a recorded fail with a reason until the student registers again. The thesis goes on where it stopped.
 - The milestones are completed in order: outline, draft, plagiarism check, defence. All theses of a faculty in a semester share the dates. New dates change open milestones only.
 - A rate above 20% (document 04, UC-02, E1) keeps the third milestone open until another draft passes. A new draft clears the rate.
 - The reviewer is not the supervisor (document 02, section 2.4).
-- A council takes theses of its own department and semester that passed the plagiarism check, each in one council. It needs a secretary, a thesis and a reviewer for each thesis before it is submitted. It cannot be reopened once there are scores.
+- A council takes theses of its own department and semester that passed the plagiarism check, each in one council. It needs a date, a room, a chair, a secretary, a thesis and a reviewer for each thesis before it is submitted or approved. The secretary supervises none of its theses, because the secretary enters the scores. It cannot be reopened once there are scores.
 - Scores wait for an approved council. Every change of a score writes the old and the new value to the history.
 - The final score needs approved weights and a pass mark. Until then it is empty and the thesis stays open. Approving them grades the theses that already have scores.
 - The final score is rounded to two decimals, then compared with the pass mark. A result stays when the numbers change later.

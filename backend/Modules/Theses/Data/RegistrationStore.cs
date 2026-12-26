@@ -51,6 +51,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             {
                 if (topic.SupervisorId == thesis.Facts.ReviewerId)
                     return new(400, "Giảng viên này đang phản biện khóa luận nên không thể hướng dẫn.");
+                if (topic.SupervisorId == thesis.Facts.CouncilSecretaryId) return new(409, ThesisRules.SupervisorIsSecretary);
                 var supervision = new Supervision(topic.SupervisorId, thesis.FacultyId, thesis.SemesterId, thesis.AcademicYear);
                 if (await CheckSupervisorAsync(change, supervision) is { } refusal) return refusal;
             }
@@ -64,6 +65,26 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
                 new TopicContent(thesis.TitleVi, thesis.TitleEn, thesis.Facts.SupervisorId), topic);
             if (topic.SupervisorId != thesis.Facts.SupervisorId)
                 await change.NotifyAsync("thesis.supervisor_changed", "theses", thesisId, [topic.SupervisorId, thesis.Facts.SupervisorId]);
+            return null;
+        }, ct, version);
+
+    /// <summary>The student may register again at once, also in the same semester. The history keeps what was registered.</summary>
+    internal Task<Refusal?> CancelAsync(Guid thesisId, string reason, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct) =>
+        changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckCancel, async (change, thesis) =>
+        {
+            await using var command = change.CreateCommand("""
+                DELETE FROM thesis_milestones WHERE thesis_id=@id;
+                DELETE FROM theses WHERE id=@id RETURNING student_id
+                """);
+            command.Parameters.AddWithValue("id", thesisId);
+            var studentId = (Guid)(await command.ExecuteScalarAsync(ct))!;
+            await change.RecordAsync("thesis.cancelled", "theses", thesisId, new
+            {
+                studentId, thesis.SemesterId, thesis.Facts.DepartmentId, thesis.TitleVi, thesis.TitleEn, thesis.Facts.SupervisorId,
+                thesis.Facts.ReviewerId,
+            }, new { reason });
+            Guid[] people = thesis.Facts.ReviewerId is { } reviewer ? [thesis.Facts.SupervisorId, reviewer] : [thesis.Facts.SupervisorId];
+            await change.NotifyAsync("thesis.cancelled", "theses", thesisId, people);
             return null;
         }, ct, version);
 

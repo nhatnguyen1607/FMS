@@ -233,7 +233,12 @@ internal sealed class CouncilStore(ThesisChanges changes)
                 (SELECT string_agg(s.student_code,', ' ORDER BY s.student_code) FROM theses t JOIN students s ON s.id=t.student_id
                     WHERE t.council_id=@id AND t.status<>'{ThesisStatus.InProgress}'),
                 (SELECT string_agg(s.student_code,', ' ORDER BY s.student_code) FROM theses t JOIN students s ON s.id=t.student_id
-                    WHERE t.council_id=@id AND t.reviewer_id IS NULL)
+                    WHERE t.council_id=@id AND t.reviewer_id IS NULL),
+                (SELECT string_agg(s.student_code,', ' ORDER BY s.student_code) FROM theses t JOIN students s ON s.id=t.student_id
+                    JOIN thesis_council_members m ON m.council_id=t.council_id AND m.lecturer_id=t.supervisor_id
+                    WHERE t.council_id=@id AND m.role='{CouncilRole.Secretary}'),
+                EXISTS (SELECT 1 FROM thesis_council_members WHERE council_id=@id AND role='{CouncilRole.Chair}'),
+                (SELECT defends_at IS NOT NULL AND room IS NOT NULL FROM thesis_councils WHERE id=@id)
             """);
         command.Parameters.AddWithValue("id", councilId);
         return (await Sql.ReadAllAsync(command, reader =>
@@ -241,6 +246,9 @@ internal sealed class CouncilStore(ThesisChanges changes)
             : !reader.GetBoolean(1) ? new Refusal(409, "Hội đồng chưa có khóa luận nào.")
             : Sql.ReadText(reader, 2) is { } closed ? new Refusal(409, $"Hội đồng có khóa luận đã kết thúc của sinh viên {closed}.")
             : Sql.ReadText(reader, 3) is { } unread ? new Refusal(409, $"Chưa chọn giảng viên phản biện cho sinh viên {unread}.")
+            : Sql.ReadText(reader, 4) is { } supervised ? new Refusal(409, $"{ThesisRules.SupervisorIsSecretary} Sinh viên: {supervised}.")
+            : !reader.GetBoolean(5) ? new Refusal(409, "Hội đồng cần có chủ tịch.")
+            : !reader.GetBoolean(6) ? new Refusal(409, "Hội đồng cần có thời gian và phòng bảo vệ.")
             : null, change.Ct)).Single();
     }
 

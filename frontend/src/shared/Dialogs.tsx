@@ -71,7 +71,7 @@ export function ReasonDialog({ heading, children, label, initialReason = '', con
       {error && <p className="workspace-field-error" role="alert">{error}</p>}
       <div className="workspace-inline">
         <button className={`workspace-button ${danger ? 'workspace-danger' : 'workspace-primary'}`} type="submit" disabled={busy}>{confirmLabel}</button>
-        <button className="workspace-button" type="button" onClick={onClose}>Hủy</button>
+        <button className="workspace-button" type="button" onClick={onClose}>Đóng</button>
       </div>
     </form>
   </Dialog>;

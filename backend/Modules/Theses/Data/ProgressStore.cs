@@ -141,6 +141,27 @@ internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, 
             return null;
         }, ct);
 
+    /// <summary>The thesis goes on where it stopped. Scores that were entered before the fail are graded as usual.</summary>
+    internal Task<Refusal?> UndoFailAsync(Guid thesisId, string reason, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct) =>
+        changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckUndoFail, async (change, thesis) =>
+        {
+            if (await HasLaterAttemptAsync(change, thesisId))
+                return new(409, "Sinh viên đã đăng ký lại khóa luận ở học kỳ sau nên không hoàn tác được nữa.");
+            await using var command = change.CreateCommand($"""
+                WITH resumed AS (UPDATE theses SET status='{ThesisStatus.InProgress}' WHERE id=@id)
+                UPDATE thesis_milestones SET note=NULL, updated_at = now() WHERE thesis_id=@id AND note IS NOT NULL
+                """);
+            command.Parameters.AddWithValue("id", thesisId);
+            await command.ExecuteNonQueryAsync(ct);
+            await change.RecordAsync("thesis.fail_undone", "theses", thesisId, new { thesis.Facts.Status },
+                new { status = ThesisStatus.InProgress, reason });
+            if (thesis.Scores is { Supervisor: { } supervisor, Reviewer: { } reviewer, Council: { } council } &&
+                await GradeAsync(change, thesis, new(supervisor, reviewer, council)) is { } refusal) return refusal;
+            await change.NotifyAsync("thesis.fail_undone", "theses", thesisId,
+                [thesis.Facts.SupervisorId, .. await change.FindPeopleAsync(Change.SecretariesOfFaculty, thesis.FacultyId)]);
+            return null;
+        }, ct, version);
+
     /// <summary>A milestone that was completed before keeps its first time and person.</summary>
     private static async Task CompleteAsync(Change change, Guid thesisId, short step)
     {

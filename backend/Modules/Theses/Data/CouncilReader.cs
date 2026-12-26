@@ -35,7 +35,7 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
         """;
 
     private const string ThesisColumns = $"""
-        SELECT t.id,st.student_code,st.full_name,t.title_vi,t.status,supervisor.full_name,reviewer.full_name,{ThesesSql.HasScores}
+        SELECT t.id,st.student_code,st.full_name,t.title_vi,t.status,t.supervisor_id,supervisor.full_name,reviewer.full_name,{ThesesSql.HasScores}
         FROM theses t JOIN students st ON st.id=t.student_id JOIN users supervisor ON supervisor.id=t.supervisor_id
         LEFT JOIN users reviewer ON reviewer.id=t.reviewer_id
         """;
@@ -116,5 +116,5 @@ internal sealed class CouncilReader(NpgsqlDataSource database)
         Sql.ReadValue<DateTimeOffset>(reader, 12), reader.GetBoolean(13));
 
     private static CouncilThesis ReadThesis(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
-        reader.GetString(3), reader.GetString(4), reader.GetString(5), Sql.ReadText(reader, 6), reader.GetBoolean(7));
+        reader.GetString(3), reader.GetString(4), reader.GetGuid(5), reader.GetString(6), Sql.ReadText(reader, 7), reader.GetBoolean(8));
 }
