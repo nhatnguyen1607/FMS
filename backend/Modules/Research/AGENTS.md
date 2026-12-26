@@ -7,6 +7,7 @@ Research outputs, their evidence, and how their hours are shared between authors
 ## Data
 
 - Owns: `research_outputs` and `research_authors`.
+- Also owns `student_projects`, `student_project_members` and `conferences` (FR-4.2). Only the tables exist so far.
 - Reads: `users`, `assignments`, `faculties`, `departments`, `semesters` and `files`.
 
 ## Permissions

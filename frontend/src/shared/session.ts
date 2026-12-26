@@ -1,10 +1,11 @@
 import type { Role } from './roles';
 
-export type Portfolio = 'training' | 'research';
+export type Portfolio = 'training' | 'research' | 'facilities';
 
 export const portfolioLabels: Record<Portfolio, string> = {
   training: 'Đào tạo',
   research: 'Nghiên cứu',
+  facilities: 'Cơ sở vật chất',
 };
 
 export type Assignment = {
@@ -27,8 +28,8 @@ export type Session = {
   activeAssignment: Assignment;
 };
 
-/** Teaching and theses belong to the training portfolio, so the Vice Dean for research has none of these screens. */
-export function isResearchViceDean({ role, portfolio }: ActiveRole): boolean {
+/** Teaching and theses belong to the training portfolio, so the other Vice Deans have none of these screens. */
+export function isViceDeanOutsideTraining({ role, portfolio }: ActiveRole): boolean {
   return role === 'ViceDean' && portfolio !== 'training';
 }
 

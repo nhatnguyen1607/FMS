@@ -18,6 +18,9 @@
     <ProjectReference Include="../Modules/Theses/Fms.Theses.csproj" />
     <ProjectReference Include="../Modules/Research/Fms.Research.csproj" />
     <ProjectReference Include="../Modules/Syllabuses/Fms.Syllabuses.csproj" />
+    <ProjectReference Include="../Modules/EOffice/Fms.EOffice.csproj" />
+    <ProjectReference Include="../Modules/Labs/Fms.Labs.csproj" />
+    <ProjectReference Include="../Modules/Advising/Fms.Advising.csproj" />
     <ProjectReference Include="../Modules/Accounts/Fms.Accounts.csproj" />
   </ItemGroup>
 </Project>

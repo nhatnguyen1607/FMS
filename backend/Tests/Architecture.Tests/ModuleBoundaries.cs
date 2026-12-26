@@ -3,9 +3,12 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Fms.Accounts;
+using Fms.Advising;
 using Fms.Catalog;
+using Fms.EOffice;
 using Fms.Faculties;
 using Fms.Files;
+using Fms.Labs;
 using Fms.Lecturers;
 using Fms.Notifications;
 using Fms.Research;
@@ -31,6 +34,9 @@ public sealed class ModuleBoundaries
     private const string Theses = "Modules/Theses/Fms.Theses.csproj";
     private const string Research = "Modules/Research/Fms.Research.csproj";
     private const string Syllabuses = "Modules/Syllabuses/Fms.Syllabuses.csproj";
+    private const string EOffice = "Modules/EOffice/Fms.EOffice.csproj";
+    private const string Labs = "Modules/Labs/Fms.Labs.csproj";
+    private const string Advising = "Modules/Advising/Fms.Advising.csproj";
     private const string Api = "Fms.Api/Fms.Api.csproj";
 
     private static readonly (Type EntryPoint, string Project, string[] Tables)[] Modules =
@@ -40,14 +46,18 @@ public sealed class ModuleBoundaries
         (typeof(LecturersModule), Lecturers, ["lecturer_profiles", "lecturer_qualifications", "lecturer_majors",
             "faculty_rules", "lecturer_workloads"]),
         (typeof(CatalogModule), Catalog, ["semesters", "majors", "courses", "students", "programs", "program_courses",
-            "program_outcomes"]),
+            "program_outcomes", "student_classes"]),
         (typeof(FilesModule), Files, ["files"]),
         (typeof(NotificationsModule), Notifications, ["notifications"]),
         (typeof(TeachingModule), Teaching, ["teaching_plans", "course_sections", "section_sessions", "teaching_assignments",
             "received_sections"]),
         (typeof(ThesesModule), Theses, ["theses", "thesis_milestones", "thesis_councils", "thesis_council_members"]),
-        (typeof(ResearchModule), Research, ["research_outputs", "research_authors"]),
+        (typeof(ResearchModule), Research, ["research_outputs", "research_authors", "student_projects", "student_project_members",
+            "conferences"]),
         (typeof(SyllabusesModule), Syllabuses, ["syllabuses", "course_outcomes", "outcome_links"]),
+        (typeof(EOfficeModule), EOffice, ["requests", "request_steps", "class_changes", "delegations"]),
+        (typeof(LabsModule), Labs, ["lab_rooms", "lab_equipment", "lab_bookings", "equipment_reports"]),
+        (typeof(AdvisingModule), Advising, ["class_advisers", "course_results", "student_semesters", "advising_entries"]),
     ];
 
     private static string BackendDirectory()
@@ -69,9 +79,13 @@ public sealed class ModuleBoundaries
     [InlineData(Theses, Shared, Files, Lecturers)]
     [InlineData(Research, Shared, Files, Lecturers)]
     [InlineData(Syllabuses, Shared, Files, Teaching)]
-    [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses)]
+    [InlineData(EOffice)]
+    [InlineData(Labs)]
+    [InlineData(Advising)]
+    [InlineData(Api, Shared, Faculties, Accounts, Lecturers, Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses,
+        EOffice, Labs, Advising)]
     [InlineData("Tests/Architecture.Tests/Architecture.Tests.csproj", Shared, Faculties, Accounts, Lecturers,
-        Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses, Api)]
+        Catalog, Files, Notifications, Teaching, Theses, Research, Syllabuses, EOffice, Labs, Advising, Api)]
     public void Project_references_follow_the_dependency_table(string project, params string[] expected)
     {
         var backend = BackendDirectory();
@@ -150,20 +164,49 @@ public sealed class ModuleBoundaries
             foreignKeys.Add($"{rows.GetString(0)}.{rows.GetString(1)} → {rows.GetString(2)}.{rows.GetString(3)}");
 
         Assert.Equal([
+            "public.advising_entries → public.files",
+            "public.advising_entries → public.student_classes",
+            "public.advising_entries → public.students",
+            "public.advising_entries → public.users",
             "public.assignments → public.departments",
             "public.assignments → public.faculties",
             "public.assignments → public.users",
             "public.assignments → public.users",
             "public.audit_logs → public.users",
+            "public.class_advisers → public.student_classes",
+            "public.class_advisers → public.users",
+            "public.class_changes → public.requests",
+            "public.class_changes → public.semesters",
+            "public.conferences → public.faculties",
+            "public.conferences → public.files",
+            "public.conferences → public.files",
+            "public.conferences → public.users",
+            "public.conferences → public.users",
+            "public.conferences → public.users",
             "public.course_outcomes → public.syllabuses",
+            "public.course_results → public.courses",
+            "public.course_results → public.semesters",
+            "public.course_results → public.students",
             "public.course_sections → public.courses",
             "public.course_sections → public.teaching_plans",
             "public.courses → public.departments",
             "public.courses → public.majors",
+            "public.delegations → public.faculties",
+            "public.delegations → public.users",
+            "public.delegations → public.users",
             "public.departments → public.faculties",
+            "public.equipment_reports → public.lab_equipment",
+            "public.equipment_reports → public.users",
+            "public.equipment_reports → public.users",
             "public.faculty_rules → public.faculties",
             "public.faculty_rules → public.users",
             "public.files → public.users",
+            "public.lab_bookings → public.departments",
+            "public.lab_bookings → public.lab_rooms",
+            "public.lab_bookings → public.users",
+            "public.lab_bookings → public.users",
+            "public.lab_equipment → public.lab_rooms",
+            "public.lab_rooms → public.faculties",
             "public.lecturer_majors → public.majors",
             "public.lecturer_majors → public.users",
             "public.lecturer_profiles → public.users",
@@ -181,6 +224,13 @@ public sealed class ModuleBoundaries
             "public.programs → public.majors",
             "public.received_sections → public.courses",
             "public.received_sections → public.semesters",
+            "public.request_steps → public.requests",
+            "public.request_steps → public.users",
+            "public.requests → public.departments",
+            "public.requests → public.faculties",
+            "public.requests → public.files",
+            "public.requests → public.students",
+            "public.requests → public.users",
             "public.research_authors → public.research_outputs",
             "public.research_authors → public.users",
             "public.research_outputs → public.files",
@@ -188,7 +238,19 @@ public sealed class ModuleBoundaries
             "public.research_outputs → public.users",
             "public.research_outputs → public.users",
             "public.section_sessions → public.course_sections",
+            "public.student_classes → public.faculties",
+            "public.student_project_members → public.student_projects",
+            "public.student_project_members → public.students",
+            "public.student_projects → public.faculties",
+            "public.student_projects → public.files",
+            "public.student_projects → public.files",
+            "public.student_projects → public.users",
+            "public.student_projects → public.users",
+            "public.student_projects → public.users",
+            "public.student_semesters → public.semesters",
+            "public.student_semesters → public.students",
             "public.students → public.faculties",
+            "public.students → public.student_classes",
             "public.syllabuses → public.courses",
             "public.syllabuses → public.files",
             "public.syllabuses → public.users",

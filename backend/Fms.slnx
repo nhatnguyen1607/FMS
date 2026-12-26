@@ -14,6 +14,9 @@
     <Project Path="Modules/Theses/Fms.Theses.csproj" />
     <Project Path="Modules/Research/Fms.Research.csproj" />
     <Project Path="Modules/Syllabuses/Fms.Syllabuses.csproj" />
+    <Project Path="Modules/EOffice/Fms.EOffice.csproj" />
+    <Project Path="Modules/Labs/Fms.Labs.csproj" />
+    <Project Path="Modules/Advising/Fms.Advising.csproj" />
   </Folder>
   <Project Path="Fms.Api/Fms.Api.csproj" />
   <Project Path="Fms.Shared/Fms.Shared.csproj" />

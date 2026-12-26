@@ -1,13 +1,13 @@
 import type { Role } from '../../shared/roles';
-import { isResearchViceDean } from '../../shared/session';
+import { isViceDeanOutsideTraining } from '../../shared/session';
 import type { ActiveRole } from '../../shared/session';
 
 export function canSeePlans(active: ActiveRole): boolean {
-  return active.role !== 'Lecturer' && !isResearchViceDean(active);
+  return active.role !== 'Lecturer' && !isViceDeanOutsideTraining(active);
 }
 
 export function hasOwnTeaching(active: ActiveRole): boolean {
-  return active.role !== 'Admin' && active.role !== 'Secretary' && !isResearchViceDean(active);
+  return active.role !== 'Admin' && active.role !== 'Secretary' && !isViceDeanOutsideTraining(active);
 }
 
 export function canExportPlan(role: Role): boolean {

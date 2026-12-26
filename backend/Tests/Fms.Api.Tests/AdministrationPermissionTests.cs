@@ -65,6 +65,22 @@ public class AdministrationPermissionTests
     }
 
     [Theory]
+    [InlineData("Admin", "training", HttpStatusCode.NoContent)]
+    [InlineData("Admin", "research", HttpStatusCode.NoContent)]
+    [InlineData("Admin", "facilities", HttpStatusCode.NoContent)]
+    [InlineData("Admin", "other", HttpStatusCode.BadRequest)]
+    [InlineData("Dean", "facilities", HttpStatusCode.Forbidden)]
+    public async Task Only_an_admin_gives_a_vice_dean_one_of_the_three_portfolios(string role, string portfolio, HttpStatusCode expected)
+    {
+        var userId = await database.CreateAccountAsync(UniqueName(), "Lecturer");
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{Api}/users/{userId}/assignments",
+            new { facultyId = database.OwnFaculty, role = "ViceDean", portfolio });
+        using var response = await database.BrowserFor(role).SendAsync(request, Cancel);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("block user")]
     [InlineData("grant assignment")]
     [InlineData("revoke assignment")]

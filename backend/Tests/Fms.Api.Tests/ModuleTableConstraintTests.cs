@@ -1,9 +1,10 @@
-using Npgsql;
-
 namespace Fms.Api.Tests;
 
-public sealed class ModuleTableConstraintTests(DatabaseFixture database)
+public sealed class ModuleTableConstraintTests(DatabaseFixture database) : TableConstraintTests(database, ValidRows, RowIds)
 {
+    private static readonly string[] RowIds = ["semester", "next_semester", "major", "course", "student", "file", "plan", "section", "council",
+        "thesis", "output", "program", "plo", "syllabus", "clo"];
+
     private const string ValidRows = """
         INSERT INTO semesters (id,code,academic_year,starts_on,ends_on) VALUES
             (@semester,'20981',2098,'2098-08-17','2098-12-27'), (@next_semester,'20982',2098,'2099-01-11','2099-05-30');
@@ -47,8 +48,6 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
 
     private const string ApproveSyllabus =
         "UPDATE syllabuses SET status='APPROVED',approved_by=@other,approved_at=now() WHERE id=@syllabus;";
-
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Theory]
     [InlineData("semesters_code_check", "UPDATE semesters SET code='2026-1' WHERE id=@semester")]
@@ -212,57 +211,5 @@ public sealed class ModuleTableConstraintTests(DatabaseFixture database)
     {
         await using var transaction = await BeginWithValidRowsAsync();
         Assert.True(await ExecuteAsync(transaction, sql) > 0);
-    }
-
-    private async Task AssertRefusedAsync(string constraint, string sql)
-    {
-        await using var transaction = await BeginWithValidRowsAsync();
-        var error = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(transaction, sql));
-        Assert.Equal(constraint, error.ConstraintName);
-    }
-
-    private async Task<TestTransaction> BeginWithValidRowsAsync()
-    {
-        Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the module table tests.");
-        var connection = await database.Source.OpenConnectionAsync(Cancel);
-        var transaction = new TestTransaction(connection, await connection.BeginTransactionAsync(Cancel), CreateIds());
-        await ExecuteAsync(transaction, ValidRows);
-        return transaction;
-    }
-
-    private Dictionary<string, Guid> CreateIds()
-    {
-        string[] created = ["semester", "next_semester", "major", "course", "student", "file", "plan", "section", "council",
-            "thesis", "output", "program", "plo", "syllabus", "clo", "missing"];
-        var ids = created.ToDictionary(name => name, _ => Guid.NewGuid());
-        ids.Add("faculty", database.OwnFaculty);
-        ids.Add("department", database.OwnDepartment);
-        ids.Add("lecturer", database.UserFor("Lecturer"));
-        ids.Add("other", database.UserFor("Dean"));
-        return ids;
-    }
-
-    private static async Task<int> ExecuteAsync(TestTransaction transaction, string sql)
-    {
-        await using var command = CreateCommand(transaction, sql);
-        return await command.ExecuteNonQueryAsync(Cancel);
-    }
-
-    private static NpgsqlCommand CreateCommand(TestTransaction transaction, string sql)
-    {
-        var command = new NpgsqlCommand(sql, transaction.Connection, transaction.Transaction);
-        foreach (var (name, id) in transaction.Ids) command.Parameters.AddWithValue(name, id);
-        return command;
-    }
-
-    /// <summary>Everything a test writes is rolled back when it ends.</summary>
-    private sealed record TestTransaction(NpgsqlConnection Connection, NpgsqlTransaction Transaction,
-        Dictionary<string, Guid> Ids) : IAsyncDisposable
-    {
-        public async ValueTask DisposeAsync()
-        {
-            await Transaction.DisposeAsync();
-            await Connection.DisposeAsync();
-        }
     }
 }

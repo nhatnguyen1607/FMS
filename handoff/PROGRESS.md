@@ -22,19 +22,21 @@ Update this file in the same commit as the work it describes.
 - Notifications: every person reads their own messages, opens the record behind one and marks them as read. A bell shows the unread count on every screen.
 - History: Admin IT reads and filters `audit_logs`, with the old and new values in Vietnamese. Quotas and hours stay hidden there.
 - Excel export of lecturers, a teaching plan, theses, research outputs, syllabuses and yearly hours, with the filters of the list (a plan is always complete) and at most 5,000 rows. FMS writes the files itself, without a package.
+- Tables of E-Office, laboratories, advising, student research and conferences, with constraint tests. Admin IT can give a Vice Dean the facilities portfolio.
 - The first dashboard was removed. It is still in the Git history.
 
 ## Next
 
 Stop after each step so the result can be reviewed.
 
-1. Student research and conferences wait until the school describes them. They have no tables and no code.
+1. E-Office, then laboratories, advising, student research and conferences, one complete module at a time.
 2. The dashboard, then connections to outside systems.
 
 ## Decisions
 
 - One backend made of separate modules, one database, one schema, foundation tables shared by foreign key.
-- A table is added only when a document asks for it and its module is being built. The 19 tables of the current phase were approved and created together.
+- A table is added only when a document asks for it and its module is being built. The first 19 module tables were approved and created together, and so were the 16 of the remaining modules.
+- Student research and conferences are built last and on sample data. They may change when the school describes them.
 - A student who takes a thesis again in a later semester failed the earlier one. Every attempt is kept.
 - A department head sees the missing hours of lecturers in their own department. A Dean may reopen an approved teaching plan with a reason.
 - Database, backend and frontend start separately.

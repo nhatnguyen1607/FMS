@@ -3,6 +3,7 @@
 Accounts owns the public tables `users`, `assignments` and `audit_logs`. The audit table accepts inserts only. Google identity matching keeps existing user IDs. A session requires an active user and at least one assignment. Access follows the selected assignment.
 
 - Only an Admin grants and revokes assignments, for every role and the whole school. An Admin also blocks and unblocks people, and cannot block themselves or revoke their own Admin assignment.
+- A Vice Dean has one portfolio: training, research or facilities. The facilities portfolio approves laboratory bookings (document 04).
 - A Dean only reads the people of their faculty, excluding administrators.
 - `PeopleReceiver` saves the staff code, email, name and department that the school sent. New people get no role. Roles, status and people who are no longer sent stay. An email that belongs to another staff code is refused.
 - For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. The next data of the school replaces it.

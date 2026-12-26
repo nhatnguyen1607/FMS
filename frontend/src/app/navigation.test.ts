@@ -117,6 +117,13 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('Secretary'), readView('/my-teaching', null))).toEqual({ area: 'account' });
   });
 
+  test('the Vice Dean for facilities has no screens of the other portfolios', () => {
+    const facilities = { role: 'ViceDean', portfolio: 'facilities' } as const;
+    for (const address of ['/teaching-plans', `/theses/${ownId}`, '/research-outputs']) {
+      expect(resolveView(facilities, readView(address, null))).toEqual({ area: 'account' });
+    }
+  });
+
   test('theses and councils open for every role except the Vice Dean for research', () => {
     const thesis = readView(`/theses/${ownId}`, null);
     expect(resolveView(activeAs('Lecturer'), thesis)).toEqual({ area: 'theses', id: ownId });

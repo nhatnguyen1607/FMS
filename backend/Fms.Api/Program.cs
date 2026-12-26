@@ -1,9 +1,12 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Fms.Accounts;
+using Fms.Advising;
 using Fms.Catalog;
+using Fms.EOffice;
 using Fms.Faculties;
 using Fms.Files;
+using Fms.Labs;
 using Fms.Lecturers;
 using Fms.Notifications;
 using Fms.Research;
@@ -66,7 +69,8 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
     await DatabaseMigrator.ApplyAsync(database, typeof(AccountsModule).Assembly, typeof(FacultiesModule).Assembly,
         typeof(LecturersModule).Assembly, typeof(CatalogModule).Assembly, typeof(FilesModule).Assembly,
         typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
-        typeof(ResearchModule).Assembly, typeof(SyllabusesModule).Assembly);
+        typeof(ResearchModule).Assembly, typeof(SyllabusesModule).Assembly,
+        typeof(EOfficeModule).Assembly, typeof(LabsModule).Assembly, typeof(AdvisingModule).Assembly);
     await SchoolDataReceiver.ReceiveAsync(app.Services, app.Logger, app.Lifetime.ApplicationStopping);
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
