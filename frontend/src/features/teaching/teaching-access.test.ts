@@ -6,7 +6,7 @@ const training = (role: Role) => ({ role, portfolio: role === 'ViceDean' ? 'trai
 const researchViceDean = { role: 'ViceDean', portfolio: 'research' } as const;
 
 describe('teaching access', () => {
-  test.each<Role>(['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary'])('%s sees the plans', role => {
+  test.each<Role>(['Dean', 'ViceDean', 'DepartmentHead', 'Secretary'])('%s sees the plans', role => {
     expect(canSeePlans(training(role))).toBe(true);
   });
 
@@ -14,6 +14,8 @@ describe('teaching access', () => {
     expect(canSeePlans(training('Lecturer'))).toBe(false);
     expect(hasOwnTeaching(training('Lecturer'))).toBe(true);
   });
+
+  test('Admin IT sees no plans', () => expect(canSeePlans(training('Admin'))).toBe(false));
 
   test('the Vice Dean for research sees nothing', () => {
     expect(canSeePlans(researchViceDean)).toBe(false);

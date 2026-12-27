@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { canExportTheses, canRegister, canSeeTheses } from './thesis-access';
 
-test('only the Vice Dean for research has no theses', () => {
+test('the Vice Dean for research and Admin IT have no theses', () => {
   expect(canSeeTheses({ role: 'ViceDean', portfolio: 'research' })).toBe(false);
+  expect(canSeeTheses({ role: 'Admin', portfolio: null })).toBe(false);
   expect(canSeeTheses({ role: 'ViceDean', portfolio: 'training' })).toBe(true);
   expect(canSeeTheses({ role: 'Lecturer', portfolio: null })).toBe(true);
 });

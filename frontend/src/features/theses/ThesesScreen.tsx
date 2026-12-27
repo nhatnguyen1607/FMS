@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import type { Role } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -36,9 +36,7 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
   onQueryChange: Dispatch<SetStateAction<ThesesQuery>>;
   onOpen: (view: ThesisView) => void;
 }) {
-  const isAdmin = active.role === 'Admin';
   const semesters = useServerData<Semester[]>('/semesters');
-  const faculties = useServerData<{ id: string; name: string }[]>(isAdmin ? '/faculties' : null);
   const options = useServerData<ThesisOptions>('/theses/options');
   const current = currentSemester(semesters.data ?? [], todayText());
   const theses = useServerData<ThesisPage>(semesters.data ? thesesPath(query, current?.id) : null);
@@ -75,13 +73,12 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
   const showExportAction = Boolean(semesters.data && canExportTheses(active.role));
 
   return <>
-    <ScreenMessages action={{ notice: action.notice || (action.error ? '' : arrivalNotice), error: action.error }} sources={[semesters, faculties, options, theses]} />
+    <ScreenMessages action={{ notice: action.notice || (action.error ? '' : arrivalNotice), error: action.error }} sources={[semesters, options, theses]} />
     {theses.data && <MilestoneStrip counts={theses.data.counts} query={query} onChoose={change} />}
     {semesters.data && options.data && <FilterBar label="Bộ lọc khóa luận" total={theses.data?.total} noun={noun} active={hasFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm khóa luận" placeholder="Sinh viên, đề tài hoặc giảng viên" value={searchText} onChange={setSearchText} />
       <SemesterFilter semesters={semesters.data} value={semesterId} allLabel="Tất cả học kỳ" onChange={id => change({ semesterId: id })} />
-      {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
-      {active.role !== 'DepartmentHead' && <DepartmentFilter departments={options.data.departments} facultyId={isAdmin ? query.facultyId : active.facultyId}
+      {active.role !== 'DepartmentHead' && <DepartmentFilter departments={options.data.departments} facultyId={active.facultyId}
         value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
       <label>Kết quả
         <select value={query.status} onChange={event => change({ ...everyGroup, status: event.target.value as '' | ThesisStatus })}>
@@ -100,7 +97,7 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
     {theses.data && <section className="workspace-panel" aria-label="Danh sách khóa luận" aria-busy={theses.loading}>
       {theses.data.items.length > 0
         ? <>
-          <ThesesTable theses={theses.data.items} showFaculty={isAdmin} showSemester={semesterId === ''} onOpen={onOpen} />
+          <ThesesTable theses={theses.data.items} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={theses.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
         : <p className="workspace-empty">{describeEmptyList(active.role, semesters.data?.length === 0, hidesPartOfSemester(query))}</p>}
@@ -116,15 +113,14 @@ function describeEmptyList(role: Role, withoutSemesters: boolean, filtered: bool
   return role === 'Lecturer' ? 'Học kỳ này bạn chưa hướng dẫn, phản biện hoặc ngồi hội đồng khóa luận nào.' : 'Học kỳ này chưa có khóa luận.';
 }
 
-function ThesesTable({ theses, showFaculty, showSemester, onOpen }: {
-  theses: ThesisSummary[]; showFaculty: boolean; showSemester: boolean; onOpen: (view: ThesisView) => void;
+function ThesesTable({ theses, showSemester, onOpen }: {
+  theses: ThesisSummary[]; showSemester: boolean; onOpen: (view: ThesisView) => void;
 }) {
   return <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng danh sách khóa luận">
     <table className="workspace-table workspace-stack-table theses-table">
       <thead><tr>
         <th scope="col">Sinh viên</th>
         <th scope="col">Đề tài</th>
-        {showFaculty && <th scope="col">Khoa</th>}
         <th scope="col">Bộ môn</th>
         {showSemester && <th scope="col">Học kỳ</th>}
         <th scope="col">Hướng dẫn</th>
@@ -138,7 +134,6 @@ function ThesesTable({ theses, showFaculty, showSemester, onOpen }: {
           <span className="student-code">{thesis.studentCode}</span>
         </th>
         <td data-label="Đề tài">{thesis.titleVi}</td>
-        {showFaculty && <td data-label="Khoa">{thesis.facultyName}</td>}
         <td data-label="Bộ môn">{thesis.departmentName}</td>
         {showSemester && <td data-label="Học kỳ">{semesterName(thesis.semesterCode)}</td>}
         <td data-label="Hướng dẫn">{thesis.supervisor.name}</td>

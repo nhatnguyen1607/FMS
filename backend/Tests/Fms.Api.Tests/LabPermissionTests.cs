@@ -19,9 +19,9 @@ public sealed class LabPermissionTests(DatabaseFixture database)
         var booking = await lab.BookAsync();
         var readers = new (string Path, string Right)[]
         {
-            (Rooms, "read"), ($"{Rooms}/options", "book"), ($"{Rooms}/{lab.Room}", "scoped"),
+            (Rooms, "rooms"), ($"{Rooms}/options", "book"), ($"{Rooms}/{lab.Room}", "scoped"),
             ($"{Rooms}/{lab.Room}/schedule", "scoped"), (Bookings, "read"),
-            ($"{Bookings}/{booking}", "scoped"), (Reports, "read"),
+            ($"{Bookings}/{booking}", "booking"), (Reports, "read"),
         };
         var writers = new (HttpMethod Method, string Path, string Right, object? Body)[]
         {
@@ -42,13 +42,13 @@ public sealed class LabPermissionTests(DatabaseFixture database)
         };
         (HttpClient Browser, string[] Rights)[] roles =
         [
-            (lab.Admin, ["read", "scoped", "manage"]),
-            (dean, ["read", "scoped", "report"]),
-            (lab.Vice, ["read", "scoped", "decide", "report"]),
-            (head, ["read", "scoped", "book", "report"]),
-            (lab.Author, ["read", "scoped", "book", "report"]),
-            (lab.Secretary, ["read", "scoped", "book", "decide", "report", "handle"]),
-            (foreign, ["read", "book", "decide", "report", "handle"]),
+            (lab.Admin, ["rooms", "scoped", "manage"]),
+            (dean, ["rooms", "read", "scoped", "booking", "report"]),
+            (lab.Vice, ["rooms", "read", "scoped", "booking", "decide", "report"]),
+            (head, ["rooms", "read", "scoped", "booking", "book", "report"]),
+            (lab.Author, ["rooms", "read", "scoped", "booking", "book", "report"]),
+            (lab.Secretary, ["rooms", "read", "scoped", "booking", "book", "decide", "report", "handle"]),
+            (foreign, ["rooms", "read", "book", "decide", "report", "handle"]),
             (unrelated, []),
         ];
 
@@ -58,7 +58,7 @@ public sealed class LabPermissionTests(DatabaseFixture database)
             foreach (var (browser, rights) in roles)
             {
                 var expected = rights.Contains(right) ? HttpStatusCode.OK
-                    : browser == foreign && right == "scoped" ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
+                    : browser == foreign && right is "scoped" or "booking" ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
                 Assert.Equal(expected, await StatusAsync(browser, path));
             }
         }

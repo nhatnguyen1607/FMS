@@ -1,7 +1,7 @@
 import type { Role } from '../../shared/roles';
 
 const academicRoles: Role[] = ['Dean', 'ViceDean', 'DepartmentHead', 'Lecturer'];
-const listRoles: Role[] = ['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Secretary'];
+const listRoles: Role[] = ['Dean', 'ViceDean', 'DepartmentHead', 'Secretary'];
 
 export function canListLecturers(activeRole: Role): boolean {
   return listRoles.includes(activeRole);

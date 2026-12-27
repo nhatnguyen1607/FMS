@@ -55,10 +55,9 @@ public sealed class WorkloadRuleTests(DatabaseFixture database)
         }
         Assert.True((await ReadRulesAsync(scenario.Secretary)).GetProperty("canEdit").GetBoolean());
 
-        var path = $"{RulesPath}?academicYear={Year}&facultyId={scenario.Faculty}";
-        Assert.Equal(11, (await ThesisScenario.GetAsync(database.Admin, path)).GetProperty("rules").GetArrayLength());
-        Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(database.Dean, path));
-        Assert.Equal(HttpStatusCode.BadRequest, await ResearchScenario.StatusAsync(database.Admin, $"{RulesPath}?academicYear={Year}"));
+        var path = $"{RulesPath}?academicYear={Year}";
+        Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(database.Admin, path));
+        Assert.Equal(database.OwnFaculty, (await ReadRulesAsync(database.Dean)).GetProperty("facultyId").GetGuid());
     }
 
     [Fact]

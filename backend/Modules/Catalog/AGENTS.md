@@ -15,10 +15,9 @@ Everyone who signed in may read the semesters. Nobody writes any of these tables
 
 | Role | Reads courses | Reads programmes |
 | --- | --- | --- |
-| Admin | Whole school | Whole school |
 | Dean, ViceDean for training, Secretary | Own faculty | Own faculty |
 | DepartmentHead | Own department | Own faculty |
-| ViceDean for research, Lecturer | No | No |
+| ViceDean for research, Lecturer, Admin | No | No |
 
 ## Interfaces
 

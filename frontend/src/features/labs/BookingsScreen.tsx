@@ -4,7 +4,7 @@ import { DateInput } from '../../shared/DateInput';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { nameWithCode } from '../../shared/names';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -21,7 +21,6 @@ import {
   canApproveBookings,
   canBookLabs,
   canFilterBookingsByDepartment,
-  canManageRooms,
 } from './labs-access';
 import { bookingStatuses } from './labs-api';
 import type {
@@ -29,7 +28,6 @@ import type {
   BookingPage,
   BookingStatus,
   DepartmentOption,
-  NamedRef,
   RoomPage,
 } from './labs-api';
 import {
@@ -59,7 +57,6 @@ export function BookingsScreen({ active, query, initialRoomId, onRoomTaken, onQu
   onQueryChange: Dispatch<SetStateAction<BookingsQuery>>;
   onOpen: OpenView;
 }) {
-  const isAdmin = canManageRooms(active);
   const mayBook = canBookLabs(active);
   const mayApprove = canApproveBookings(active);
   const showsDepartment = active.role !== 'Lecturer';
@@ -67,8 +64,7 @@ export function BookingsScreen({ active, query, initialRoomId, onRoomTaken, onQu
   const invalidRange = isInvalidDateRange(query);
 
   const bookings = useServerData<BookingPage>(bookingsPath(query));
-  const rooms = useServerData<RoomPage>(roomOptionsListPath(isAdmin ? query.facultyId : undefined));
-  const faculties = useServerData<NamedRef[]>(isAdmin ? '/faculties' : null);
+  const rooms = useServerData<RoomPage>(roomOptionsListPath);
   const departments = useServerData<DepartmentOption[]>(filtersByDepartment ? '/lecturers/departments' : null);
   const action = useAction();
   const [creating, setCreating] = useState(() => mayBook && initialRoomId !== null);
@@ -104,7 +100,7 @@ export function BookingsScreen({ active, query, initialRoomId, onRoomTaken, onQu
   const filtered = hasActiveFilters(query);
 
   return <>
-    <ScreenMessages action={visibleAction} sources={[faculties, departments, rooms, bookings]} />
+    <ScreenMessages action={visibleAction} sources={[departments, rooms, bookings]} />
     {invalidRange && <p className="workspace-load-error" role="alert">Từ ngày phải trước hoặc bằng đến ngày.</p>}
     {createdResult && (
       <BookingWarnings
@@ -149,10 +145,9 @@ export function BookingsScreen({ active, query, initialRoomId, onRoomTaken, onQu
             {stations.map(([status]) => <option value={status} key={status}>{bookingStatuses[status].label}</option>)}
           </select>
         </label>
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '', roomId: '' })} />}
         {filtersByDepartment && <DepartmentFilter
           departments={departments.data ?? []}
-          facultyId={isAdmin ? query.facultyId : active.facultyId}
+          facultyId={active.facultyId}
           value={query.departmentId}
           onChange={departmentId => change({ departmentId })} />}
         <label>Từ ngày

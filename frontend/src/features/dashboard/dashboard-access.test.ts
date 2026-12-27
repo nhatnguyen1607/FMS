@@ -114,12 +114,12 @@ describe('dashboardBlocksFor', () => {
     });
   });
 
-  test('Admin IT never sees hours, grades, warnings, chart, or pending approvals', () => {
+  test('Admin IT only sees the rooms with broken equipment', () => {
     const blocks = dashboardBlocksFor({ role: 'Admin', portfolio: null });
     expect(blocks).toEqual({
       cards: [],
       chart: false,
-      alerts: ['overdue-requests', 'late-theses', 'broken-equipment'],
+      alerts: ['rooms-with-broken-equipment'],
       pending: [],
       week: false,
       graduationNote: false,

@@ -3,15 +3,11 @@ using Fms.Shared.Interfaces;
 namespace Fms.Lecturers.Models;
 
 /// <summary>Everybody in a faculty may read its numbers. The Secretary enters them and the Dean approves them.</summary>
-internal sealed record RuleScope(Guid? FacultyId, bool CanEdit, bool CanApprove)
+internal sealed record RuleScope(Guid FacultyId, bool CanEdit, bool CanApprove)
 {
-    /// <summary>A null faculty means that the person may choose one.</summary>
-    internal static RuleScope? For(Assignment active) => active switch
-    {
-        { Role: "Admin" } => new(null, false, false),
-        { FacultyId: null } => null,
-        _ => new(active.FacultyId, active.Role == "Secretary", active.Role == "Dean"),
-    };
+    internal static RuleScope? For(Assignment active) => active.FacultyId is { } faculty
+        ? new(faculty, active.Role == "Secretary", active.Role == "Dean")
+        : null;
 }
 
 /// <summary>Quotas are only for the person and the Dean (NFR-SEC-01). A department head sees missing hours and nothing else.</summary>

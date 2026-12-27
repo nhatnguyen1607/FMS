@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { nameWithCode } from '../../shared/names';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -11,9 +11,9 @@ import type { Assignment } from '../../shared/session';
 import { StatusStrip } from '../../shared/StatusStrip';
 import { useAction } from '../../shared/use-action';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
-import { canHandleReports, canManageRooms } from './labs-access';
+import { canHandleReports } from './labs-access';
 import { reportStatuses } from './labs-api';
-import type { NamedRef, ReportCounts, ReportItem, ReportPage, ReportStatus } from './labs-api';
+import type { ReportCounts, ReportItem, ReportPage, ReportStatus } from './labs-api';
 import { emptyReportsQuery, reportsPath } from './labs-query';
 import type { ReportStatusFilter, ReportsQuery } from './labs-query';
 import { EquipmentConditionBadge, ReportStatusBadge, RoomLink } from './LabsParts';
@@ -34,9 +34,7 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
   onQueryChange: Dispatch<SetStateAction<ReportsQuery>>;
   onOpen: OpenView;
 }) {
-  const isAdmin = canManageRooms(active);
   const reports = useServerData<ReportPage>(reportsPath(query, reportId));
-  const faculties = useServerData<NamedRef[]>(isAdmin ? '/faculties' : null);
   const action = useAction();
   const [handling, setHandling] = useState<{ mode: 'start' | 'finish'; report: ReportItem } | null>(null);
 
@@ -61,7 +59,7 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
   const busy = action.busy || reports.loading || reports.error !== '';
 
   return <>
-    <ScreenMessages action={action} sources={[faculties, reports]} />
+    <ScreenMessages action={action} sources={[reports]} />
     {reportId === null && <>
       {reports.data && <StatusStrip
         label="Số phiếu báo hỏng theo trạng thái"
@@ -83,7 +81,6 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
         }]} />}
       <FilterBar label="Bộ lọc phiếu báo hỏng" total={reports.data?.total} noun={noun} active={filtered} onClear={clearFilters}>
         <SearchFilter label="Tìm phiếu" placeholder="Thiết bị, phòng, mô tả hoặc người báo" value={searchText} onChange={setSearchText} />
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId })} />}
         <label>Trạng thái
           <select value={query.status} onChange={event => change({ status: event.target.value as ReportStatusFilter })}>
             <option value="">Tất cả trạng thái</option>

@@ -42,7 +42,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         using var scenario = await CreateAsync(database);
         var id = await scenario.CreateRequestAsync(pdf: ThesisScenario.Pdf());
         var browsers = new[] { scenario.Author, scenario.Head, scenario.OtherHead, scenario.Dean,
-            scenario.ForeignDean, scenario.Vice, scenario.Secretary, scenario.Admin };
+            scenario.ForeignDean, scenario.Vice, scenario.Secretary };
         foreach (var browser in browsers)
         {
             var status = browser == scenario.Author ? HttpStatusCode.OK : HttpStatusCode.NotFound;
@@ -51,6 +51,8 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         }
 
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, id, "submit")).Status);
+        foreach (var path in new[] { Requests, $"{Requests}/{id}", $"{Requests}/{id}/file", $"{Requests}/departments", $"{Requests}/students", Delegations })
+            Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Admin, path));
         foreach (var browser in browsers)
         {
             var visible = browser != scenario.OtherHead && browser != scenario.ForeignDean && browser != scenario.Vice;
@@ -102,14 +104,12 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Vice, id, "reject", "Cần xem lại")).Status);
     }
 
-    [Theory]
-    [InlineData("Admin")]
-    [InlineData("Dean")]
-    public async Task An_author_only_reads_the_own_request_while_working_in_a_role_that_writes_nothing(string role)
+    [Fact]
+    public async Task An_author_only_reads_the_own_request_while_working_as_dean_and_not_at_all_as_Admin_IT()
     {
         using var scenario = await CreateAsync(database);
         var id = await scenario.CreateRequestAsync(Form(submit: true));
-        var assignment = await database.AddAssignmentAsync(scenario.AuthorId, role, scenario.Faculty);
+        var assignment = await database.AddAssignmentAsync(scenario.AuthorId, "Dean", scenario.Faculty);
         await LecturerScenario.SwitchAsync(scenario.Author, assignment);
         var detail = await scenario.ReadAsync(id);
         Assert.All(detail.GetProperty("actions").EnumerateObject(), action => Assert.False(action.Value.GetBoolean()));
@@ -117,6 +117,9 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         fields["version"] = detail.GetProperty("version").GetString()!;
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(scenario.Author, HttpMethod.Put, $"{Requests}/{id}", fields)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await scenario.MoveAsync(scenario.Author, id, "withdraw")).Status);
+        await LecturerScenario.SwitchAsync(scenario.Author, await database.AddAssignmentAsync(scenario.AuthorId, "Admin"));
+        foreach (var path in new[] { Requests, $"{Requests}/{id}" })
+            Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Author, path));
     }
 
     [Fact]
@@ -158,7 +161,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         Assert.Equal(Done, (await SendAsync(scenario.Author, HttpMethod.Put, $"{Requests}/{id}", form)).Status);
         rows = await ReadHistoryRowsAsync();
         Assert.All(rows, row => Assert.DoesNotContain(secret, row.ToString(), StringComparison.Ordinal));
-        Assert.Contains("Đơn đã gửi", rows[0].GetProperty("newValue").ToString(), StringComparison.Ordinal);
+        Assert.All(rows, row => Assert.True(row.GetProperty("valuesHidden").GetBoolean()));
         Assert.StartsWith("Đơn đã gửi (DT-", rows[0].GetProperty("recordName").GetString(), StringComparison.Ordinal);
 
         async Task<JsonElement[]> ReadHistoryRowsAsync() =>
@@ -212,7 +215,7 @@ public sealed class RequestPermissionTests(DatabaseFixture database)
         var colleagueActions = (await scenario.ReadAsync(id, secondSecretary)).GetProperty("actions");
         Assert.True(colleagueActions.GetProperty("canEdit").GetBoolean());
         Assert.False(colleagueActions.GetProperty("canSubmit").GetBoolean());
-        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(scenario.Admin, $"{Requests}/{id}"));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Admin, $"{Requests}/{id}"));
         Assert.Equal(JsonValueKind.Null, (await scenario.ReadAsync(id, scenario.Secretary)).GetProperty("department").ValueKind);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Secretary, id, "submit", version: await scenario.VersionAsync(id, scenario.Secretary))).Status);
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Dean, id, "approve", version: await scenario.VersionAsync(id, scenario.Secretary))).Status);

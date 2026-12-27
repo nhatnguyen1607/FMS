@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '../../shared/Dialogs';
 import { formatNumber } from '../../shared/format-number';
-import { FacultyFilter } from '../../shared/ListFilters';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { academicYearName } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
-import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { useAction } from '../../shared/use-action';
 import { YearFilter } from '../../shared/YearFilter';
@@ -16,21 +14,18 @@ import { RulesTables } from './RulesTables';
 import { useYears } from './use-years';
 import type { RuleSheet } from './workloads-api';
 
-/** The numbers of one faculty for one year. Admin IT chooses the faculty, everybody else sees the own one. */
-export function RulesScreen({ active }: { active: Assignment }) {
-  const isAdmin = active.role === 'Admin';
+/** The numbers of one faculty for one year. */
+export function RulesScreen() {
   const { semesters, years, currentYear } = useYears();
-  const faculties = useServerData<{ id: string; name: string }[]>(isAdmin ? '/faculties' : null);
   const [chosenYear, setChosenYear] = useState('');
-  const [facultyId, setFacultyId] = useState('');
   const [step, setStep] = useState<'edit' | 'approve' | null>(null);
   const action = useAction();
   const year = chosenYear || currentYear;
-  const isReady = year !== '' && (!isAdmin || facultyId !== '');
-  const path = isReady ? `/faculty-rules?academicYear=${year}${isAdmin ? `&facultyId=${facultyId}` : ''}` : null;
+  const isReady = year !== '';
+  const path = isReady ? `/faculty-rules?academicYear=${year}` : null;
   const loaded = useServerData<RuleSheet>(path);
   // The sheet of the year before stays in memory while the next one loads. It must not be edited under the new heading.
-  const sheet = isReady && loaded.data && String(loaded.data.academicYear) === year && (!isAdmin || loaded.data.facultyId === facultyId) ? loaded.data : null;
+  const sheet = isReady && loaded.data && String(loaded.data.academicYear) === year ? loaded.data : null;
   const busy = action.busy || loaded.loading;
 
   function finish() {
@@ -52,11 +47,10 @@ export function RulesScreen({ active }: { active: Assignment }) {
 
   const counts = countRules(sheet?.rules ?? []);
   return <>
-    <ScreenMessages action={action} sources={[semesters, faculties, loaded]} />
+    <ScreenMessages action={action} sources={[semesters, loaded]} />
     {years.length > 0 && step !== 'edit' && <div className="workspace-toolbar rules-toolbar" role="group" aria-label="Chọn năm học">
       <div className="workspace-filters">
         <YearFilter years={years} value={year} onChange={setChosenYear} />
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={facultyId} onChange={setFacultyId} />}
       </div>
       {sheet && <div className="workspace-filter-meta">
         <div className="workspace-inline" role="status">
@@ -67,7 +61,6 @@ export function RulesScreen({ active }: { active: Assignment }) {
       </div>}
     </div>}
     {semesters.data && years.length === 0 && <NoYears />}
-    {isAdmin && facultyId === '' && years.length > 0 && <p className="workspace-panel workspace-empty rules-choose">Chọn một Khoa để xem hệ số.</p>}
     {sheet?.isClosed && <p className="workspace-notice tone-success rules-notice">Năm học này đã chốt giờ nên các số không thay đổi được nữa.</p>}
     {sheet && step === 'edit' && <RulesForm sheet={sheet} action={action} onDone={finish} onCancel={() => setStep(null)} />}
     {sheet && step !== 'edit' && <>

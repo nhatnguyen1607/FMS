@@ -3,7 +3,7 @@ import { emptyClassesQuery, emptyGradesQuery, emptyResultsQuery } from '../featu
 import { emptySyllabusesQuery } from '../features/curriculum/syllabuses-query';
 import { dashboardAddressesFor } from '../features/dashboard/dashboard-sources';
 import { emptyRequestsQuery } from '../features/eoffice/eoffice-query';
-import { emptyBookingsQuery, emptyReportsQuery } from '../features/labs/labs-query';
+import { emptyBookingsQuery, emptyReportsQuery, emptyRoomsQuery } from '../features/labs/labs-query';
 import { emptyOutputsQuery } from '../features/research/research-query';
 import { emptyConferencesQuery, emptyProjectsQuery } from '../features/student-research/student-research-query';
 import { emptyPlansQuery } from '../features/teaching/plans-query';
@@ -44,6 +44,7 @@ const emptyQueries: Record<string, AddressQuery> = {
   'student-projects': emptyProjectsQuery,
   conferences: emptyConferencesQuery,
   'lab-bookings': emptyBookingsQuery,
+  labs: emptyRoomsQuery,
 };
 
 describe('dashboard links', () => {

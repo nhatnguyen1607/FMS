@@ -16,7 +16,7 @@ internal static class ReportEndpoints
     {
         var reports = api.MapGroup("/reports");
         reports.MapGet("", (HttpContext http, ReportReader reader, CancellationToken ct) =>
-            ReadAsync(http, async scope => LabFilter.Read(http.Request.Query, Statuses) is { } filter
+            ReadUseAsync(http, async scope => LabFilter.Read(http.Request.Query, Statuses) is { } filter
                 ? Results.Ok(await reader.ListAsync(filter, scope, ct)) : BadFilter()));
         reports.MapPost("", (ReportInput input, HttpContext http, ReportChanges store, CancellationToken ct) =>
             WriteAsync(http, LabRules.CanReport, async scope => AnswerNew(await store.CreateAsync(input, scope, GetActor(http), ct))));

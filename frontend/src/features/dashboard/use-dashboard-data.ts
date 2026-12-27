@@ -19,6 +19,7 @@ import type {
   DashboardProjectItem,
   DashboardReportItem,
   DashboardRequestItem,
+  DashboardRoomItem,
   DashboardRuleSheet,
   DashboardStudentsPage,
   DashboardSyllabusItem,
@@ -102,6 +103,9 @@ export function useDashboardData(active: Assignment) {
   const brokenEquipment = useServerData<Page<DashboardReportItem>>(
     hasAlert('broken-equipment') ? alertSpecs['broken-equipment'].requestPath(ctx) : null,
   );
+  const brokenRooms = useServerData<Page<DashboardRoomItem>>(
+    hasAlert('rooms-with-broken-equipment') ? alertSpecs['rooms-with-broken-equipment'].requestPath(ctx) : null,
+  );
 
   const pendingRequests = useServerData<Page<DashboardRequestItem>>(
     hasPending('requests') ? pendingSpecs.requests.requestPath(ctx) : null,
@@ -160,6 +164,7 @@ export function useDashboardData(active: Assignment) {
       'overdue-councils': overdueCouncils,
       'late-theses': lateTheses,
       'broken-equipment': brokenEquipment,
+      'rooms-with-broken-equipment': brokenRooms,
       'advised-warned': warnedStudents,
     },
     pending: {

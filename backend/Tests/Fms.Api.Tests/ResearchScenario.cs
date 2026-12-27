@@ -129,7 +129,7 @@ internal sealed class ResearchScenario
 
     internal static Task<JsonElement> GetAsync(HttpClient browser, string path) => browser.GetFromJsonAsync<JsonElement>(path, Cancel);
 
-    internal Task<JsonElement> ReadAsync(Guid id, HttpClient? browser = null) => GetAsync(browser ?? database.Admin, $"{OutputsPath}/{id}");
+    internal Task<JsonElement> ReadAsync(Guid id, HttpClient? browser = null) => GetAsync(browser ?? Dean, $"{OutputsPath}/{id}");
 
     internal async Task<string> ReadVersionAsync(Guid id) => (await ReadAsync(id)).GetProperty("version").GetString()!;
 

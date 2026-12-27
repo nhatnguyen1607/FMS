@@ -36,8 +36,9 @@ public sealed class LabBookingTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(colleague, path));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(otherFaculty, path));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(otherPortfolio, path));
-        foreach (var reader in new[] { head, lab.Author, lab.Secretary, lab.Vice, dean, lab.Admin })
+        foreach (var reader in new[] { head, lab.Author, lab.Secretary, lab.Vice, dean })
             Assert.Equal(HttpStatusCode.OK, await StatusAsync(reader, path));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(lab.Admin, path));
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(head, HttpMethod.Put, path, lab.Draft())).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(dean, HttpMethod.Post, $"{path}/approve", new { version })).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(lab.Author, HttpMethod.Post, $"{path}/approve", new { version })).Status);
@@ -134,9 +135,8 @@ public sealed class LabBookingTests(DatabaseFixture database)
             lab.Draft(room: other, version: await VersionAsync(lab.Author, path)))).Status);
         Assert.Equal(other, (await GetAsync(lab.Author, path)).GetProperty("room").GetProperty("id").GetGuid());
         Assert.DoesNotContain("lab_booking.edited", await RequestWorkflowTests.KindsAsync(lab.Author, id));
-        var history = await GetAsync(lab.Admin, $"/api/v1/audit-logs?recordType=lab_bookings&search=Other-{lab.Code}");
-        var edit = history.GetProperty("items").EnumerateArray().First(row => row.GetProperty("action").GetString() == "lab_booking.edited");
-        var (before, after) = (edit.GetProperty("oldValue"), edit.GetProperty("newValue"));
+        var edit = (await database.ReadHistoryAsync(id)).Single(row => row.Action == "lab_booking.edited");
+        var (before, after) = (edit.Old!.Value, edit.New!.Value);
         Assert.Equal(["roomId"], after.EnumerateObject()
             .Where(field => field.Value.ToString() != before.GetProperty(field.Name).ToString()).Select(field => field.Name));
 

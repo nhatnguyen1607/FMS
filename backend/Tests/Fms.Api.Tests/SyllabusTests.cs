@@ -13,11 +13,12 @@ public sealed class SyllabusTests(DatabaseFixture database)
         var scenario = await SyllabusScenario.CreateAsync(database);
         var id = await scenario.CreateDraftAsync();
         var paths = new[] { $"{SyllabusesPath}/courses/{scenario.Course}", $"{SyllabusesPath}/{id}/file" };
-        foreach (var browser in new[] { database.Admin, scenario.Dean, scenario.ViceDean, scenario.Secretary, scenario.Head, scenario.Lecturer })
+        foreach (var browser in new[] { scenario.Dean, scenario.ViceDean, scenario.Secretary, scenario.Head, scenario.Lecturer })
             foreach (var path in paths) Assert.Equal(HttpStatusCode.OK, await ResearchScenario.StatusAsync(browser, path));
         foreach (var browser in new[] { scenario.OtherLecturer, scenario.OtherHead, database.SignIn(database.UserFor("Dean")) })
             foreach (var path in paths) Assert.Equal(HttpStatusCode.NotFound, await ResearchScenario.StatusAsync(browser, path));
-        foreach (var path in paths.Append(SyllabusesPath)) Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(scenario.ResearchViceDean, path));
+        foreach (var browser in new[] { database.Admin, scenario.ResearchViceDean })
+            foreach (var path in paths.Append(SyllabusesPath)) Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(browser, path));
     }
 
     [Fact]

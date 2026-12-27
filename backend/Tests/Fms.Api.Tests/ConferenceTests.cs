@@ -45,10 +45,12 @@ public sealed class ConferenceTests(DatabaseFixture database)
             Assert.Equal(Unauthorized, await DatabaseFixture.WriteAsync(guest, method, route, new { version = first }));
             Assert.Equal(BadRequest, (await SendAsync(s.Secretary, method, route, new { version = first }, false)).Status);
         }
-        HttpClient[] actors = [s.Teacher, s.Training, s.Head, s.OtherHead, s.Vice, s.Dean, s.Secretary, database.Admin, database.Dean];
+        foreach (var route in new[] { Conferences, path, path + "/plan", path + "/proceedings" })
+            Assert.Equal(Forbidden, await StatusAsync(database.Admin, route));
+        HttpClient[] actors = [s.Teacher, s.Training, s.Head, s.OtherHead, s.Vice, s.Dean, s.Secretary, database.Dean];
         foreach (var actor in actors)
         {
-            var visible = actor == s.Secretary || actor == s.Dean || actor == s.Vice || actor == database.Admin;
+            var visible = actor == s.Secretary || actor == s.Dean || actor == s.Vice;
             var denied = visible ? Forbidden : NotFound;
             Assert.Equal(visible ? OK : NotFound, await StatusAsync(actor, path));
             Assert.Equal(visible ? 1 : 0, (await GetAsync(actor, $"{Conferences}?facultyId={s.Faculty}")).GetProperty("total").GetInt32());
@@ -79,7 +81,7 @@ public sealed class ConferenceTests(DatabaseFixture database)
             ("waiting", s.DeanId), ("approved", s.SecretaryId));
         foreach (var actor in actors)
         {
-            var plan = actor == s.Secretary || actor == s.Dean || actor == s.Vice || actor == database.Admin;
+            var plan = actor == s.Secretary || actor == s.Dean || actor == s.Vice;
             Assert.Equal(plan ? OK : NotFound, await StatusAsync(actor, path + "/plan"));
             Assert.Equal(actor == database.Dean ? NotFound : OK, await StatusAsync(actor, path + "/proceedings"));
             if (actor == database.Dean) continue;

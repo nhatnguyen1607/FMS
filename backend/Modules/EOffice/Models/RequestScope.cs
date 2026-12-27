@@ -14,7 +14,6 @@ internal sealed record RequestScope(Guid Person, Assignment Active)
             WHEN 'Secretary' THEN r.created_by=@person OR (r.faculty_id=@faculty AND (r.kind='REFERRAL' OR {Submitted}))
             WHEN 'Dean' THEN r.faculty_id=@faculty AND {Submitted}
             WHEN 'ViceDean' THEN r.created_by=@person OR (r.faculty_id=@faculty AND @delegated AND {Submitted})
-            WHEN 'Admin' THEN {Submitted}
             ELSE false
         END
         """;

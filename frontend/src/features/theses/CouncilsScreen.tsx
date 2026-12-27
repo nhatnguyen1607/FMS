@@ -4,7 +4,7 @@ import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
 import type { Page } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import { reviewStatuses } from '../../shared/review-statuses';
 import type { ReviewStatus } from '../../shared/review-statuses';
@@ -32,9 +32,7 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<CouncilsQuery>>;
   onOpen: (view: ThesisView) => void;
 }) {
-  const isAdmin = active.role === 'Admin';
   const semesters = useServerData<Semester[]>('/semesters');
-  const faculties = useServerData<{ id: string; name: string }[]>(isAdmin ? '/faculties' : null);
   const options = useServerData<ThesisOptions>('/theses/options');
   const current = currentSemester(semesters.data ?? [], todayText());
   const councils = useServerData<Page<CouncilSummary>>(semesters.data ? councilsPath(query, current?.id) : null);
@@ -56,12 +54,11 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
   }
 
   return <>
-    <ScreenMessages action={action} sources={[semesters, faculties, options, councils]} />
+    <ScreenMessages action={action} sources={[semesters, options, councils]} />
     {semesters.data && options.data && <>
       <FilterBar label="Bộ lọc hội đồng" total={councils.data?.total} noun={noun} active={hasFilters(query)} onClear={() => onQueryChange(emptyCouncilsQuery)}>
         <SemesterFilter semesters={semesters.data} value={semesterId} allLabel="Tất cả học kỳ" onChange={id => change({ semesterId: id })} />
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
-        {!isHead && <DepartmentFilter departments={options.data.departments} facultyId={isAdmin ? query.facultyId : active.facultyId}
+        {!isHead && <DepartmentFilter departments={options.data.departments} facultyId={active.facultyId}
           value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
         <label>Trạng thái
           <select value={query.status} onChange={event => change({ status: event.target.value as '' | ReviewStatus, overdue: '' })}>
@@ -87,7 +84,7 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
     {councils.data && <section className="workspace-panel" aria-label="Danh sách hội đồng" aria-busy={councils.loading}>
       {councils.data.items.length > 0
         ? <>
-          <CouncilsTable councils={councils.data.items} showFaculty={isAdmin} showSemester={semesterId === ''} onOpen={onOpen} />
+          <CouncilsTable councils={councils.data.items} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={councils.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
         : <p className="workspace-empty">{hidesPartOfSemester(query) ? 'Không có hội đồng nào khớp bộ lọc.'
@@ -98,15 +95,14 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
   </>;
 }
 
-function CouncilsTable({ councils, showFaculty, showSemester, onOpen }: {
-  councils: CouncilSummary[]; showFaculty: boolean; showSemester: boolean; onOpen: (view: ThesisView) => void;
+function CouncilsTable({ councils, showSemester, onOpen }: {
+  councils: CouncilSummary[]; showSemester: boolean; onOpen: (view: ThesisView) => void;
 }) {
   const missing = <span className="workspace-muted">Chưa đặt</span>;
   return <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng danh sách hội đồng">
     <table className="workspace-table workspace-stack-table">
       <thead><tr>
         <th scope="col">Hội đồng</th>
-        {showFaculty && <th scope="col">Khoa</th>}
         <th scope="col">Bộ môn</th>
         {showSemester && <th scope="col">Học kỳ</th>}
         <th scope="col">Thời gian</th>
@@ -118,7 +114,6 @@ function CouncilsTable({ councils, showFaculty, showSemester, onOpen }: {
       <tbody>{councils.map(council => <tr key={council.id}>
         <th scope="row"><span className="record-name"><span className="entity-icon"><Icon name="council" size={19} /></span>
           <RecordLink view={{ area: 'councils', id: council.id }} onOpen={onOpen}>{council.name}</RecordLink></span></th>
-        {showFaculty && <td data-label="Khoa">{council.facultyName}</td>}
         <td data-label="Bộ môn">{council.departmentName}</td>
         {showSemester && <td data-label="Học kỳ">{semesterName(council.semesterCode)}</td>}
         <td data-label="Thời gian">{council.defendsAt ? formatTime(council.defendsAt) : missing}</td>

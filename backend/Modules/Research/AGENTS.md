@@ -13,11 +13,10 @@ Student research groups, their reports and results, conference plans and proceed
 
 ## Permissions
 
-`ResearchScope` decides who sees what, `OutputRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404.
+`ResearchScope` decides who sees what, `OutputRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404. Admin only manages the system and gets 403.
 
 | Role | Sees besides the own outputs | May |
 | --- | --- | --- |
-| Admin | Whole school | Nothing |
 | Secretary | Own faculty | Verify or return what waits for a check |
 | Dean, ViceDean for research | Own faculty | Approve or return what the Secretary verified, declare |
 | DepartmentHead | Own department | Declare |
@@ -36,7 +35,6 @@ Student research groups, their reports and results, conference plans and proceed
 | ViceDean for research | Register own, read and endorse in faculty | Read and endorse in faculty |
 | Dean | Read and approve in faculty | Read and approve in faculty |
 | Secretary | Read and record results in faculty | Prepare, edit and upload proceedings in faculty |
-| Admin | Read across faculties | Read across faculties |
 
 `ProposalSql` computes the state for both lists and locked changes. `Proposal.Check` also supplies the detail actions.
 Only another active research ViceDean can endorse. If none is available, the Dean fills both steps.

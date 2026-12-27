@@ -12,7 +12,6 @@ import { LecturersScreen } from './LecturersScreen';
 import './lecturers.css';
 
 function describeList({ role, facultyName, departmentName }: Session['activeAssignment']): string {
-  if (role === 'Admin') return 'Danh sách giảng viên trên toàn trường';
   if (role === 'DepartmentHead' && departmentName) return `Danh sách giảng viên của Bộ môn ${departmentName}`;
   return `Danh sách giảng viên tại ${facultyName ?? 'Khoa'}`;
 }

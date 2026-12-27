@@ -96,7 +96,7 @@ internal sealed class StudentProjectScenario(DatabaseFixture database) : IDispos
         return (status, body ?? default);
     }
 
-    internal Task<string> Version(string path) => VersionAsync(database.Admin, path);
+    internal Task<string> Version(string path) => VersionAsync(Dean, path);
 
     internal async Task<(HttpStatusCode Status, JsonElement Body)> Decide(HttpClient browser, string path, string action,
         string? version = null, string reason = "Bổ sung") =>
@@ -117,7 +117,12 @@ internal sealed class StudentProjectScenario(DatabaseFixture database) : IDispos
         Assert.All(rows, row =>
         {
             Assert.Equal(name, row.GetProperty("recordName").GetString());
-            var value = row.GetProperty("newValue");
+            Assert.True(row.GetProperty("valuesHidden").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, row.GetProperty("newValue").ValueKind);
+        });
+        Assert.All(await database.ReadHistoryAsync(Key(path)), row =>
+        {
+            var value = row.New!.Value;
             Assert.NotNull(value.GetProperty("state").GetString());
             Assert.DoesNotContain(Key(path).ToString(), value.ToString(), StringComparison.Ordinal);
             if (prefix == "student_project") Assert.StartsWith("Nguyễn An (", value.GetProperty("leader").GetString(), StringComparison.Ordinal);

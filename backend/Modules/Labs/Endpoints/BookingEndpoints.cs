@@ -17,10 +17,10 @@ internal static class BookingEndpoints
     {
         var bookings = api.MapGroup("/bookings");
         bookings.MapGet("", (HttpContext http, BookingReader reader, CancellationToken ct) =>
-            ReadAsync(http, async scope => LabFilter.Read(http.Request.Query, Statuses, bookings: true) is { } filter
+            ReadUseAsync(http, async scope => LabFilter.Read(http.Request.Query, Statuses, bookings: true) is { } filter
                 ? Results.Ok(await reader.ListAsync(filter, scope, ct)) : BadFilter()));
         bookings.MapGet("/{id:guid}", (Guid id, HttpContext http, BookingReader reader, CancellationToken ct) =>
-            ReadAsync(http, async scope => Detail(await reader.DetailAsync(id, scope, ct))));
+            ReadUseAsync(http, async scope => Detail(await reader.DetailAsync(id, scope, ct))));
 
         bookings.MapPost("", (BookingInput input, HttpContext http, BookingChanges store, CancellationToken ct) =>
             WriteAsync(http, LabRules.CanBook, async scope =>

@@ -14,20 +14,16 @@ internal static class RuleEndpoints
     {
         var api = routes.MapGroup("/api/v1/faculty-rules").RequireAuthorization();
 
-        api.MapGet("", async (short academicYear, Guid? facultyId, HttpContext http, RuleStore rules, CancellationToken ct) =>
+        api.MapGet("", async (short academicYear, HttpContext http, RuleStore rules, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            if (GetScope(http) is not { } scope) return Forbidden();
-            if (scope.FacultyId is not null && facultyId is not null && facultyId != scope.FacultyId) return Forbidden();
-            return (scope.FacultyId ?? facultyId) is { } faculty
-                ? Results.Ok(await rules.ReadAsync(faculty, academicYear, scope, ct))
-                : Error(400, "Hãy chọn một Khoa.");
+            return GetScope(http) is { } scope ? Results.Ok(await rules.ReadAsync(scope, academicYear, ct)) : Forbidden();
         });
 
         api.MapPut("", async (RuleSheetInput input, HttpContext http, RuleStore rules, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            if (GetScope(http) is not { CanEdit: true, FacultyId: { } faculty }) return Forbidden();
+            if (GetScope(http) is not { CanEdit: true, FacultyId: var faculty }) return Forbidden();
             return input.Read(out var values) is { } problem
                 ? Error(400, problem)
                 : Answer(await rules.SaveAsync(faculty, input.AcademicYear, values, new(input.Version), GetActor(http), ct));
@@ -36,7 +32,7 @@ internal static class RuleEndpoints
         api.MapPost("/approve", async (YearInput input, HttpContext http, RuleStore rules, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            return GetScope(http) is { CanApprove: true, FacultyId: { } faculty }
+            return GetScope(http) is { CanApprove: true, FacultyId: var faculty }
                 ? Answer(await rules.ApproveAsync(faculty, input.AcademicYear, new(input.Version), GetActor(http), ct))
                 : Forbidden();
         });

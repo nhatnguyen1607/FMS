@@ -55,12 +55,13 @@ public sealed class StudentProjectReviewTests(DatabaseFixture database)
         await s.CheckLogAsync(path, name, ["created", "endorsed", "returned", "edited", "endorsed", "approved", "submitted", "submitted", "finished"],
             ("waiting", s.ViceId), ("waiting", s.DeanId), ("returned", s.TeacherId), ("waiting", s.ViceId), ("waiting", s.DeanId),
             ("approved", s.TeacherId), ("submitted", s.SecretaryId), ("submitted", s.SecretaryId), ("finished", s.TeacherId));
-        foreach (var actor in new[] { s.Teacher, s.Dean, s.Head, s.Secretary, s.Vice, database.Admin, s.OtherHead, s.Training, database.Dean })
+        foreach (var actor in new[] { s.Teacher, s.Dean, s.Head, s.Secretary, s.Vice, s.OtherHead, s.Training, database.Dean })
         {
             var visible = actor != s.OtherHead && actor != s.Training && actor != database.Dean;
             foreach (var file in new[] { "/report", "/minutes" })
                 Assert.Equal(visible ? OK : NotFound, await StatusAsync(actor, path + file));
         }
+        foreach (var file in new[] { "/report", "/minutes" }) Assert.Equal(Forbidden, await StatusAsync(database.Admin, path + file));
         Assert.Equal(ThesisScenario.Pdf("replacement"), await s.Teacher.GetByteArrayAsync(path + "/report", Cancel));
     }
 

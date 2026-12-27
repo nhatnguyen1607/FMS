@@ -36,7 +36,7 @@ const pdf = new File(['%PDF-'], 'minh-chung.pdf');
 
 describe('access and addresses', () => {
   test('checks E-Office permissions by role and portfolio', () => {
-    expect(canSeeRequests({ role: 'Admin', portfolio: null })).toBe(true);
+    expect(canSeeRequests({ role: 'Admin', portfolio: null })).toBe(false);
     expect(canSeeRequests({ role: 'Dean', portfolio: null })).toBe(true);
     expect(canSeeRequests({ role: 'ViceDean', portfolio: 'facilities' })).toBe(true);
     expect(canSeeRequests({ role: 'DepartmentHead', portfolio: null })).toBe(true);

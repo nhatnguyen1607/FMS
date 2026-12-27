@@ -15,10 +15,9 @@ Versions of the detailed syllabus of a course, its outcomes (CLO) and the matrix
 
 | Role | Sees | May |
 | --- | --- | --- |
-| Admin | Whole school | Nothing |
 | Dean | Own faculty | Approve or return at the last step |
 | ViceDean for training | Own faculty | Approve or return at the second step |
-| ViceDean for research | No | No |
+| ViceDean for research, Admin | No | No |
 | DepartmentHead | Own department | Write, submit, approve or return at the first step |
 | Secretary | Own faculty | Download the PDF |
 | Lecturer | Courses they teach in an approved plan | Write and submit |

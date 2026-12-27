@@ -4,13 +4,11 @@ import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { historyAddress } from './history-address';
-import type { HistoryItem } from './history-api';
 import { emptyHistoryQuery } from './history-query';
 import { HistoryScreen } from './HistoryScreen';
-import type { HistoryTarget } from './HistoryScreen';
 import './history.css';
 
-export function HistoryPage({ session, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, resolveTarget }: {
+export function HistoryPage({ session, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls }: {
   session: Session;
   navigation: ReactNode;
   navigationLabel: string;
@@ -18,7 +16,6 @@ export function HistoryPage({ session, navigation, navigationLabel, onExit, exit
   exitDisabled: boolean;
   sessionError: string;
   accountControls?: ReactNode;
-  resolveTarget?: (item: Pick<HistoryItem, 'recordType' | 'recordId' | 'recordName'>) => HistoryTarget | null;
 }) {
   const [query, setQuery] = useAddressQuery(historyAddress, emptyHistoryQuery);
   const { role } = session.activeAssignment;
@@ -42,7 +39,7 @@ export function HistoryPage({ session, navigation, navigationLabel, onExit, exit
         </div>
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
-      <HistoryScreen query={query} onQueryChange={setQuery} resolveTarget={resolveTarget} />
+      <HistoryScreen query={query} onQueryChange={setQuery} />
     </main>
   </WorkspaceFrame>;
 }

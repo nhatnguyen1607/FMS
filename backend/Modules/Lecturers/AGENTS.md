@@ -11,11 +11,10 @@ Lecturer profiles: academic rank and degree, which the school sends, and the CV 
 
 ## Permissions
 
-A lecturer is a person with at least one of the roles Dean, ViceDean, DepartmentHead and Lecturer. Rights follow the active assignment.
+A lecturer is a person with at least one of the roles Dean, ViceDean, DepartmentHead and Lecturer. Rights follow the active assignment. Admin only manages the system and gets 403.
 
 | Role | May read | May change the CV part |
 | --- | --- | --- |
-| Admin | Whole school | Whole school |
 | Secretary | Own faculty | Own faculty |
 | Dean, ViceDean | Own faculty | Own profile |
 | DepartmentHead | Own department | Own profile |
@@ -25,7 +24,6 @@ Lecturers can always read and change their own profile, whatever the active role
 
 | Role | Faculty rules (`RuleScope`) | Yearly hours (`WorkloadScope`) |
 | --- | --- | --- |
-| Admin | Read, any faculty | Nothing |
 | Secretary | Read and enter, own faculty | Nothing |
 | Dean | Read and approve, own faculty | Own faculty with quotas, closes the year |
 | ViceDean, Lecturer | Read, own faculty | Own hours |

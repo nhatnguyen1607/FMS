@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { academicYears, currentSemester, todayText } from '../../shared/semesters';
@@ -30,10 +30,8 @@ type ListProps = { active: Assignment; query: OutputsQuery; onQueryChange: Dispa
 /** The outputs of the person, where new ones are declared, or the outputs of everybody in the scope of the role. */
 export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: ListProps & { area: 'outputs' | 'my-research' }) {
   const isOwnList = area === 'my-research';
-  const isAdmin = active.role === 'Admin';
   const choosesDepartment = !isOwnList && active.role !== 'DepartmentHead';
   const semesters = useServerData<Semester[]>('/semesters');
-  const faculties = useServerData<{ id: string; name: string }[]>(!isOwnList && isAdmin ? '/faculties' : null);
   const departments = useServerData<Department[]>(choosesDepartment ? '/research-outputs/departments' : null);
   const outputs = useServerData<OutputPage>(outputsPath(query, isOwnList));
   const action = useAction();
@@ -58,13 +56,12 @@ export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: Li
   }
 
   return <>
-    <ScreenMessages action={action} sources={[semesters, faculties, departments, outputs]} />
+    <ScreenMessages action={action} sources={[semesters, departments, outputs]} />
     {outputs.data && <OutputStrip counts={outputs.data.counts} status={query.status} onChoose={status => change({ status, waiting: '' })} />}
     <FilterBar label="Bộ lọc công trình" total={outputs.data?.total} noun={noun} active={hasActiveFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm công trình" placeholder={isOwnList ? 'Tên công trình hoặc DOI' : 'Tên, DOI hoặc giảng viên'} value={searchText} onChange={setSearchText} />
       <YearFilter years={years} value={query.academicYear} allLabel="Tất cả năm học" onChange={academicYear => change({ academicYear })} />
-      {!isOwnList && isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
-      {choosesDepartment && <DepartmentFilter departments={departments.data ?? []} facultyId={isAdmin ? query.facultyId : active.facultyId}
+      {choosesDepartment && <DepartmentFilter departments={departments.data ?? []} facultyId={active.facultyId}
         value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
       <label>Loại công trình
         <select value={query.category} onChange={event => change({ category: event.target.value as CategoryFilter })}>
@@ -95,7 +92,7 @@ export function OutputsScreen({ area, active, query, onQueryChange, onOpen }: Li
     {outputs.data && <section className="workspace-panel" aria-label="Danh sách công trình" aria-busy={outputs.loading}>
       {outputs.data.items.length > 0
         ? <>
-          {isOwnList ? <OwnOutputsTable outputs={outputs.data.items} onOpen={onOpen} /> : <OutputsTable outputs={outputs.data.items} showFaculty={isAdmin} onOpen={onOpen} />}
+          {isOwnList ? <OwnOutputsTable outputs={outputs.data.items} onOpen={onOpen} /> : <OutputsTable outputs={outputs.data.items} onOpen={onOpen} />}
           <Pager data={outputs.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
         : <p className="workspace-empty">{describeEmptyList(isOwnList, hasActiveFilters(query))}</p>}

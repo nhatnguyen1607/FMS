@@ -3,7 +3,7 @@ import type { ActiveRole, Assignment } from '../../shared/session';
 import type { RequestKind } from './eoffice-api';
 
 export function canSeeRequests({ role }: ActiveRole): boolean {
-  return role !== 'Lecturer';
+  return role !== 'Admin' && role !== 'Lecturer';
 }
 
 export function canSeeOwnRequests({ role }: ActiveRole): boolean {

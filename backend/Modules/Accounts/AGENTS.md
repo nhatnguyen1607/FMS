@@ -26,6 +26,6 @@ Read foundation tables through SQL joins. Use the Faculties module to create the
 
 `GoogleSignIn` decides who may enter and records every sign-in, sign-out, refusal and its reason, except for sample accounts. An answer of Google without an identity (cancelled or invalid) is not recorded, because anybody could fill the history with it. Downloads, exports and sign-ins are recorded through `AccessHistory` in `Fms.Shared`; opening a page is not. Without a type filter the history leaves out sign-ins and downloads; the type `all` shows them.
 
-Admin can page and filter audit history, and search it by person or by the name or code of a record. The reader uses Vietnam calendar dates and hides yearly workload values. Accounts implements `IRecordNames` for users and assignments.
+Admin can page and filter audit history, and search it by person or by the name or code of a record. The reader uses Vietnam calendar dates. It tells who did what to which record. It shows the values only for the types in `AuditItem.ShownValueTypes`, which an Admin works with, because an Admin does not read the content of the faculties' work. A new type is hidden until it is added there. Accounts implements `IRecordNames` for users and assignments.
 
 Run `dotnet test --solution backend/Fms.slnx` with `FMS_TEST_DB` for the PostgreSQL checks.

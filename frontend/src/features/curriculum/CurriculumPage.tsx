@@ -61,7 +61,7 @@ export function CurriculumPage({ session, view, navigation, navigationLabel, onE
       </div>
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'programs' && (view.id === null
-        ? <ProgramsScreen showFaculty={active.role === 'Admin'} onOpen={onOpen} />
+        ? <ProgramsScreen onOpen={onOpen} />
         : <ProgramScreen key={view.id} programId={view.id} />)}
       {view.area === 'syllabuses' && (view.id === null
         ? <SyllabusesScreen active={active} query={query} onQueryChange={setQuery} onOpen={onOpen} />

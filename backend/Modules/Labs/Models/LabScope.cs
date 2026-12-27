@@ -8,7 +8,8 @@ internal sealed record LabScope(Guid Person, Assignment Active)
 {
     internal const string Rooms = "(@role='Admin' OR r.faculty_id=@faculty)";
     internal const string Bookings = $"""
-        ({Rooms} AND CASE @role WHEN 'Lecturer' THEN b.booked_by=@person
+        ({Rooms} AND CASE @role WHEN 'Admin' THEN false
+            WHEN 'Lecturer' THEN b.booked_by=@person
             WHEN 'DepartmentHead' THEN b.booked_by=@person OR b.department_id=@department
             ELSE true END)
         """;

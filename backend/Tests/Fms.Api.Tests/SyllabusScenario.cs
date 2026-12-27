@@ -133,7 +133,7 @@ internal sealed class SyllabusScenario
     }
 
     internal Task<JsonElement> ReadCourseAsync(HttpClient? browser = null) =>
-        ResearchScenario.GetAsync(browser ?? database.Admin, $"{SyllabusesPath}/courses/{Course}");
+        ResearchScenario.GetAsync(browser ?? Dean, $"{SyllabusesPath}/courses/{Course}");
 
     internal async Task<JsonElement> ReadAsync(Guid id, HttpClient? browser = null) =>
         (await ReadCourseAsync(browser)).GetProperty("versions").EnumerateArray().Single(version => version.GetProperty("id").GetGuid() == id);

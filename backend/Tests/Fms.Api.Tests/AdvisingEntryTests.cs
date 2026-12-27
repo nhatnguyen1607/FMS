@@ -129,7 +129,7 @@ public sealed class AdvisingEntryTests(DatabaseFixture database)
         using var s = await AdvisingScenario.CreateAsync(database);
         var id = await s.WriteAsync(s.Form(content: "Nội dung riêng của buổi họp"), ThesisScenario.Pdf());
         var path = $"{Entries}/{id}";
-        using var pdf = await database.Admin.GetAsync(path + "/file", AdvisingScenario.Cancel);
+        using var pdf = await s.Dean.GetAsync(path + "/file", AdvisingScenario.Cancel);
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
         Assert.Equal(HttpStatusCode.NotFound, await AdvisingScenario.StatusAsync(s.Past, path + "/file"));
@@ -148,7 +148,7 @@ public sealed class AdvisingEntryTests(DatabaseFixture database)
         var student = await AdvisingScenario.GetAsync(s.Dean,
             $"{Entries}?studentId={s.StudentId}&from={Date(yesterday)}&to={Date(yesterday)}");
         Assert.Equal(counselling, Assert.Single(student.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
-        var filtered = await AdvisingScenario.GetAsync(database.Admin, $"{Entries}?classId={s.ClassId}&kind=CLASS_MEETING&pageSize=1");
+        var filtered = await AdvisingScenario.GetAsync(s.Dean, $"{Entries}?classId={s.ClassId}&kind=CLASS_MEETING&pageSize=1");
         Assert.Equal(id, filtered.GetProperty("items")[0].GetProperty("id").GetGuid());
         Assert.Equal(1, filtered.GetProperty("counts").GetProperty("counselling").GetInt64());
         foreach (var browser in new[] { s.Dean, s.Secretary })
@@ -163,7 +163,8 @@ public sealed class AdvisingEntryTests(DatabaseFixture database)
             Assert.DoesNotContain("Cảnh báo", xml);
             Assert.DoesNotContain("Tư vấn học tập", xml);
         }
-        Assert.Equal(HttpStatusCode.Forbidden, await AdvisingScenario.StatusAsync(database.Admin, $"{Entries}/export"));
+        foreach (var closed in new[] { Entries, path, path + "/file", $"{Entries}/export" })
+            Assert.Equal(HttpStatusCode.Forbidden, await AdvisingScenario.StatusAsync(database.Admin, closed));
         var notes = await ExportWorkbook.OpenAsync(s.Dean, $"{Entries}/export?kind=COUNSELLING", "so-tay-co-van.xlsx", "Sổ tay cố vấn", 9);
         Assert.Equal(2, notes.Rows.Length);
         var exported = notes.Rows[1];

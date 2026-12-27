@@ -1,12 +1,16 @@
 import type { ActiveRole } from '../../shared/session';
 
+/** Everybody who works with students or research looks at projects and conferences. Admin IT only runs the system. */
+export function canSeeStudentResearch({ role }: ActiveRole): boolean {
+  return role !== 'Admin';
+}
+
 export function canRegisterProject({ role }: ActiveRole): boolean {
   return role === 'Lecturer' || role === 'DepartmentHead' || role === 'ViceDean';
 }
 
 export function canSeeOtherProjects({ role, portfolio }: ActiveRole): boolean {
-  return role === 'Admin'
-    || role === 'Dean'
+  return role === 'Dean'
     || role === 'Secretary'
     || role === 'DepartmentHead'
     || (role === 'ViceDean' && portfolio === 'research');
@@ -17,19 +21,13 @@ export function canFilterProjectsByMine(active: ActiveRole): boolean {
 }
 
 export function canFilterProjectsByDepartment({ role, portfolio }: ActiveRole): boolean {
-  return role === 'Admin'
-    || role === 'Dean'
+  return role === 'Dean'
     || role === 'Secretary'
     || (role === 'ViceDean' && portfolio === 'research');
 }
 
-export function canFilterByFaculty({ role }: ActiveRole): boolean {
-  return role === 'Admin';
-}
-
 export function canSeeUnapprovedConferences({ role, portfolio }: ActiveRole): boolean {
-  return role === 'Admin'
-    || role === 'Dean'
+  return role === 'Dean'
     || role === 'Secretary'
     || (role === 'ViceDean' && portfolio === 'research');
 }

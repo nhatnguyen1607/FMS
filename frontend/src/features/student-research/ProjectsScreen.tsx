@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { nameWithCode } from '../../shared/names';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -19,12 +19,11 @@ import { YearFilter } from '../../shared/YearFilter';
 import { ProjectForm } from './ProjectForm';
 import {
   canDecideProjects,
-  canFilterByFaculty,
   canFilterProjectsByDepartment,
   canFilterProjectsByMine,
   canRegisterProject,
 } from './student-research-access';
-import type { DepartmentOption, NamedRef, StudentProjectPage } from './student-research-api';
+import type { DepartmentOption, StudentProjectPage } from './student-research-api';
 import { emptyProjectsQuery, projectsPath, toggleProjectGroup } from './student-research-query';
 import type { ProjectsQuery } from './student-research-query';
 import { ProjectLink, OwnTurnBadge, StudentResearchStateBadge } from './StudentResearchParts';
@@ -38,13 +37,11 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<ProjectsQuery>>;
   onOpen: OpenStudentResearchView;
 }) {
-  const isAdmin = canFilterByFaculty(active);
   const mayRegister = canRegisterProject(active);
   const mayFilterMine = canFilterProjectsByMine(active);
   const choosesDepartment = canFilterProjectsByDepartment(active);
 
   const projects = useServerData<StudentProjectPage>(projectsPath(query));
-  const faculties = useServerData<NamedRef[]>(isAdmin ? '/faculties' : null);
   const departments = useServerData<DepartmentOption[]>(choosesDepartment ? '/student-projects/departments' : null);
   const action = useAction();
   const [creating, setCreating] = useState(false);
@@ -71,7 +68,7 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
   const visibleAction = creating ? { notice: action.notice, error: '' } : action;
 
   return <>
-    <ScreenMessages action={visibleAction} sources={[faculties, departments, projects]} />
+    <ScreenMessages action={visibleAction} sources={[departments, projects]} />
     {data && <StatusStrip
       label="Số đề tài sinh viên nghiên cứu theo trạng thái"
       stations={[
@@ -129,10 +126,9 @@ export function ProjectsScreen({ active, query, onQueryChange, onOpen }: {
       <FilterBar label="Bộ lọc đề tài sinh viên nghiên cứu" total={data?.total} noun={noun} active={filtered} onClear={clearFilters}>
         <SearchFilter label="Tìm đề tài" placeholder="Tên đề tài, giảng viên, sinh viên hoặc mã" value={searchText} onChange={setSearchText} />
         <YearFilter years={data?.years ?? []} value={query.academicYear} allLabel="Tất cả năm học" onChange={academicYear => change({ academicYear })} />
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
         {choosesDepartment && <DepartmentFilter
           departments={departments.data ?? []}
-          facultyId={isAdmin ? query.facultyId : active.facultyId}
+          facultyId={active.facultyId}
           value={query.departmentId}
           onChange={departmentId => change({ departmentId })} />}
         {mayFilterMine && (

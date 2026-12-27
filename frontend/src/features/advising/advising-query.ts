@@ -5,7 +5,6 @@ import type { StudyStatus } from '../../shared/student-status';
 export type ClassesQuery = {
   search: string;
   semesterId: string;
-  facultyId: string;
   withoutAdviser: '' | 'true' | 'false';
   warned: '' | 'true';
   page: number;
@@ -14,7 +13,6 @@ export type ClassesQuery = {
 export const emptyClassesQuery: ClassesQuery = {
   search: '',
   semesterId: '',
-  facultyId: '',
   withoutAdviser: '',
   warned: '',
   page: 1,
@@ -132,7 +130,6 @@ export type EntriesQuery = {
   search: string;
   classId: string;
   kind: '' | AdvisingEntryKind;
-  facultyId: string;
   from: string;
   to: string;
   page: number;
@@ -142,7 +139,6 @@ export const emptyEntriesQuery: EntriesQuery = {
   search: '',
   classId: '',
   kind: '',
-  facultyId: '',
   from: '',
   to: '',
   page: 1,

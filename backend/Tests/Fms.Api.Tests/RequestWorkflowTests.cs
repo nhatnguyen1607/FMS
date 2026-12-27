@@ -132,7 +132,7 @@ public sealed class RequestWorkflowTests(DatabaseFixture database)
         Assert.Contains("Trưởng khoa", (await scenario.MoveAsync(scenario.Author, id, "submit")).Detail);
         Assert.Equal(version, await scenario.VersionAsync(id));
         Assert.Equal(Done, (await scenario.MoveAsync(scenario.Author, id, "withdraw")).Status);
-        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(scenario.Admin, $"{Requests}/{id}"));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(scenario.Admin, $"{Requests}/{id}"));
         var history = await database.ReadHistoryAsync(id);
         Assert.Equal(["request.created", "request.withdrawn"], history.Select(row => row.Action));
     }
@@ -147,7 +147,7 @@ public sealed class RequestWorkflowTests(DatabaseFixture database)
         Assert.Contains("request.withdrawn", await KindsAsync(scenario.Head, id));
         Assert.Equal(["request.withdrawn"], await KindsAsync(laterHead, id));
         Assert.Empty(await KindsAsync(scenario.Dean, id));
-        Assert.Equal("WITHDRAWN", (await scenario.ReadAsync(id, scenario.Admin)).GetProperty("status").GetString());
+        Assert.Equal("WITHDRAWN", (await scenario.ReadAsync(id, scenario.Dean)).GetProperty("status").GetString());
     }
 
     internal static async Task<string?[]> KindsAsync(HttpClient browser, Guid id) =>

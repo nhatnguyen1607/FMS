@@ -14,10 +14,9 @@ Teaching plans: which lecturer teaches which class (FR-3.2, UC-01). The training
 
 | Role | Sees | May do |
 | --- | --- | --- |
-| Admin | Whole school | Nothing |
 | Dean | Own faculty | Approve, reject, reopen, give one class of an approved plan another lecturer |
 | ViceDean for training | Own faculty | Nothing |
-| ViceDean for research | Nothing | Nothing |
+| ViceDean for research, Admin | Nothing | Nothing |
 | DepartmentHead | Own department | Assign, explain, submit |
 | Secretary | Own faculty | Open a term |
 | Lecturer | Own classes (`/my-teaching`) | Nothing |

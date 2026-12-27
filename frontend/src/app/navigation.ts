@@ -13,7 +13,7 @@ import type { EOfficeView } from '../features/eoffice/eoffice-address';
 import { canSeeHistory } from '../features/history/history-access';
 import { historyAddress, readHistoryAddress } from '../features/history/history-address';
 import type { HistoryView } from '../features/history/history-address';
-import { canSeeLabs } from '../features/labs/labs-access';
+import { canSeeLabs, canSeeRoomUse } from '../features/labs/labs-access';
 import { labsAddress, readLabsAddress } from '../features/labs/labs-address';
 import type { LabsView } from '../features/labs/labs-address';
 import { canListLecturers, hasLecturerProfile } from '../features/lecturers/lecturer-access';
@@ -23,6 +23,7 @@ import type { NotificationsView } from '../features/notifications/notifications-
 import { canDeclare, canSeeOutputs } from '../features/research/research-access';
 import { readResearchAddress, researchAddress } from '../features/research/research-address';
 import type { ResearchView } from '../features/research/research-address';
+import { canSeeStudentResearch } from '../features/student-research/student-research-access';
 import { readStudentResearchAddress, studentResearchAddress } from '../features/student-research/student-research-address';
 import type { StudentResearchView } from '../features/student-research/student-research-address';
 import { canSeePlans, hasOwnTeaching } from '../features/teaching/teaching-access';
@@ -31,7 +32,7 @@ import type { TeachingView } from '../features/teaching/teaching-address';
 import { canSeeTheses } from '../features/theses/thesis-access';
 import { readThesisAddress, thesisAddress } from '../features/theses/thesis-address';
 import type { ThesisView } from '../features/theses/thesis-address';
-import { canSeeWorkloads, hasOwnWorkload } from '../features/workloads/workloads-access';
+import { canSeeRules, canSeeWorkloads, hasOwnWorkload } from '../features/workloads/workloads-access';
 import { readWorkloadsAddress, workloadsAddress } from '../features/workloads/workloads-address';
 import type { WorkloadsView } from '../features/workloads/workloads-address';
 import type { IconName } from '../shared/Icons';
@@ -142,15 +143,15 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
       ],
     },
     { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
-    { label: 'Nghiên cứu', items: [...mergeOwn(canSeeOutputs(activeAssignment) && outputs, canDeclare(activeAssignment) && myResearch), studentProjects, conferences] },
-    { label: 'Định mức giờ', items: [...mergeOwn(canSeeWorkloads(role) && workloads, hasOwnWorkload(role) && myWorkload), facultyRules] },
+    { label: 'Nghiên cứu', items: [...mergeOwn(canSeeOutputs(activeAssignment) && outputs, canDeclare(activeAssignment) && myResearch), ...(canSeeStudentResearch(activeAssignment) ? [studentProjects, conferences] : [])] },
+    { label: 'Định mức giờ', items: [...mergeOwn(canSeeWorkloads(role) && workloads, hasOwnWorkload(role) && myWorkload), ...(canSeeRules(role) ? [facultyRules] : [])] },
     {
       label: 'E-Office', items: [
         ...mergeOwn(canSeeRequests(activeAssignment) && requests, canSeeOwnRequests(activeAssignment) && myRequests),
         ...(canManageDelegations(activeAssignment) ? [delegations] : []),
       ],
     },
-    { label: 'Phòng Lab', items: canSeeLabs(activeAssignment) ? [labs, labBookings, equipmentReports] : [] },
+    { label: 'Phòng Lab', items: [...(canSeeLabs(activeAssignment) ? [labs] : []), ...(canSeeRoomUse(activeAssignment) ? [labBookings, equipmentReports] : [])] },
     {
       label: 'Cố vấn học tập', items: [
         ...(canSeeClasses(activeAssignment) ? [studentClasses] : []),
@@ -220,18 +221,19 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if ((requested.area === 'plans' || requested.area === 'courses') && canSeePlans(active)) return requested;
   if (requested.area === 'my-teaching' && hasOwnTeaching(active)) return requested;
   if ((requested.area === 'theses' || requested.area === 'councils') && canSeeTheses(active)) return requested;
-  if (requested.area === 'outputs' && (requested.id !== null || canSeeOutputs(active))) return requested;
+  if (requested.area === 'outputs' && (canSeeOutputs(active) || (requested.id !== null && canDeclare(active)))) return requested;
   if (requested.area === 'my-research' && canDeclare(active)) return requested;
-  if (requested.area === 'student-projects' || requested.area === 'conferences') return requested;
-  if (requested.area === 'faculty-rules') return requested;
+  if ((requested.area === 'student-projects' || requested.area === 'conferences') && canSeeStudentResearch(active)) return requested;
+  if (requested.area === 'faculty-rules' && canSeeRules(role)) return requested;
   if (requested.area === 'programs' && canSeePrograms(active)) return requested;
   if (requested.area === 'syllabuses' && canSeeSyllabuses(active)) return requested;
   if (requested.area === 'workloads' && canSeeWorkloads(role)) return requested;
   if (requested.area === 'my-workload' && hasOwnWorkload(role)) return requested;
-  if (requested.area === 'requests' && (requested.id !== null || canSeeRequests(active))) return requested;
+  if (requested.area === 'requests' && (canSeeRequests(active) || (requested.id !== null && canSeeOwnRequests(active)))) return requested;
   if (requested.area === 'my-requests' && canSeeOwnRequests(active)) return requested;
   if (requested.area === 'delegations' && canManageDelegations(active)) return requested;
-  if ((requested.area === 'labs' || requested.area === 'lab-bookings' || requested.area === 'equipment-reports') && canSeeLabs(active)) return requested;
+  if (requested.area === 'labs' && canSeeLabs(active)) return requested;
+  if ((requested.area === 'lab-bookings' || requested.area === 'equipment-reports') && canSeeRoomUse(active)) return requested;
   if (requested.area === 'student-classes' && canSeeClasses(active)) return requested;
   if (requested.area === 'student-results' && canSeeResults(active)) return requested;
   if (requested.area === 'scholarships' && canSeeScholarships(active)) return requested;
@@ -360,17 +362,6 @@ export function notificationTarget(recordType: string, openId: string): Requeste
 function resolveTarget(active: ActiveRole, target: RequestedView): { view: View; href: string } | null {
   const view = resolveView(active, target);
   return view.area === target.area ? { view, href: addressOf(view) } : null;
-}
-
-export function resolveHistoryLink(
-  active: ActiveRole,
-  recordType: string,
-  recordId: string,
-  recordName: string | null,
-): { view: View; href: string } | null {
-  if (recordName === null || !['student_classes', 'advising_entries', 'student_projects', 'conferences'].includes(recordType)) return null;
-  const target = notificationTarget(recordType, recordId);
-  return target && resolveTarget(active, target);
 }
 
 export function resolveNotificationLink(

@@ -17,6 +17,7 @@ const nameReaders: Record<AlertKey, (alerts: DashboardData['alerts']) => string[
   'overdue-councils': alerts => alerts['overdue-councils'].data?.items.map(({ name }) => name),
   'late-theses': alerts => alerts['late-theses'].data?.items.map(({ studentName, studentCode }) => nameWithCode(studentName, studentCode)),
   'broken-equipment': alerts => alerts['broken-equipment'].data?.items.map(({ equipment, room }) => `${equipment.name}, ${nameWithCode(room.name, room.code)}`),
+  'rooms-with-broken-equipment': alerts => alerts['rooms-with-broken-equipment'].data?.items.map(({ name, code }) => nameWithCode(name, code)),
   'advised-warned': alerts => alerts['advised-warned'].data?.items.map(({ name, code }) => nameWithCode(name, code)),
 };
 

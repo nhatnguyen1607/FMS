@@ -12,6 +12,8 @@ public sealed class LecturerProfileTests
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
     private static int CurrentYear => DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).Year;
 
+    private HttpClient Secretary => database.BrowserFor("Secretary");
+
     public LecturerProfileTests(DatabaseFixture database)
     {
         Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the lecturer profile tests.");
@@ -22,7 +24,7 @@ public sealed class LecturerProfileTests
     public async Task A_person_without_a_profile_row_has_empty_values()
     {
         var id = await CreateLecturerAsync();
-        var profile = await ReadAsync(database.Admin, id);
+        var profile = await ReadAsync(Secretary, id);
         foreach (var property in new[] { "academicRank", "degree", "researchInterests", "email" })
             Assert.Equal(JsonValueKind.Null, profile.GetProperty(property).ValueKind);
         Assert.Empty(profile.GetProperty("qualifications").EnumerateArray());
@@ -42,12 +44,12 @@ public sealed class LecturerProfileTests
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = "Học máy" });
         await ChangeAsync(HttpMethod.Put, $"{id}/research", new { researchInterests = longest });
 
-        var profile = await ReadAsync(database.Admin, id);
+        var profile = await ReadAsync(Secretary, id);
         Assert.Equal(longest, profile.GetProperty("researchInterests").GetString());
 
         var history = await database.ReadHistoryAsync(id);
         Assert.Equal(["lecturer.research_changed", "lecturer.research_changed"], history.Select(row => row.Action));
-        AssertRecordedByAdmin(history, "lecturer_profiles");
+        AssertRecordedBySecretary(history, "lecturer_profiles");
         AssertJson(new { researchInterests = (string?)null }, history[0].Old);
         AssertJson(new { researchInterests = "Học máy" }, history[0].New);
     }
@@ -58,7 +60,7 @@ public sealed class LecturerProfileTests
         var userId = await CreateLecturerAsync();
         var first = Qualification(" Tiến sĩ ", fieldOfStudy: " Khoa học máy tính ", issuer: " Đại học Huế ", issuedYear: 1950);
         using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, $"{LecturersPath}/{userId}/qualifications", first);
-        using var response = await database.Admin.SendAsync(request, Cancel);
+        using var response = await Secretary.SendAsync(request, Cancel);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(Cancel);
         var id = created.GetProperty("id").GetGuid();
         AssertJson(new
@@ -79,7 +81,7 @@ public sealed class LecturerProfileTests
 
         var history = await database.ReadHistoryAsync(id);
         Assert.Equal(["qualification.created", "qualification.updated", "qualification.deleted"], history.Select(row => row.Action));
-        AssertRecordedByAdmin(history, "lecturer_qualifications");
+        AssertRecordedBySecretary(history, "lecturer_qualifications");
         var before = new { userId, kind = "EDUCATION", title = "Tiến sĩ", fieldOfStudy = "Khoa học máy tính", issuer = "Đại học Huế", issuedYear = 1950 };
         var after = new { userId, kind = "LANGUAGE", title = "IELTS", fieldOfStudy = (string?)null, issuer = "British Council", issuedYear = CurrentYear };
         AssertJson(null, history[0].Old);
@@ -95,8 +97,8 @@ public sealed class LecturerProfileTests
     {
         var id = await CreateLecturerAsync();
         foreach (var (title, issuedYear) in new[] { ("B2", 2010), ("C1", 2020), ("A1", 2010) })
-            await AddQualificationAsync(database.Admin, id, Qualification(title, "LANGUAGE", issuedYear: issuedYear));
-        var profile = await ReadAsync(database.Admin, id);
+            await AddQualificationAsync(Secretary, id, Qualification(title, "LANGUAGE", issuedYear: issuedYear));
+        var profile = await ReadAsync(Secretary, id);
         Assert.Equal(["C1", "A1", "B2"], profile.GetProperty("qualifications").EnumerateArray().Select(row => row.GetProperty("title").GetString()));
     }
 
@@ -104,7 +106,7 @@ public sealed class LecturerProfileTests
     public async Task Wrong_values_are_refused_with_the_name_of_the_field()
     {
         var id = await CreateLecturerAsync();
-        var qualification = await AddQualificationAsync(database.Admin, id, Qualification());
+        var qualification = await AddQualificationAsync(Secretary, id, Qualification());
         var year = $"Năm cấp phải từ 1950 đến {CurrentYear}.";
         const string title = "Tên văn bằng, chứng chỉ cần từ 2 đến 200 ký tự.";
         const string issuer = "Nơi cấp cần từ 2 đến 200 ký tự.";
@@ -133,37 +135,37 @@ public sealed class LecturerProfileTests
 
         Assert.Empty(await database.ReadHistoryAsync(id));
         Assert.Single(await database.ReadHistoryAsync(qualification));
-        Assert.Single((await ReadAsync(database.Admin, id)).GetProperty("qualifications").EnumerateArray());
+        Assert.Single((await ReadAsync(Secretary, id)).GetProperty("qualifications").EnumerateArray());
     }
 
     [Fact]
     public async Task The_same_qualification_twice_is_a_conflict_for_one_person_only()
     {
         var id = await CreateLecturerAsync();
-        await AddQualificationAsync(database.Admin, id, Qualification());
-        var other = await AddQualificationAsync(database.Admin, id, Qualification("Thạc sĩ"));
-        await AddQualificationAsync(database.Admin, await CreateLecturerAsync(), Qualification());
+        await AddQualificationAsync(Secretary, id, Qualification());
+        var other = await AddQualificationAsync(Secretary, id, Qualification("Thạc sĩ"));
+        await AddQualificationAsync(Secretary, await CreateLecturerAsync(), Qualification());
 
         var expected = (HttpStatusCode.Conflict, "Văn bằng, chứng chỉ này đã có trong hồ sơ.");
         var duplicate = Qualification(" Tiến sĩ ", fieldOfStudy: "Toán");
-        Assert.Equal(expected, await WriteAsync(database.Admin, HttpMethod.Post, $"{LecturersPath}/{id}/qualifications", duplicate));
-        Assert.Equal(expected, await WriteAsync(database.Admin, HttpMethod.Put, $"{LecturersPath}/{id}/qualifications/{other}", duplicate));
+        Assert.Equal(expected, await WriteAsync(Secretary, HttpMethod.Post, $"{LecturersPath}/{id}/qualifications", duplicate));
+        Assert.Equal(expected, await WriteAsync(Secretary, HttpMethod.Put, $"{LecturersPath}/{id}/qualifications/{other}", duplicate));
         Assert.Single(await database.ReadHistoryAsync(other));
-        Assert.Equal(2, (await ReadAsync(database.Admin, id)).GetProperty("qualifications").GetArrayLength());
+        Assert.Equal(2, (await ReadAsync(Secretary, id)).GetProperty("qualifications").GetArrayLength());
     }
 
     [Fact]
     public async Task A_qualification_is_only_reachable_through_its_owner()
     {
         var (owner, other) = (await CreateLecturerAsync(), await CreateLecturerAsync());
-        var id = await AddQualificationAsync(database.Admin, owner, Qualification());
+        var id = await AddQualificationAsync(Secretary, owner, Qualification());
         foreach (var path in new[] { $"{other}/qualifications/{id}", $"{owner}/qualifications/{Guid.NewGuid()}" })
         {
             await ChangeAsync(HttpMethod.Put, path, Qualification("Thạc sĩ"), HttpStatusCode.NotFound);
             await ChangeAsync(HttpMethod.Delete, path, null, HttpStatusCode.NotFound);
         }
         Assert.Single(await database.ReadHistoryAsync(id));
-        Assert.Single((await ReadAsync(database.Admin, owner)).GetProperty("qualifications").EnumerateArray());
+        Assert.Single((await ReadAsync(Secretary, owner)).GetProperty("qualifications").EnumerateArray());
     }
 
     [Fact]
@@ -179,7 +181,7 @@ public sealed class LecturerProfileTests
         var chain = new List<string>();
         for (var text = ""; next.TryGetValue(text, out var following); text = following) chain.Add(following);
         Assert.Equal(texts.Order(), chain.Order());
-        Assert.Equal(chain[^1], (await ReadAsync(database.Admin, id)).GetProperty("researchInterests").GetString());
+        Assert.Equal(chain[^1], (await ReadAsync(Secretary, id)).GetProperty("researchInterests").GetString());
 
         static string? ReadText(JsonElement? value) => value!.Value.GetProperty("researchInterests").GetString();
     }
@@ -215,12 +217,12 @@ public sealed class LecturerProfileTests
         await using var separate = new DatabaseFixture();
         await separate.InitializeAsync();
         var id = await separate.CreateAccountAsync("unchanged", "Lecturer");
-        var qualification = await AddQualificationAsync(separate.Admin, id, Qualification());
+        var qualification = await AddQualificationAsync(separate.BrowserFor("Secretary"), id, Qualification());
         await using (var refuse = separate.Source.CreateCommand("""
             CREATE TRIGGER refuse_history BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION refuse_audit_log_change()
             """))
             await refuse.ExecuteNonQueryAsync(Cancel);
-        var before = await ReadAsync(separate.Admin, id);
+        var before = await ReadAsync(separate.BrowserFor("Secretary"), id);
 
         foreach (var (method, path, body) in new (HttpMethod, string, object?)[]
         {
@@ -229,20 +231,20 @@ public sealed class LecturerProfileTests
             (HttpMethod.Put, $"qualifications/{qualification}", Qualification("Thạc sĩ")),
             (HttpMethod.Delete, $"qualifications/{qualification}", null),
         })
-            Assert.Equal(HttpStatusCode.InternalServerError, await DatabaseFixture.WriteAsync(separate.Admin, method, $"{LecturersPath}/{id}/{path}", body));
-        Assert.True(JsonElement.DeepEquals(before, await ReadAsync(separate.Admin, id)));
+            Assert.Equal(HttpStatusCode.InternalServerError, await DatabaseFixture.WriteAsync(separate.BrowserFor("Secretary"), method, $"{LecturersPath}/{id}/{path}", body));
+        Assert.True(JsonElement.DeepEquals(before, await ReadAsync(separate.BrowserFor("Secretary"), id)));
     }
 
     private Task<Guid> CreateLecturerAsync() => database.CreateAccountAsync($"profile-{Guid.NewGuid():N}", "Lecturer");
 
     private async Task ChangeAsync(HttpMethod method, string path, object? body, HttpStatusCode expected = HttpStatusCode.NoContent) =>
-        Assert.Equal(expected, await DatabaseFixture.WriteAsync(database.Admin, method, $"{LecturersPath}/{path}", body));
+        Assert.Equal(expected, await DatabaseFixture.WriteAsync(Secretary, method, $"{LecturersPath}/{path}", body));
 
     private async Task AssertRefusedAsync(HttpMethod method, string path, object body, string detail) =>
-        Assert.Equal((HttpStatusCode.BadRequest, detail), await WriteAsync(database.Admin, method, $"{LecturersPath}/{path}", body));
+        Assert.Equal((HttpStatusCode.BadRequest, detail), await WriteAsync(Secretary, method, $"{LecturersPath}/{path}", body));
 
-    private void AssertRecordedByAdmin(List<DatabaseFixture.HistoryRow> history, string recordType) =>
-        Assert.All(history, row => Assert.Equal((database.UserFor("Admin"), recordType, ApiFactory.CallerAddress),
+    private void AssertRecordedBySecretary(List<DatabaseFixture.HistoryRow> history, string recordType) =>
+        Assert.All(history, row => Assert.Equal((database.UserFor("Secretary"), recordType, ApiFactory.CallerAddress),
             (row.UserId!.Value, row.RecordType, row.Address!)));
 
     private static void AssertJson(object? expected, JsonElement? actual)

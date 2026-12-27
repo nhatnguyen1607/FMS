@@ -35,17 +35,16 @@ export function OwnOutputsTable({ outputs, onOpen }: { outputs: readonly OutputS
   </TableFrame>;
 }
 
-export function OutputsTable({ outputs, showFaculty, onOpen }: { outputs: readonly OutputSummary[]; showFaculty: boolean; onOpen: OpenView }) {
+export function OutputsTable({ outputs, onOpen }: { outputs: readonly OutputSummary[]; onOpen: OpenView }) {
   return <TableFrame>
     <thead><tr>
-      <th scope="col">Công trình</th><th scope="col">Loại</th><th scope="col">Năm học</th>{showFaculty && <th scope="col">Khoa</th>}
+      <th scope="col">Công trình</th><th scope="col">Loại</th><th scope="col">Năm học</th>
       <th scope="col">Tác giả đã liên kết</th><th scope="col">Kê khai lúc</th><th scope="col">Trạng thái</th>
     </tr></thead>
     <tbody>{outputs.map(output => <tr key={output.id}>
       <TitleCell output={output} onOpen={onOpen} />
       <td data-label="Loại">{categories[output.content.category]}</td>
       <td data-label="Năm học" className="output-year">{academicYearName(output.content.academicYear)}</td>
-      {showFaculty && <td data-label="Khoa">{output.facultyName ?? <span className="workspace-muted">—</span>}</td>}
       <td data-label="Tác giả">{output.authors.join(', ')}</td>
       <td data-label="Kê khai lúc">{formatTime(output.declaredAt)}</td>
       <td data-label="Trạng thái"><OutputStatusBadge status={output.status} /></td>

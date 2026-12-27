@@ -11,12 +11,12 @@ public sealed class CurriculumTests(DatabaseFixture database)
     {
         var scenario = await SyllabusScenario.CreateAsync(database);
         var path = $"{ProgramsPath}/{scenario.Program}";
-        foreach (var browser in new[] { database.Admin, scenario.Dean, scenario.ViceDean, scenario.Secretary, scenario.Head })
+        foreach (var browser in new[] { scenario.Dean, scenario.ViceDean, scenario.Secretary, scenario.Head })
         {
             Assert.Equal(HttpStatusCode.OK, await ResearchScenario.StatusAsync(browser, path));
             Assert.Contains($"{scenario.Program}", (await ResearchScenario.GetAsync(browser, ProgramsPath)).GetRawText());
         }
-        foreach (var browser in new[] { scenario.Lecturer, scenario.ResearchViceDean })
+        foreach (var browser in new[] { database.Admin, scenario.Lecturer, scenario.ResearchViceDean })
         {
             Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(browser, path));
             Assert.Equal(HttpStatusCode.Forbidden, await ResearchScenario.StatusAsync(browser, ProgramsPath));

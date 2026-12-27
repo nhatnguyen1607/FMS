@@ -18,9 +18,8 @@ Requests approved online: leave, travel, class changes, internship letters and p
 | Dean | Submitted requests of the faculty | Decide the faculty step, a department step that waits over 48 hours and cancellations, grant and end delegations |
 | ViceDean | Own requests, and submitted requests of the faculty during a valid delegation | The same as a Lecturer, and decide like the Dean during that delegation |
 | Secretary | Own requests, submitted requests and referral drafts of the faculty | Write referral letters and own requests except class changes, edit before a decision |
-| Admin IT | Submitted requests of the whole school | Read |
 
-`RequestScope` restricts reads. `RequestRules` drives both the actions in a detail and changes. A Dean cannot create requests in their faculty under another role. An author never decides their own request, and only reads it while working as Dean or Admin IT.
+`RequestScope` restricts reads. Admin only manages the system and gets 403. `RequestRules` drives both the actions in a detail and changes. A Dean cannot create requests in their faculty under another role. An author never decides their own request, and only reads it while working as Dean.
 
 ## Interfaces
 

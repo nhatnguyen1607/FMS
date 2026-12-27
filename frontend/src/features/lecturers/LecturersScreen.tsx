@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { ExportButton } from '../../shared/ExportButton';
-import { changeFilters, dropDeletedPlaces, hasActiveFilters } from '../../shared/list-query';
+import { changeFilters, dropDeletedDepartment, hasActiveFilters } from '../../shared/list-query';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
@@ -9,13 +9,11 @@ import type { Session } from '../../shared/session';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import { canExportLecturers } from './lecturer-access';
 import { lecturersNoun } from './lecturers-api';
-import type { DepartmentChoice, FacultyChoice, LecturerPage } from './lecturers-api';
+import type { DepartmentChoice, LecturerPage } from './lecturers-api';
 import { emptyLecturersQuery, lecturersExportPath, lecturersPath } from './lecturers-query';
 import type { LecturerFilterValues, LecturersQuery } from './lecturers-query';
 import { LecturersFilters } from './LecturersFilters';
 import { LecturersTable } from './LecturersTable';
-
-const noFaculties: FacultyChoice[] = [];
 
 export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
   session: Session;
@@ -23,8 +21,6 @@ export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<LecturersQuery>>;
   onOpen: (lecturerId: string) => void;
 }) {
-  const isAdmin = session.activeAssignment.role === 'Admin';
-  const faculties = useServerData<FacultyChoice[]>(isAdmin ? '/faculties' : null);
   const departments = useServerData<DepartmentChoice[]>('/lecturers/departments');
   const lecturers = useServerData<LecturerPage>(lecturersPath(query));
 
@@ -33,13 +29,12 @@ export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
   const showPage = useCallback((page: number) => onQueryChange(current => ({ ...current, page })), [onQueryChange]);
   useLastPage(lecturers, query.page, showPage);
 
-  const knownFaculties = isAdmin ? faculties.data : noFaculties;
   const knownDepartments = departments.data;
   useEffect(() => {
-    if (knownFaculties && knownDepartments) onQueryChange(current => dropDeletedPlaces(current, knownFaculties, knownDepartments));
-  }, [knownFaculties, knownDepartments, onQueryChange]);
+    if (knownDepartments) onQueryChange(current => dropDeletedDepartment(current, knownDepartments));
+  }, [knownDepartments, onQueryChange]);
 
-  const sources = [faculties, departments, lecturers];
+  const sources = [departments, lecturers];
   const waiting = sources.some(source => source.loading && !source.data);
 
   function updateFilters(changes: Partial<LecturerFilterValues>) {
@@ -53,8 +48,8 @@ export function LecturersScreen({ session, query, onQueryChange, onOpen }: {
 
   return <>
     <SourceErrors sources={sources} />
-    {knownFaculties && knownDepartments && <>
-      <LecturersFilters session={session} faculties={knownFaculties} departments={knownDepartments}
+    {knownDepartments && <>
+      <LecturersFilters session={session} departments={knownDepartments}
         query={query} searchText={searchText} total={lecturers.data?.total}
         onSearchTextChange={setSearchText} onChange={updateFilters} onClear={clearFilters} />
       {canExportLecturers(session.activeAssignment.role) && <div className="workspace-actions">

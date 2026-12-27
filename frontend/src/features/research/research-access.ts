@@ -1,7 +1,7 @@
 import type { Role } from '../../shared/roles';
 import type { ActiveRole } from '../../shared/session';
 
-const reviewers: readonly Role[] = ['Admin', 'Dean', 'DepartmentHead', 'Secretary'];
+const reviewers: readonly Role[] = ['Dean', 'DepartmentHead', 'Secretary'];
 
 /** Sees the outputs of other people. Research belongs to the Vice Dean for research, not to the one for training. */
 export function canSeeOutputs({ role, portfolio }: ActiveRole): boolean {

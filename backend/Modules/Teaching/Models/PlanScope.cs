@@ -2,10 +2,11 @@ using Fms.Shared.Interfaces;
 
 namespace Fms.Teaching.Models;
 
-/// <summary>The plans a person may see and what they may do with them. A null faculty means the whole school.</summary>
+/// <summary>The plans a person may see and what they may do with them. </summary>
 internal sealed record PlanScope(Guid? FacultyId, Guid? DepartmentId, string Role)
 {
-    internal static readonly PlanScope WholeSchool = new(null, null, "Admin");
+    /// <summary>For the data of the offices, which no person signs for.</summary>
+    internal static readonly PlanScope WholeSchool = new(null, null, "");
 
     internal bool CanExport => Role is "Dean" or "Secretary";
     internal bool CanOpen => Role == "Secretary";
@@ -18,7 +19,6 @@ internal sealed record PlanScope(Guid? FacultyId, Guid? DepartmentId, string Rol
     /// <summary>Returns null when the active role does not work with teaching plans.</summary>
     internal static PlanScope? For(Assignment active) => active switch
     {
-        { Role: "Admin" } => WholeSchool,
         { Role: "Dean" or "Secretary", FacultyId: not null } => new(active.FacultyId, null, active.Role),
         { Role: "ViceDean", Portfolio: "training", FacultyId: not null } => new(active.FacultyId, null, active.Role),
         { Role: "DepartmentHead", FacultyId: not null, DepartmentId: not null } => new(active.FacultyId, active.DepartmentId, active.Role),

@@ -95,6 +95,7 @@ export type DashboardProjectItem = { id: string; title: string; supervisor: { na
 export type DashboardConferenceItem = { id: string; name: string; faculty: { name: string }; waitingSince: string | null };
 export type DashboardBookingItem = { id: string; room: { code: string; name: string }; usedOn: string; bookedBy: { name: string }; createdAt: string };
 export type DashboardReportItem = { id: string; equipment: { code: string; name: string }; room: { code: string; name: string } };
+export type DashboardRoomItem = { id: string; code: string; name: string };
 export type DashboardOwnTeaching = { sections: WeekScheduleSection[] };
 
 export type SourceContext = {
@@ -201,6 +202,12 @@ export const alertSpecs: Record<AlertKey, {
     tone: 'warning',
     requestPath: () => buildDashboardLink('/labs/reports', { status: 'OPEN', pageSize: '2' }),
     openHref: () => buildDashboardLink('/equipment-reports', { status: 'OPEN' }),
+  },
+  'rooms-with-broken-equipment': {
+    label: 'Phòng có thiết bị hỏng',
+    tone: 'warning',
+    requestPath: () => buildDashboardLink('/labs/rooms', { broken: 'true', pageSize: '2' }),
+    openHref: () => buildDashboardLink('/labs', { broken: 'true' }),
   },
   'advised-warned': {
     label: 'Sinh viên lớp cố vấn bị cảnh báo',

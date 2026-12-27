@@ -3,7 +3,7 @@ using Fms.Shared.Interfaces;
 namespace Fms.Research.Models;
 
 /// <summary>
-/// The research outputs a person may see besides their own. A null faculty means the whole school. With a department, only
+/// The research outputs a person may see besides their own. With a department, only
 /// outputs of its lecturers; without any right to look at others, only their own.
 /// </summary>
 internal sealed record ResearchScope(Guid UserId, string Role, Guid? FacultyId, Guid? DepartmentId, bool SeesOthers, bool CanApprove)
@@ -20,7 +20,6 @@ internal sealed record ResearchScope(Guid UserId, string Role, Guid? FacultyId, 
     /// <summary>Returns null when the active role does not work with research.</summary>
     internal static ResearchScope? For(Guid userId, Assignment active) => active switch
     {
-        { Role: "Admin" } => new(userId, active.Role, null, null, SeesOthers: true, CanApprove: false),
         { FacultyId: null } => null,
         { Role: "Dean" } or { Role: "ViceDean", Portfolio: "research" } =>
             new(userId, active.Role, active.FacultyId, null, SeesOthers: true, CanApprove: true),

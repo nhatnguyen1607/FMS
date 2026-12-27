@@ -33,7 +33,7 @@ public sealed class LecturerListTests
     [InlineData("search=%00")]
     public async Task Invalid_parameters_are_refused(string query)
     {
-        using var response = await database.Admin.GetAsync($"{LecturersPath}?{query}", Cancel);
+        using var response = await database.Dean.GetAsync($"{LecturersPath}?{query}", Cancel);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancel);
         Assert.Equal("Bộ lọc hoặc số trang không hợp lệ.", problem.GetProperty("detail").GetString());
@@ -43,7 +43,7 @@ public sealed class LecturerListTests
     [InlineData(100, HttpStatusCode.OK)]
     [InlineData(101, HttpStatusCode.BadRequest)]
     public async Task Search_length_is_limited(int length, HttpStatusCode expected) =>
-        Assert.Equal(expected, await GetStatusAsync(database.Admin, $"{LecturersPath}?search={new string('x', length)}"));
+        Assert.Equal(expected, await GetStatusAsync(database.Dean, $"{LecturersPath}?search={new string('x', length)}"));
 
     [Fact]
     public async Task Pages_follow_the_order_and_count_each_person_once()
@@ -113,17 +113,17 @@ public sealed class LecturerListTests
 
         foreach (var (filters, expected) in new (string, string)[]
         {
-            ("", "abcd"),
+            ("", "abc"),
             ("&academicRank=GS", "a"),
             ("&academicRank=PGS", ""),
-            ("&academicRank=none", "bcd"),
+            ("&academicRank=none", "bc"),
             ("&degree=TS", "b"),
-            ("&degree=none", "cd"),
+            ("&degree=none", "c"),
             ("&academicRank=none&degree=TS", "b"),
             ($"&facultyId={database.OwnFaculty}", "abc"),
-            ($"&facultyId={database.OtherFaculty}", "d"),
+            ($"&facultyId={database.OtherFaculty}", ""),
             ($"&departmentId={database.OwnDepartment}", "ab"),
-            ($"&departmentId={database.OtherDepartment}", "d"),
+            ($"&departmentId={database.OtherDepartment}", ""),
             ($"&departmentId={database.OwnDepartment}&degree=TSKH&facultyId={database.OwnFaculty}", "a"),
             ($"&departmentId={database.OwnDepartment}&facultyId={database.OtherFaculty}", ""),
         })
@@ -156,7 +156,7 @@ public sealed class LecturerListTests
     }
 
     private Task<JsonElement> ReadPageAsync(string query) =>
-        database.Admin.GetFromJsonAsync<JsonElement>($"{LecturersPath}?{query}", Cancel);
+        database.Dean.GetFromJsonAsync<JsonElement>($"{LecturersPath}?{query}", Cancel);
 
     private async Task<string?[]> FindCodesAsync(string search, string filters = "") =>
         [.. (await ReadPageAsync($"search={Uri.EscapeDataString(search)}{filters}")).GetProperty("items").EnumerateArray()
