@@ -44,8 +44,8 @@ export function LecturerProfileScreen({ lecturerId }: { lecturerId: string }) {
         <GeneralSection lecturer={profile.data} />
         <ResearchSection lecturer={profile.data} busy={busy} onSave={save} />
       </div>
-      <QualificationsSection group="education" lecturer={profile.data} busy={busy} onSave={save} />
-      <QualificationsSection group="certificates" lecturer={profile.data} busy={busy} onSave={save} />
+      <QualificationsSection group="education" lecturer={profile.data} busy={busy} error={action.error} onSave={save} />
+      <QualificationsSection group="certificates" lecturer={profile.data} busy={busy} error={action.error} onSave={save} />
     </div>}
   </>;
 }

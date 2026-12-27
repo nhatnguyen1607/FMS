@@ -73,6 +73,13 @@ describe('sending a file', () => {
     await expect(lost).rejects.toThrow('Không kết nối được máy chủ');
   });
 
+  test('rejects an invalid response status like a lost connection', async () => {
+    const invalid = sendFile();
+    FakeRequest.last.answer(0);
+    await expect(invalid).rejects.toThrow('Không kết nối được máy chủ');
+    expect(readUpload()).toBeNull();
+  });
+
   test('is cancelled by the person', async () => {
     const answer = sendFile();
     cancelUpload();

@@ -5,8 +5,23 @@ import type { ServerData } from './server-data';
 
 const typingDelay = 300;
 
+/** Applies typed search text after a pause and restores the previous value when the caller refuses the change. */
+export function scheduleSearch(
+  text: string,
+  applied: string,
+  onApply: (text: string) => boolean | void,
+  onReject: (applied: string) => void,
+  delay = typingDelay,
+): (() => void) | undefined {
+  if (text === applied) return undefined;
+  const timer = setTimeout(() => {
+    if (onApply(text) === false) onReject(applied);
+  }, delay);
+  return () => clearTimeout(timer);
+}
+
 /** Text that is applied to the list shortly after the last key. `onApply` must keep its identity between renders. */
-export function useSearchText(applied: string, onApply: (text: string) => void) {
+export function useSearchText(applied: string, onApply: (text: string) => boolean | void) {
   const [text, setText] = useState(applied);
   const [lastApplied, setLastApplied] = useState(applied);
 
@@ -15,11 +30,7 @@ export function useSearchText(applied: string, onApply: (text: string) => void) 
     setText(applied);
   }
 
-  useEffect(() => {
-    if (text === applied) return;
-    const timer = setTimeout(() => onApply(text), typingDelay);
-    return () => clearTimeout(timer);
-  }, [text, applied, onApply]);
+  useEffect(() => scheduleSearch(text, applied, onApply, setText), [text, applied, onApply]);
 
   return [text, setText] as const;
 }

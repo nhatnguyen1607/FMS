@@ -22,3 +22,8 @@ export function describeDelivery({ received, problemCount }: Delivery): string {
   const rows = Object.values(received).reduce((sum, count) => sum + count, 0);
   return `Đã nhận ${formatNumber(rows)} dòng`;
 }
+
+export function describeGrantedLecturers(granted: number): string {
+  if (granted === 0) return 'Không có người nào được cấp thêm vai trò Giảng viên.';
+  return `Đã cấp vai trò Giảng viên cho ${formatNumber(granted)} người.`;
+}

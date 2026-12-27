@@ -69,4 +69,14 @@ describe('page history', () => {
     undoMove(null, '/b');
     expect(isAtCurrentPosition()).toBe(true);
   });
+
+  test('replacePage keeps the given tab and defaults to null', () => {
+    replacePage('/administration', 'departments');
+    expect(history.address).toBe('/administration');
+    expect(history.state).toMatchObject({ tab: 'departments' });
+    expect(isAtCurrentPosition()).toBe(true);
+    replacePage('/b2');
+    expect(history.address).toBe('/b2');
+    expect(history.state).toMatchObject({ tab: null });
+  });
 });

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { FormDialog } from '../../shared/Dialogs';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { nameWithCode } from '../../shared/names';
+import { useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
 import type { EquipmentItem } from './labs-api';
-import { findReportDescriptionProblem, reportCreateBody } from './labs-forms';
+import { checkReportCreate, reportCreateBody } from './labs-forms';
 
 export function ReportCreateDialog({ equipment, action, onDone, onClose }: {
   equipment: EquipmentItem;
@@ -12,20 +14,22 @@ export function ReportCreateDialog({ equipment, action, onDone, onClose }: {
   onClose: () => void;
 }) {
   const [description, setDescription] = useState('');
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkReportCreate(description));
+  const releaseChanges = useUnsavedForm(description);
   const [sent, setSent] = useState(false);
 
   function submit() {
-    const nextProblem = findReportDescriptionProblem(description);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
     setSent(true);
     void action.run({
       path: '/labs/reports',
       method: 'POST',
       body: reportCreateBody(equipment.id, description),
       success: 'Đã gửi phiếu báo hỏng thiết bị.',
-      onSuccess: onDone,
+      onSuccess: () => {
+        releaseChanges();
+        onDone();
+      },
     });
   }
 
@@ -34,7 +38,7 @@ export function ReportCreateDialog({ equipment, action, onDone, onClose }: {
     confirmLabel="Gửi phiếu"
     busy={action.busy}
     error={sent ? action.error : ''}
-    problem={problem}
+    formRef={form}
     onSubmit={submit}
     onClose={onClose}>
     <p>Thiết bị: <strong>{nameWithCode(equipment.name, equipment.code)}</strong></p>
@@ -44,9 +48,10 @@ export function ReportCreateDialog({ equipment, action, onDone, onClose }: {
         maxLength={2000}
         autoFocus
         disabled={action.busy}
-        aria-invalid={problem ? true : undefined}
+        aria-invalid={isWrong(problems.description)}
         value={description}
-        onChange={event => { setDescription(event.target.value); setProblem(''); }} />
+        onChange={event => setDescription(event.target.value)} />
+      <FieldProblem text={problems.description} />
     </label>
   </FormDialog>;
 }

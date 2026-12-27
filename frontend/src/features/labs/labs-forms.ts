@@ -191,6 +191,10 @@ export function findReportDescriptionProblem(description: string): string {
     : '';
 }
 
+export function checkReportCreate(description: string): Problems<'description'> {
+  return listProblems({ description: findReportDescriptionProblem(description) });
+}
+
 export function reportCreateBody(equipmentId: string, description: string) {
   return {
     equipmentId,
@@ -207,6 +211,17 @@ export function findReportOutcomeProblem(outcome: string): string {
   return length < minReportTextLength || length > maxReportTextLength
     ? `Kết quả xử lý phải từ ${minReportTextLength} đến ${maxReportTextLength} ký tự.`
     : '';
+}
+
+export function checkReportHandle(
+  mode: 'start' | 'finish',
+  condition: EquipmentCondition | '',
+  outcome: string,
+): Problems<'condition' | 'outcome'> {
+  return listProblems({
+    condition: condition === '' && 'Hãy chọn tình trạng thiết bị sau khi xử lý.',
+    outcome: mode === 'finish' && findReportOutcomeProblem(outcome),
+  });
 }
 
 export function reportFinishBody(condition: EquipmentCondition, outcome: string, version: string) {

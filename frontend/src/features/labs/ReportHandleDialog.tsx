@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { FormDialog } from '../../shared/Dialogs';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { equipmentConditionLabels } from '../../shared/lab-words';
 import { nameWithCode } from '../../shared/names';
+import { useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
 import type { EquipmentCondition, ReportItem } from './labs-api';
-import { findReportOutcomeProblem, reportFinishBody, reportStartBody } from './labs-forms';
+import { checkReportHandle, reportFinishBody, reportStartBody } from './labs-forms';
 
 export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
   mode: 'start' | 'finish';
@@ -15,19 +17,12 @@ export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
 }) {
   const [condition, setCondition] = useState<EquipmentCondition | ''>(mode === 'finish' ? '' : report.equipment.condition);
   const [outcome, setOutcome] = useState('');
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkReportHandle(mode, condition, outcome));
+  const releaseChanges = useUnsavedForm({ condition, outcome });
   const [sent, setSent] = useState(false);
 
   function submit() {
-    if (condition === '') {
-      setProblem('Hãy chọn tình trạng thiết bị sau khi xử lý.');
-      return;
-    }
-    if (mode === 'finish') {
-      const nextProblem = findReportOutcomeProblem(outcome);
-      setProblem(nextProblem);
-      if (nextProblem) return;
-    }
+    if (!check() || condition === '') return;
     setSent(true);
     void action.run({
       path: `/labs/reports/${report.id}/${mode}`,
@@ -36,7 +31,10 @@ export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
         ? reportFinishBody(condition, outcome, report.version)
         : reportStartBody(condition, report.version),
       success: mode === 'finish' ? 'Đã hoàn thành phiếu báo hỏng.' : 'Đã nhận xử lý phiếu báo hỏng.',
-      onSuccess: onDone,
+      onSuccess: () => {
+        releaseChanges();
+        onDone();
+      },
     });
   }
 
@@ -45,7 +43,7 @@ export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
     confirmLabel={mode === 'finish' ? 'Hoàn thành' : 'Nhận xử lý'}
     busy={action.busy}
     error={sent ? action.error : ''}
-    problem={problem}
+    formRef={form}
     onSubmit={submit}
     onClose={onClose}>
     <p>Thiết bị: <strong>{nameWithCode(report.equipment.name, report.equipment.code)}</strong> · {nameWithCode(report.room.name, report.room.code)}</p>
@@ -53,11 +51,13 @@ export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
       <select
         value={condition}
         disabled={action.busy}
-        onChange={event => { setCondition(event.target.value as EquipmentCondition | ''); setProblem(''); }}>
+        aria-invalid={isWrong(problems.condition)}
+        onChange={event => setCondition(event.target.value as EquipmentCondition | '')}>
         {mode === 'finish' && <option value="">Chọn tình trạng</option>}
         <option value="WORKING">{equipmentConditionLabels.WORKING}</option>
         <option value="BROKEN">{equipmentConditionLabels.BROKEN}</option>
       </select>
+      <FieldProblem text={problems.condition} />
     </label>
     {mode === 'finish' && (
       <label>Kết quả xử lý (bắt buộc)
@@ -66,9 +66,10 @@ export function ReportHandleDialog({ mode, report, action, onDone, onClose }: {
           maxLength={2000}
           autoFocus
           disabled={action.busy}
-          aria-invalid={problem ? true : undefined}
+          aria-invalid={isWrong(problems.outcome)}
           value={outcome}
-          onChange={event => { setOutcome(event.target.value); setProblem(''); }} />
+          onChange={event => setOutcome(event.target.value)} />
+        <FieldProblem text={problems.outcome} />
       </label>
     )}
   </FormDialog>;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
+import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
 import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
@@ -54,9 +55,13 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
 
   return <form className="workspace-panel workspace-form lab-form" ref={form} noValidate onSubmit={submit}>
     <h2>{isCreate ? 'Thêm phòng Lab' : 'Sửa thông tin phòng Lab'}</h2>
+    {isCreate && <>
+      <SourceErrors sources={[faculties]} />
+      {!faculties.data && faculties.loading && <LoadingPanel />}
+    </>}
     <div className="workspace-form-grid">
       {isCreate ? <label>Khoa
-        <select value={draft.facultyId} aria-invalid={isWrong(problems.facultyId)} disabled={action.busy} onChange={event => change({ facultyId: event.target.value })}>
+        <select value={draft.facultyId} aria-invalid={isWrong(problems.facultyId)} disabled={action.busy || faculties.loading} onChange={event => change({ facultyId: event.target.value })}>
           <option value="">Chọn Khoa</option>
           {(faculties.data ?? []).map(faculty => <option value={faculty.id} key={faculty.id}>{faculty.name}</option>)}
         </select>
@@ -106,7 +111,6 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
         onChange={event => change({ inUse: event.target.checked })} />
       <span>Đang dùng</span>
     </label>
-    {faculties.error && <p className="workspace-notice tone-danger" role="alert">{faculties.error}</p>}
     {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>

@@ -24,6 +24,8 @@ import {
   equipmentEditBody,
   checkBooking,
   checkEquipment,
+  checkReportCreate,
+  checkReportHandle,
   findReportDescriptionProblem,
   findReportOutcomeProblem,
   checkRoom,
@@ -254,6 +256,8 @@ describe('labs forms and payloads', () => {
   test('validates and builds report payloads', () => {
     expect(findReportDescriptionProblem('x')).toContain('Mô tả hỏng hóc');
     expect(findReportDescriptionProblem('Màn hình không lên')).toBe('');
+    expect(checkReportCreate('x').description).toContain('Mô tả hỏng hóc');
+    expect(checkReportCreate('Màn hình không lên')).toEqual({});
     expect(reportCreateBody(sampleId, ' Màn hình không lên ')).toEqual({
       equipmentId: sampleId,
       description: 'Màn hình không lên',
@@ -261,6 +265,13 @@ describe('labs forms and payloads', () => {
     expect(reportStartBody('BROKEN', 'v1')).toEqual({ condition: 'BROKEN', version: 'v1' });
     expect(findReportOutcomeProblem(' ')).toContain('Kết quả xử lý');
     expect(findReportOutcomeProblem('Đã thay nguồn mới')).toBe('');
+    expect(checkReportHandle('start', '', '')).toEqual({ condition: 'Hãy chọn tình trạng thiết bị sau khi xử lý.' });
+    expect(checkReportHandle('start', 'BROKEN', '')).toEqual({});
+    expect(checkReportHandle('finish', '', ' ')).toEqual({
+      condition: 'Hãy chọn tình trạng thiết bị sau khi xử lý.',
+      outcome: 'Kết quả xử lý phải từ 2 đến 2000 ký tự.',
+    });
+    expect(checkReportHandle('finish', 'WORKING', 'Đã thay nguồn mới')).toEqual({});
     expect(reportFinishBody('WORKING', ' Đã thay nguồn mới ', 'v2')).toEqual({
       condition: 'WORKING',
       outcome: 'Đã thay nguồn mới',

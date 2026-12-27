@@ -301,6 +301,7 @@ describe('views and addresses', () => {
     const listViews = [
       { area: 'notifications' },
       { area: 'history' },
+      { area: 'administration', tab: 'people' },
       { area: 'courses' },
       { area: 'my-research' },
       { area: 'workloads' },
@@ -327,7 +328,9 @@ describe('views and addresses', () => {
 
     const nonFilterViews = [
       { area: 'dashboard' },
-      { area: 'administration', tab: 'people' },
+      { area: 'administration', tab: 'faculties' },
+      { area: 'administration', tab: 'departments' },
+      { area: 'administration', tab: 'school-data' },
       { area: 'account' },
       { area: 'my-teaching' },
       { area: 'programs', id: null },

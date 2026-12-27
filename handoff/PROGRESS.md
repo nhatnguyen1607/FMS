@@ -72,7 +72,7 @@ Stop after each step so the result can be reviewed.
 - A message about approved numbers or a closed year opens the screen at the current year. The person chooses the other year there.
 - A message about a syllabus opens the newest version of that course.
 - A student project cannot be cancelled, and its due day cannot change after the approval. An approved conference cannot be moved to another day. The school has not said who may do this.
-- Only the forms of the adviser notebook, student projects and conferences ask before unsaved text is lost. The other forms do not use `useUnsavedChanges` yet.
+- The form dialogs of theses and research outputs do not register their values with `useUnsavedForm` yet; other forms and `ReasonDialog` ask before unsaved text is lost.
 - Behind a proxy the history stores the proxy's address until deployment configures forwarded headers.
 - There is no deployment. It needs a target server, a domain and somewhere to keep secrets.
 - Google sign-in needs a client ID, a secret and the allowed email domain from the school.

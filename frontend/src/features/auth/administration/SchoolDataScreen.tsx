@@ -6,7 +6,7 @@ import { formatTime } from '../../../shared/semesters';
 import { useServerData } from '../../../shared/server-data';
 import { StatusBadge } from '../../../shared/StatusBadge';
 import { useAction } from '../../../shared/use-action';
-import { describeDelivery, listReceived } from './school-data';
+import { describeDelivery, describeGrantedLecturers, listReceived } from './school-data';
 import type { Delivery, DeliveryPage } from './school-data';
 
 export function SchoolDataScreen({ onShowMissingPeople }: { onShowMissingPeople: () => void }) {
@@ -32,7 +32,7 @@ export function SchoolDataScreen({ onShowMissingPeople }: { onShowMissingPeople:
     void action.run<{ granted: number }>({
       path: '/users/lecturer-roles',
       method: 'POST',
-      success: 'Đã cấp vai trò Giảng viên.',
+      success: ({ granted }) => describeGrantedLecturers(granted),
       onSuccess: () => { setGranting(false); deliveries.reload(); },
     });
   }

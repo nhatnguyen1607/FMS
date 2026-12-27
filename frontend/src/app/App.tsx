@@ -194,16 +194,18 @@ export function App() {
 
   useEffect(() => {
     if (!options) return;
+    const savedTab = (window.history.state as { tab?: unknown } | null)?.tab;
+    const currentTab = typeof savedTab === 'string' ? savedTab : null;
     if (view && keepsAddressFilters(view)) {
       if (isSamePath(window.location.pathname, address)) {
-        if (window.location.pathname !== address) replacePage(`${address}${window.location.search}`);
+        if (window.location.pathname !== address || currentTab !== historyTab) replacePage(`${address}${window.location.search}`, historyTab);
         return;
       }
-      replacePage(address);
+      replacePage(address, historyTab);
       return;
     }
-    if (`${window.location.pathname}${window.location.search}` !== address) replacePage(address);
-  }, [options, view, address, requestedView]);
+    if (`${window.location.pathname}${window.location.search}` !== address || currentTab !== historyTab) replacePage(address, historyTab);
+  }, [options, view, address, historyTab, requestedView]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -264,8 +266,10 @@ export function App() {
     sessionVersion.current += 1;
     try {
       const next = await changeScope(id);
-      // The other role may not use the filters of this one.
-      replacePage(address);
+      // The other role may not use the filters or tab of this one.
+      const nextView = resolveView(next.activeAssignment, view ?? requestedView);
+      replacePage(addressOf(nextView), nextView.area === 'administration' ? nextView.tab : null);
+      setRequestedView(nextView);
       setSession(next);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể chuyển phạm vi.');

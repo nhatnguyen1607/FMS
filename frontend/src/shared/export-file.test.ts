@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { downloadExcel, parseDownloadName } from './export-file';
+import { downloadExcel, parseDownloadName, runExport } from './export-file';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -65,5 +65,41 @@ describe('downloadExcel', () => {
       headers: { 'X-FMS-Request': '1' },
       signal: expect.any(AbortSignal),
     });
+  });
+});
+
+describe('runExport', () => {
+  test('ignores a second export while the first is in flight', async () => {
+    let rejectFirst!: (reason: unknown) => void;
+    const fetchMock = vi.fn().mockReturnValue(new Promise<Response>((_, reject) => { rejectFirst = reject; }));
+    vi.stubGlobal('fetch', fetchMock);
+    const active = { current: null as AbortController | null };
+    const view = { setExporting: vi.fn(), setError: vi.fn() };
+
+    const first = runExport(active, '/lecturers/export', 'giang-vien.xlsx', view);
+    const second = await runExport(active, '/lecturers/export', 'giang-vien.xlsx', view);
+
+    expect(second).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    rejectFirst(new Error('Lỗi xuất.'));
+    expect(await first).toBe(false);
+    expect(active.current).toBeNull();
+    expect(view.setError).toHaveBeenLastCalledWith('Lỗi xuất.');
+  });
+
+  test('shows no error when an export is aborted', async () => {
+    let rejectRequest!: (reason: unknown) => void;
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>((_, reject) => { rejectRequest = reject; })));
+    const active = { current: null as AbortController | null };
+    const view = { setExporting: vi.fn(), setError: vi.fn() };
+
+    const running = runExport(active, '/lecturers/export', 'giang-vien.xlsx', view);
+    active.current?.abort();
+    rejectRequest(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+
+    expect(await running).toBe(false);
+    expect(active.current).toBeNull();
+    expect(view.setError.mock.calls).toEqual([['']]);
   });
 });
