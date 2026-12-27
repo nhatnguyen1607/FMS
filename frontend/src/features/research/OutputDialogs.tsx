@@ -5,23 +5,35 @@ import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { academicYears } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
+import { useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
-import { checkDeclaration, declarationBody, declarationOf } from './declaration-form';
+import { describeAuthorDecision } from './author-requests';
+import type { AuthorDecision } from './author-requests';
+import { checkDeclaration, declarationBody, declarationOf, editFormValues } from './declaration-form';
 import { DeclarationFields, DeclarationProblemsContext } from './DeclarationFields';
 import type { OutputActions, OutputDetail } from './research-api';
 
-export type OutputStep = keyof OutputActions;
+export type OutputStep = Exclude<keyof OutputActions, 'decideAuthors'>;
 
-type Send = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, success: string) => void;
+type Send = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, success: string, beforeDone?: () => void) => void;
 
 export function OutputDialog({ step, detail, action, onDone, onClose }: {
   step: OutputStep; detail: OutputDetail; action: ReturnType<typeof useAction>; onDone: () => void; onClose: () => void;
 }) {
   // A message from before this dialog was opened does not belong to it.
   const [sent, setSent] = useState(false);
-  const send: Send = (method, path, body, success) => {
+  const send: Send = (method, path, body, success, beforeDone) => {
     setSent(true);
-    void action.run({ path: `/research-outputs/${detail.output.id}${path}`, method, body, success, onSuccess: onDone });
+    void action.run({
+      path: `/research-outputs/${detail.output.id}${path}`,
+      method,
+      body,
+      success,
+      onSuccess: () => {
+        beforeDone?.();
+        onDone();
+      },
+    });
   };
   const { version } = detail;
   const shared = { busy: action.busy, error: sent ? action.error : '', onClose };
@@ -45,14 +57,50 @@ export function OutputDialog({ step, detail, action, onDone, onClose }: {
   </ReasonDialog>;
 }
 
+export function AuthorDecisionDialog({ decision, detail, action, reloading, onDone, onFailure, onClose }: {
+  decision: AuthorDecision;
+  detail: OutputDetail;
+  action: ReturnType<typeof useAction>;
+  reloading: boolean;
+  onDone: () => void;
+  onFailure: () => void;
+  onClose: () => void;
+}) {
+  const [sent, setSent] = useState(false);
+  const copy = describeAuthorDecision(decision.kind, decision.request, detail.output.status);
+
+  async function confirm() {
+    setSent(true);
+    let succeeded = false;
+    await action.run({
+      path: `/research-outputs/${detail.output.id}${copy.endpoint}`,
+      method: 'POST',
+      body: { version: detail.version },
+      success: copy.success,
+      onSuccess: () => {
+        succeeded = true;
+        onDone();
+      },
+    });
+    if (!succeeded) onFailure();
+  }
+
+  return <ConfirmDialog heading={copy.heading} confirmLabel={copy.confirmLabel} danger={copy.danger}
+    busy={action.busy || reloading} error={sent ? action.error : ''} onConfirm={() => void confirm()} onClose={onClose}>
+    <p>{copy.message}</p>
+    {copy.recheckNotice && <p className="workspace-notice tone-warning">{copy.recheckNotice}</p>}
+  </ConfirmDialog>;
+}
+
 function EditDialog({ detail, busy, error, send, onClose }: { detail: OutputDetail; busy: boolean; error: string; send: Send; onClose: () => void }) {
   const semesters = useServerData<Semester[]>('/semesters');
   const [declaration, setDeclaration] = useState(() => declarationOf(detail));
   const [file, setFile] = useState<File | null>(null);
   const { form, problems, check } = useFormProblems(checkDeclaration(declaration, file, true));
+  const releaseChanges = useUnsavedForm(editFormValues(declaration, file));
 
   function submit() {
-    if (check()) send('PUT', '', declarationBody(declaration, file, detail.version), 'Đã lưu và gửi lại để kiểm tra.');
+    if (check()) send('PUT', '', declarationBody(declaration, file, detail.version), 'Đã lưu và gửi lại để kiểm tra.', releaseChanges);
   }
 
   return <FormDialog heading="Sửa kê khai" confirmLabel={busy ? 'Đang gửi…' : 'Lưu và gửi lại'} busy={busy} error={error} formRef={form} onSubmit={submit} onClose={onClose}>

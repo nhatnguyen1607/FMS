@@ -42,11 +42,28 @@ public sealed class DatabaseMigrationTests(DatabaseFixture fixture)
             "202612260903_eoffice.sql", "202612260904_labs.sql", "202612260905_advising.sql", "202612260906_student_research.sql",
             "202612260907_student_statuses.sql", "202612260908_scholarships.sql",
             "202612261915_conference_editor.sql", "202612270010_absent_approvers.sql",
-            "202612270100_last_received.sql"], names);
+            "202612270100_last_received.sql", "202612270200_confirm_co_authors.sql"], names);
 
         await reader.DisposeAsync();
         await using var faculties = database.CreateCommand("SELECT count(*) FROM faculties");
         Assert.Equal(4L, await faculties.ExecuteScalarAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task Existing_authors_keep_their_link_time()
+    {
+        Assert.SkipUnless(fixture.IsAvailable, "Set FMS_TEST_DB to run the database migration tests.");
+        using var script = new StreamReader(typeof(ResearchModule).Assembly.GetManifestResourceStream(
+            "Fms.Migrations/202612270200_confirm_co_authors.sql")!);
+        await using var connection = await fixture.Source.OpenConnectionAsync(Cancel);
+        await using var transaction = await connection.BeginTransactionAsync(Cancel);
+        await using var command = new NpgsqlCommand($"""
+            CREATE TEMP TABLE research_authors (created_at timestamptz);
+            INSERT INTO research_authors VALUES (now() - interval '1 day');
+            {await script.ReadToEndAsync(Cancel)}
+            SELECT confirmed_at=created_at FROM research_authors
+            """, connection, transaction);
+        Assert.Equal(true, await command.ExecuteScalarAsync(Cancel));
     }
 
     [Fact]

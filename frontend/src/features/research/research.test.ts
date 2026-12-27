@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import type { Problems } from '../../shared/form-problems';
 import { nameNumber } from '../../shared/faculty-numbers';
-import { declarationBody, emptyDeclaration, checkDeclaration } from './declaration-form';
+import { roleLabels } from '../../shared/roles';
+import { describeAuthorDecision, describeWaitingBadge, describeWithdrawRequest, joinRequestedNotice, matchStateOf } from './author-requests';
+import { declarationBody, editFormValues, emptyDeclaration, checkDeclaration } from './declaration-form';
 import type { Declaration } from './declaration-form';
 import { canDecideOutputs, canDeclare, canExportOutputs, canSeeOutputs } from './research-access';
 import { doiAddress } from './research-api';
+import type { OutputMatch } from './research-api';
 import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
 
 const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
@@ -70,4 +73,70 @@ test('names missing numbers and links only a DOI', () => {
   expect(nameNumber('LEAD_AUTHOR_SHARE')).toContain('tác giả chính');
   expect(doiAddress('10.1000/abc')).toBe('https://doi.org/10.1000/abc');
   expect(doiAddress('ĐT-2026-01')).toBeNull();
+});
+
+describe('co-author requests', () => {
+  const baseMatch: OutputMatch = {
+    id: 'out-1',
+    status: 'PENDING',
+    content: { academicYear: 2026, category: 'SCOPUS', title: 'Bài báo', doiOrCode: null, issnIsbn: null, totalAuthors: 2 },
+    declaredBy: 'Nguyễn Văn A',
+    isOwn: false,
+    hasLead: true,
+    linkedAuthors: 1,
+    isWaiting: false,
+  };
+
+  test('chooses match state with waiting before approved or full', () => {
+    expect(matchStateOf(baseMatch)).toEqual({ kind: 'can-request' });
+    expect(matchStateOf({ ...baseMatch, isOwn: true, isWaiting: true })).toEqual({ kind: 'own', text: 'Bạn đã có tên trong công trình này.' });
+    expect(matchStateOf({ ...baseMatch, isWaiting: true, status: 'APPROVED', linkedAuthors: 2 }))
+      .toEqual({ kind: 'waiting', text: 'Đang chờ Nguyễn Văn A xác nhận' });
+    expect(matchStateOf({ ...baseMatch, status: 'APPROVED' }).kind).toBe('approved');
+    expect(matchStateOf({ ...baseMatch, linkedAuthors: 2 }).kind).toBe('full');
+  });
+
+  test('formats join request confirmation message', () => {
+    expect(joinRequestedNotice('Nguyễn Văn A'))
+      .toBe('Đã gửi yêu cầu. Nguyễn Văn A cần xác nhận trước khi bạn có tên trong công trình.');
+  });
+
+  test('describes confirm and decline dialogs and warns about recheck on verified output', () => {
+    const request = { id: 'lec-1', name: 'Trần Thị B', role: 'CO_AUTHOR' as const };
+    const confirmPending = describeAuthorDecision('confirm', request, 'PENDING');
+    expect(confirmPending.endpoint).toBe('/authors/lec-1/confirm');
+    expect(confirmPending.danger).toBe(false);
+    expect(confirmPending.recheckNotice).toBeNull();
+
+    const confirmVerified = describeAuthorDecision('confirm', request, 'VERIFIED');
+    expect(confirmVerified.recheckNotice).toContain(roleLabels.Secretary);
+
+    const decline = describeAuthorDecision('decline', request, 'VERIFIED');
+    expect(decline.endpoint).toBe('/authors/lec-1/decline');
+    expect(decline.danger).toBe(true);
+    expect(decline.recheckNotice).toBeNull();
+  });
+
+  test('describes withdrawing an own request', () => {
+    const withdraw = describeWithdrawRequest({ id: 'out-1', title: 'Bài báo X', declaredBy: 'Nguyễn Văn A' });
+    expect(withdraw.endpoint).toBe('/research-outputs/out-1/join');
+    expect(withdraw.confirmLabel).toBe('Rút yêu cầu');
+    expect(withdraw.message).toContain('Bài báo X');
+    expect(withdraw.message).toContain('Nguyễn Văn A');
+  });
+
+  test('distinguishes waiting author requests from review actions in list badges', () => {
+    expect(describeWaitingBadge({ mayDecide: false, ownRole: 'FIRST_CORR', status: 'PENDING' })).toBeNull();
+    expect(describeWaitingBadge({ mayDecide: true, ownRole: 'FIRST_CORR', status: 'PENDING' })).toBe('Có yêu cầu liên kết');
+    expect(describeWaitingBadge({ mayDecide: true, ownRole: 'CO_AUTHOR', status: 'VERIFIED' })).toBe('Có yêu cầu liên kết');
+    expect(describeWaitingBadge({ mayDecide: true, ownRole: null, status: 'PENDING' })).toBe('Chờ bạn kiểm tra');
+    expect(describeWaitingBadge({ mayDecide: true, ownRole: null, status: 'VERIFIED' })).toBe('Chờ bạn duyệt');
+  });
+
+  test('tracks declaration text and chosen file name for unsaved edit warnings', () => {
+    const initial = JSON.stringify(editFormValues(complete, null));
+    expect(JSON.stringify(editFormValues({ ...complete, title: 'Khác' }, null))).not.toBe(initial);
+    expect(JSON.stringify(editFormValues(complete, pdf))).not.toBe(initial);
+    expect(JSON.stringify(editFormValues(complete, null))).toBe(initial);
+  });
 });

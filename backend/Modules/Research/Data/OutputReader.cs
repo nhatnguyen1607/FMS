@@ -13,14 +13,18 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
     /// <summary>The same DOI or the same title in one academic year is one output (UC-03 E1).</summary>
     internal const string IsSameWork = "o.academic_year=@same_year AND (lower(o.title)=lower(@same_title) OR lower(o.doi_or_code)=lower(@same_doi))";
 
-    private const string WaitingSince = $"""
-        CASE {ResearchSql.Status} WHEN '{OutputStatus.Pending}' THEN o.updated_at WHEN '{OutputStatus.Verified}' THEN o.verified_at END
+    private const string FirstRequest = """
+        (SELECT min(r.created_at) FROM research_authors r WHERE o.declared_by=@me AND r.output_id=o.id AND r.confirmed_at IS NULL)
         """;
 
-    /// <summary>The person has to check or approve this output now. Nobody decides about their own.</summary>
+    private const string WaitingSince = $"""
+        coalesce({FirstRequest}, CASE {ResearchSql.Status} WHEN '{OutputStatus.Pending}' THEN o.updated_at WHEN '{OutputStatus.Verified}' THEN o.verified_at END)
+        """;
+
+    /// <summary>The declarer handles author requests. Only other people may review the output.</summary>
     private static readonly string MayDecide = $"""
-        (f.id=@scope_faculty AND NOT {ResearchSql.IsAuthor("author.lecturer_id=@me")}
-            AND ((@verify AND {ResearchSql.Status}='{OutputStatus.Pending}') OR (@approve AND {ResearchSql.Status}='{OutputStatus.Verified}')))
+        ({FirstRequest} IS NOT NULL OR (f.id=@scope_faculty AND NOT {ResearchSql.IsAuthor("author.lecturer_id=@me")}
+            AND ((@verify AND {ResearchSql.Status}='{OutputStatus.Pending}') OR (@approve AND {ResearchSql.Status}='{OutputStatus.Verified}'))))
         """;
 
     private static readonly string Matching = $"""
@@ -39,8 +43,9 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
     private static readonly string SummaryColumns = $"""
         o.id,{ResearchSql.Status},{ResearchSql.ContentColumns},declarer.id,declarer.full_name,f.id,f.name,
         ARRAY(SELECT u.full_name FROM research_authors author JOIN users u ON u.id=author.lecturer_id
-            WHERE author.output_id=o.id ORDER BY author.created_at,u.id),
-        (SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id AND author.lecturer_id=@me),o.created_at,{WaitingSince}
+            WHERE author.output_id=o.id AND author.confirmed_at IS NOT NULL ORDER BY author.confirmed_at,u.id),
+        (SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id AND author.confirmed_at IS NOT NULL
+            AND author.lecturer_id=@me),o.created_at,{WaitingSince}
         """;
 
     private const int SummaryWidth = 16;
@@ -113,8 +118,10 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         var authors = await ReadAuthorsAsync(connection, id, hours, ct);
         var facts = new OutputFacts(id, output.Summary.Status, output.Summary.DeclaredBy.Id, output.Summary.FacultyId,
             output.Summary.Content.TotalAuthors, [.. authors.Select(author => new LinkedAuthor(author.Id, author.Role))]);
+        var actions = OutputActions.For(scope, facts);
+        var requests = actions.DecideAuthors ? await ReadRequestsAsync(connection, id, ct) : [];
         return new(output.Summary, output.Version, output.FileName, output.Review, authors, new(hours.Total, hours.LeadShare, hours.Missing),
-            OutputActions.For(scope, facts));
+            actions, requests);
     }
 
     /// <summary>Returns null when the output is not in the scope or its file is gone.</summary>
@@ -135,13 +142,37 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         await using var command = database.CreateCommand($"""
             SELECT o.id,{ResearchSql.Status},{ResearchSql.ContentColumns},declarer.full_name,{ResearchSql.IsAuthor("author.lecturer_id=@me")},
                 {ResearchSql.IsAuthor($"author.author_role='{AuthorRole.Lead}'")},
-                (SELECT count(*)::int FROM research_authors author WHERE author.output_id=o.id)
+                (SELECT count(*)::int FROM research_authors author WHERE author.output_id=o.id AND author.confirmed_at IS NOT NULL),
+                EXISTS (SELECT 1 FROM research_authors r WHERE r.output_id=o.id AND r.lecturer_id=@me AND r.confirmed_at IS NULL)
             FROM research_outputs o JOIN users declarer ON declarer.id=o.declared_by WHERE {IsSameWork} ORDER BY o.created_at
             """);
         AddWork(command, academicYear, title, doi);
         command.Parameters.AddWithValue("me", personId);
         return await Sql.ReadAllAsync(command, reader => new OutputMatch(reader.GetGuid(0), reader.GetString(1), ResearchSql.ReadContent(reader, 2),
-            reader.GetString(8), reader.GetBoolean(9), reader.GetBoolean(10), reader.GetInt32(11)), ct);
+            reader.GetString(8), reader.GetBoolean(9), reader.GetBoolean(10), reader.GetInt32(11), reader.GetBoolean(12)), ct);
+    }
+
+    internal async Task<List<OwnRequest>> OwnRequestsAsync(Guid person, CancellationToken ct)
+    {
+        await using var command = database.CreateCommand("""
+            SELECT o.id,o.title,u.full_name,r.author_role,r.created_at FROM research_authors r
+            JOIN research_outputs o ON o.id=r.output_id JOIN users u ON u.id=o.declared_by
+            WHERE r.lecturer_id=@me AND r.confirmed_at IS NULL ORDER BY r.created_at,o.id
+            """);
+        command.Parameters.AddWithValue("me", person);
+        return await Sql.ReadAllAsync(command, row => new OwnRequest(row.GetGuid(0), row.GetString(1), row.GetString(2),
+            row.GetString(3), row.GetFieldValue<DateTimeOffset>(4)), ct);
+    }
+
+    private static async Task<List<AuthorRequest>> ReadRequestsAsync(NpgsqlConnection connection, Guid id, CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT u.id,u.full_name,d.name,r.author_role,r.created_at FROM research_authors r JOIN users u ON u.id=r.lecturer_id
+            LEFT JOIN departments d ON d.id=u.department_id WHERE r.output_id=@id AND r.confirmed_at IS NULL ORDER BY r.created_at,u.id
+            """, connection);
+        command.Parameters.AddWithValue("id", id);
+        return await Sql.ReadAllAsync(command, row => new AuthorRequest(row.GetGuid(0), row.GetString(1), Sql.ReadText(row, 2),
+            row.GetString(3), row.GetFieldValue<DateTimeOffset>(4)), ct);
     }
 
     internal async Task<List<DepartmentOption>> ReadDepartmentsAsync(ResearchScope scope, CancellationToken ct)
@@ -183,7 +214,7 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
     {
         await using var command = new NpgsqlCommand("""
             SELECT u.id,u.full_name,d.name,author.author_role FROM research_authors author JOIN users u ON u.id=author.lecturer_id
-            LEFT JOIN departments d ON d.id=u.department_id WHERE author.output_id=@id ORDER BY author.created_at,u.id
+            LEFT JOIN departments d ON d.id=u.department_id WHERE author.output_id=@id AND author.confirmed_at IS NOT NULL ORDER BY author.confirmed_at,u.id
             """, connection);
         command.Parameters.AddWithValue("id", id);
         var authors = await Sql.ReadAllAsync(command,

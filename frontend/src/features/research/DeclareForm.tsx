@@ -5,13 +5,14 @@ import { useFormProblems } from '../../shared/form-problems';
 import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import { UploadProgress } from '../../shared/UploadProgress';
 import type { useAction } from '../../shared/use-action';
+import { joinRequestedNotice } from './author-requests';
 import { checkDeclaration, declarationBody, emptyDeclaration } from './declaration-form';
 import { DeclarationFields, DeclarationProblemsContext } from './DeclarationFields';
 import { MatchList } from './MatchList';
 import type { AuthorRole, OutputMatch } from './research-api';
 import type { OpenView } from './ResearchParts';
 
-/** Looks for the same work first. When a colleague has declared it, the person joins that output instead of declaring it again. */
+/** Looks for the same work first. When a colleague has declared it, the person asks to join that output instead of declaring it again. */
 export function DeclareForm({ years, initialYear, action, onDone, onCancel, onOpen }: {
   years: readonly number[]; initialYear: string; action: ReturnType<typeof useAction>; onDone: () => void; onCancel: () => void; onOpen: OpenView;
 }) {
@@ -55,7 +56,7 @@ export function DeclareForm({ years, initialYear, action, onDone, onCancel, onOp
   function join(match: OutputMatch, role: AuthorRole) {
     void action.run({
       path: `/research-outputs/${match.id}/join`, method: 'POST', body: { role },
-      success: `Đã liên kết bạn vào công trình ${match.declaredBy} kê khai.`, onSuccess: finish,
+      success: joinRequestedNotice(match.declaredBy), onSuccess: finish,
     });
   }
 

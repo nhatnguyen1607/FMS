@@ -44,3 +44,8 @@ export function declarationBody(declaration: Declaration, file: File | null, ver
   if (file) form.append('file', file);
   return form;
 }
+
+/** Values tracked by useUnsavedForm in EditDialog, matching DeclareForm's file-by-name convention. */
+export function editFormValues(declaration: Declaration, file: File | null): { declaration: Declaration; file: string | null } {
+  return { declaration, file: file?.name ?? null };
+}

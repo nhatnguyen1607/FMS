@@ -49,8 +49,10 @@ internal sealed class ResearchWorkload(ITeachingStandards standards) : IWorkload
     {
         await using var command = new NpgsqlCommand($"""
             SELECT o.id,o.title,o.category,o.total_authors,{ResearchSql.OutputFaculty},
-                ARRAY(SELECT author.lecturer_id FROM research_authors author WHERE author.output_id=o.id ORDER BY author.created_at,author.lecturer_id),
-                ARRAY(SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id ORDER BY author.created_at,author.lecturer_id)
+                ARRAY(SELECT author.lecturer_id FROM research_authors author WHERE author.output_id=o.id
+                    AND author.confirmed_at IS NOT NULL ORDER BY author.confirmed_at,author.lecturer_id),
+                ARRAY(SELECT author.author_role FROM research_authors author WHERE author.output_id=o.id
+                    AND author.confirmed_at IS NOT NULL ORDER BY author.confirmed_at,author.lecturer_id)
             FROM research_outputs o WHERE o.academic_year=@year AND o.approved_at IS NOT NULL
                 AND {ResearchSql.IsAuthor("author.lecturer_id=ANY(@lecturers)")} ORDER BY o.title,o.id
             """, connection);

@@ -138,7 +138,7 @@ internal sealed class WorkloadScenario
             INSERT INTO research_outputs (declared_by,academic_year,category,title,total_authors,evidence_file_id,status,verified_by,verified_at,approved_by,approved_at)
             VALUES ('{LecturerId}',{Year},'SCOPUS','{tag} {++count}',3,'{file}',{review}) RETURNING id
             """);
-        await RunAsync($"INSERT INTO research_authors (output_id,lecturer_id,author_role) VALUES ('{output}','{LecturerId}','FIRST_CORR')");
+        await RunAsync($"INSERT INTO research_authors (output_id,lecturer_id,author_role,confirmed_at) VALUES ('{output}','{LecturerId}','FIRST_CORR',now())");
         return output;
     }
 

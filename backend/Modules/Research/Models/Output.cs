@@ -43,7 +43,11 @@ internal sealed record Review(string? VerifiedBy, DateTimeOffset? VerifiedAt, st
 internal sealed record OutputHours(decimal? Total, decimal? LeadShare, IReadOnlyList<string> Missing);
 
 internal sealed record OutputDetail(OutputSummary Output, DateTimeOffset Version, string FileName, Review Review, IReadOnlyList<Author> Authors,
-    OutputHours Hours, OutputActions Can);
+    OutputHours Hours, OutputActions Can, IReadOnlyList<AuthorRequest> Requests);
+
+internal sealed record AuthorRequest(Guid Id, string Name, string? DepartmentName, string Role, DateTimeOffset RequestedAt);
+
+internal sealed record OwnRequest(Guid Id, string Title, string DeclaredBy, string Role, DateTimeOffset RequestedAt);
 
 /// <summary>What a co-author needs to recognise an output that somebody else declared.</summary>
-internal sealed record OutputMatch(Guid Id, string Status, OutputContent Content, string DeclaredBy, bool IsOwn, bool HasLead, int LinkedAuthors);
+internal sealed record OutputMatch(Guid Id, string Status, OutputContent Content, string DeclaredBy, bool IsOwn, bool HasLead, int LinkedAuthors, bool IsWaiting);

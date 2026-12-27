@@ -20,11 +20,17 @@ internal static class OutputRules
         : output.Status is OutputStatus.Pending or OutputStatus.Rejected ? null
         : new(409, "Giáo vụ Khoa đã xác nhận công trình nên không sửa được nữa. Cần được trả lại trước khi sửa.");
 
+    internal static Refusal? CheckDecideAuthors(ResearchScope scope, OutputFacts output) =>
+        output.DeclaredBy == scope.UserId ? null : Refusal.NotAllowed;
+
     internal static Refusal? CheckJoin(ResearchScope scope, OutputFacts output) =>
         !scope.CanDeclare ? Refusal.NotAllowed
         : output.HasAuthor(scope.UserId) ? new(409, "Bạn đã có trong danh sách tác giả của công trình này.")
-        : output.Status == OutputStatus.Approved
-            ? new(409, "Công trình đã được duyệt. Trưởng khoa hoặc Phó Trưởng khoa cần trả lại trước khi thêm tác giả.")
+        : CheckAddingAuthor(output);
+
+    internal static Refusal? CheckAddingAuthor(OutputFacts output) =>
+        output.Status == OutputStatus.Approved
+        ? new(409, "Công trình đã được duyệt. Trưởng khoa hoặc Phó Trưởng khoa cần trả lại trước khi thêm tác giả.")
         : null;
 
     /// <summary>The person who declared the output stays responsible for it.</summary>
@@ -68,10 +74,10 @@ internal static class OutputRules
         : null;
 }
 
-internal sealed record OutputActions(bool Edit, bool Leave, bool Verify, bool Approve, bool Return)
+internal sealed record OutputActions(bool Edit, bool Leave, bool Verify, bool Approve, bool Return, bool DecideAuthors)
 {
     internal static OutputActions For(ResearchScope scope, OutputFacts output) => new(
         OutputRules.CheckEdit(scope, output) is null, OutputRules.CheckLeave(scope, output) is null,
         OutputRules.CheckVerify(scope, output) is null, OutputRules.CheckApprove(scope, output) is null,
-        OutputRules.CheckReturn(scope, output) is null);
+        OutputRules.CheckReturn(scope, output) is null, OutputRules.CheckDecideAuthors(scope, output) is null);
 }

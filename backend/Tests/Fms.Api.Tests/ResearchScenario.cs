@@ -116,6 +116,13 @@ internal sealed class ResearchScenario
     internal static Task<(HttpStatusCode Status, string? Detail)> JoinAsync(HttpClient browser, Guid id, string role = CoAuthor) =>
         LecturerScenario.WriteAsync(browser, HttpMethod.Post, $"{OutputsPath}/{id}/join", new { role }, true);
 
+    internal async Task ConfirmOnlyRequestAsync(Guid id, HttpClient? declarer = null)
+    {
+        var browser = declarer ?? Author;
+        var request = Assert.Single((await ReadAsync(id, browser)).GetProperty("requests").EnumerateArray());
+        Assert.Equal(Done, await ReviewAsync(browser, id, $"authors/{request.GetProperty("id").GetGuid()}/confirm"));
+    }
+
     internal static Task<(HttpStatusCode Status, string? Detail)> LeaveAsync(HttpClient browser, Guid id) =>
         LecturerScenario.WriteAsync(browser, HttpMethod.Delete, $"{OutputsPath}/{id}/join", null, true);
 

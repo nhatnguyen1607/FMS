@@ -52,6 +52,7 @@ public sealed class ResearchHoursTests(DatabaseFixture database)
         var output = await scenario.DeclareAsync();
         var (_, guest) = await scenario.AddPersonAsync("Lecturer", faculty: database.OtherFaculty);
         Assert.Equal(Done, await JoinAsync(guest, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         await scenario.SetCoefficientAsync("RESEARCH_HOURS_SCOPUS", 100);
         await scenario.SetCoefficientAsync("LEAD_AUTHOR_SHARE", 50, approved: false);
         var hours = (await scenario.ReadAsync(output)).GetProperty("hours");

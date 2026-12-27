@@ -162,6 +162,7 @@ public sealed class ExportTests(DatabaseFixture database)
         await scenario.DeclareAsync(title, totalAuthors: 2);
         var otherId = await other.DeclareAsync(title + " khác", totalAuthors: 2);
         Assert.Equal(ResearchScenario.Done, await ResearchScenario.JoinAsync(scenario.Author, otherId));
+        await other.ConfirmOnlyRequestAsync(otherId);
         await other.DeclareAsync(title + " của Khoa khác", totalAuthors: 2);
         var query = $"?search={Uri.EscapeDataString(title)}&status=PENDING";
         var list = (await GetAsync(scenario.Dean, ResearchScenario.OutputsPath + query)).GetProperty("items").EnumerateArray().ToArray();
