@@ -11,7 +11,6 @@ namespace Fms.Files.Data;
 /// </summary>
 internal sealed class FileStore(NpgsqlDataSource database, IConfiguration configuration, IHostEnvironment environment) : IFileStore
 {
-    internal const int LargestSize = 20 * 1024 * 1024;
     private const int LongestName = 255;
     private const int TailLength = 1024;
     private const string PdfType = "application/pdf";
@@ -69,7 +68,6 @@ internal sealed class FileStore(NpgsqlDataSource database, IConfiguration config
     /// <summary>Looks at the content, because the name and the type that a browser sends prove nothing.</summary>
     private static async Task CheckPdfAsync(Stream content, CancellationToken ct)
     {
-        if (content.Length > LargestSize) throw new FileRefusedException("Tệp lớn hơn 20 MB. Hãy giảm dung lượng rồi tải lại.");
         var head = await ReadPartAsync(content, 0, 5, ct);
         var tail = await ReadPartAsync(content, Math.Max(0, content.Length - TailLength), TailLength, ct);
         if (head != "%PDF-" || !tail.Contains("%%EOF"))

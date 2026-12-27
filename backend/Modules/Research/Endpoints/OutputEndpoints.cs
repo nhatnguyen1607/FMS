@@ -57,14 +57,14 @@ internal static class OutputEndpoints
                 DeclarationInput.Read(http.Request.Form, out var input) is { } wrong
                     ? Error(400, wrong)
                     : AnswerNew(await outputs.DeclareAsync(input!.Content, input.Role, evidence, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanDeclare, scope => PdfUpload.WithFileIfSentAsync(http, async evidence =>
                 DeclarationInput.Read(http.Request.Form, out var input) is { } wrong
                     ? Error(400, wrong)
                     : Answer(await outputs.EditAsync(id, input!.Content, input.Role, evidence, input.Version, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPost("/{id:guid}/join", (Guid id, JoinInput input, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanDeclare, async scope => input.Role is { } role && AuthorRole.All.Contains(role)

@@ -114,7 +114,7 @@ export function EntryForm({
 
   const fileLabel = edited?.file && !removeFile
     ? `Biên bản PDF mới, bỏ trống để giữ ${edited.file.name} (${formatFileSize(edited.file.size)})`
-    : 'Biên bản PDF (tối đa 20 MB, không bắt buộc)';
+    : 'Biên bản PDF (không bắt buộc)';
 
   return <form className="workspace-panel workspace-form advising-form" noValidate onSubmit={submit}>
     <h2>{heading}</h2>

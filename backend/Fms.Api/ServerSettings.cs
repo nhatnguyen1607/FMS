@@ -48,6 +48,8 @@ internal static class ServerSettings
             app.Logger.LogWarning("Chưa đặt {Setting}. Mọi người có thể phải đăng nhập lại mỗi khi FMS khởi động lại.", KeysSetting);
         if (string.IsNullOrWhiteSpace(app.Configuration["Files:Folder"]))
             app.Logger.LogWarning("Chưa đặt Files:Folder. FMS sẽ từ chối mọi tệp tải lên.");
+        if (string.IsNullOrWhiteSpace(app.Configuration["VirusScan:Host"]))
+            app.Logger.LogWarning("Chưa đặt VirusScan:Host. FMS sẽ từ chối mọi tệp tải lên vì không quét được mã độc.");
     }
 
     /// <summary>Keeps to the limit of the connection string when it names one.</summary>

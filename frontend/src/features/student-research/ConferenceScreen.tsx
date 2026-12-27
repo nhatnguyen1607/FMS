@@ -199,7 +199,7 @@ function ProceedingsDialog({ detail, action, onDone, onClose }: {
     onSubmit={submit}
     onClose={onClose}>
     <p>Hội thảo: <strong>{detail.name}</strong></p>
-    <label>{detail.proceedingsFile ? `Kỷ yếu mới (PDF, tối đa 20 MB), sẽ thay ${detail.proceedingsFile.name}` : 'Kỷ yếu hội thảo (PDF, tối đa 20 MB)'}
+    <label>{detail.proceedingsFile ? `Kỷ yếu mới (PDF), sẽ thay ${detail.proceedingsFile.name}` : 'Kỷ yếu hội thảo (PDF)'}
       <input
         type="file"
         accept="application/pdf,.pdf"

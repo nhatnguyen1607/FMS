@@ -42,7 +42,7 @@ internal static class StudentProjectEndpoints
                 {
                     var form = http.Request.Form;
                     return Answer((await changes.UploadAsync(request, id, action, file, VersionCheck.From(form["version"]), form["result"])).Refusal);
-                }, request.Ct))).WithMetadata(new PdfUpload.Limit());
+                }, request.Ct))).WithMetadata(new PdfUpload.AnySize());
         }
 
         MapUpload("/{id:guid}/report", ProposalAction.Report);
@@ -53,7 +53,7 @@ internal static class StudentProjectEndpoints
                 var form = http.Request.Form;
                 var input = new ReasonInput(form["reason"], VersionCheck.From(form["version"]).Read);
                 return Answer((await changes.CorrectAsync(request, id, file, input, form["result"])).Refusal);
-            }, request.Ct))).WithMetadata(new PdfUpload.Limit());
+            }, request.Ct))).WithMetadata(new PdfUpload.AnySize());
         api.MapDownload("/{id:guid}/report", ProposalSql.Projects, "report_file_id");
         api.MapDownload("/{id:guid}/minutes", ProposalSql.Projects, "minutes_file_id");
         api.MapGet("/{id:guid}/corrections/{correction:guid}/minutes", (Guid id, Guid correction, HttpContext http, NpgsqlDataSource database,

@@ -32,10 +32,10 @@ internal static class EntryEndpoints
         api.MapPost("/entries", (HttpContext http, EntryChanges changes, CancellationToken ct) =>
             WriteAsync(http, scope => PdfUpload.WithFileIfSentAsync(http, async file =>
                 AnswerNew(await changes.CreateAsync(new(http.Request.Form), file, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
         api.MapPut("/entries/{id:guid}", (HttpContext http, Guid id, EntryChanges changes, CancellationToken ct) =>
             WriteAsync(http, scope => PdfUpload.WithFileIfSentAsync(http, async file =>
                 Answer(await changes.EditAsync(id, new(http.Request.Form), file, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
     }
 }

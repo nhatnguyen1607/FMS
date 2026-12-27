@@ -1,6 +1,8 @@
 using Fms.Shared.Http;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.Extensions.DependencyInjection;
 using static Fms.Shared.Http.ApiResponses;
 
 namespace Fms.Files.Interfaces;
@@ -8,8 +10,8 @@ namespace Fms.Files.Interfaces;
 /// <summary>Reads the one PDF file of a form for a change and sends stored files back.</summary>
 public static class PdfUpload
 {
-    /// <summary>A little more than the largest file, for the rest of the form.</summary>
-    private const long LargestUpload = 21 * 1024 * 1024;
+    /// <summary>The form is written to the temporary folder while it arrives, so its length does not cost memory.</summary>
+    private static readonly FormOptions AnyLength = new() { MultipartBodyLengthLimit = long.MaxValue };
 
     /// <summary>Records who took the file and from which record, then sends it.</summary>
     public static async Task<IResult> SendAsync(HttpContext http, StoredFile file, string recordType, Guid recordId)
@@ -39,8 +41,18 @@ public static class PdfUpload
         if (problem is not null) return problem;
         if (file is null) return await change(null);
         await using var content = file.OpenReadStream();
-        return await change(new(file.FileName, content));
+        return await ScanAsync(http, content, ct) ?? await change(new(file.FileName, content));
     }
+
+    /// <summary>Runs before the change, because a long scan must not hold the rows that the change locks.</summary>
+    private static async Task<IResult?> ScanAsync(HttpContext http, Stream content, CancellationToken ct) =>
+        await http.RequestServices.GetRequiredService<IVirusScanner>().ScanAsync(content, ct) switch
+        {
+            ScanResult.Clean => null,
+            ScanResult.Infected => Error(400, "Tệp có mã độc nên FMS không nhận. Hãy quét máy tính của bạn rồi chọn tệp khác."),
+            ScanResult.TooLarge => Error(413, "Tệp quá lớn nên không quét được mã độc và FMS không nhận. Hãy giảm dung lượng hoặc báo Admin IT."),
+            _ => Error(503, "FMS chưa quét được mã độc nên chưa nhận tệp. Hãy thử lại sau ít phút hoặc báo Admin IT."),
+        };
 
     private static IResult MissingFile() => Error(400, "Hãy chọn một tệp PDF.");
 
@@ -50,7 +62,7 @@ public static class PdfUpload
         if (!http.Request.HasFormContentType) return (null, MissingFile());
         try
         {
-            var form = await http.Request.ReadFormAsync(ct);
+            var form = await http.Request.ReadFormAsync(AnyLength, ct);
             return form.Files switch
             {
                 [] => (null, null),
@@ -58,18 +70,15 @@ public static class PdfUpload
                 _ => (null, MissingFile()),
             };
         }
-        catch (BadHttpRequestException problem) when (problem.StatusCode == StatusCodes.Status413PayloadTooLarge)
-        {
-            return (null, Error(413, "Tệp lớn hơn 20 MB. Hãy giảm dung lượng rồi tải lại."));
-        }
         catch (Exception problem) when (problem is BadHttpRequestException or InvalidDataException)
         {
             return (null, Error(400, "Không đọc được tệp. Hãy chọn lại tệp PDF."));
         }
     }
 
-    public sealed class Limit : IRequestSizeLimitMetadata
+    /// <summary>Lets a request with a file be longer than the server accepts elsewhere.</summary>
+    public sealed class AnySize : IRequestSizeLimitMetadata
     {
-        public long? MaxRequestBodySize => LargestUpload;
+        public long? MaxRequestBodySize => null;
     }
 }

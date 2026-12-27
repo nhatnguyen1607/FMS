@@ -9,6 +9,7 @@ public static class FilesModule
 {
     public static void AddFiles(this IServiceCollection services)
     {
+        services.AddSingleton<IVirusScanner, ClamAvScanner>();
         services.AddSingleton<IFileStore, FileStore>();
         services.AddSingleton<IRecordNames, FilesRecordNames>();
     }

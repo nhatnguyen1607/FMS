@@ -16,8 +16,17 @@ public interface IFileStore
     Task<StoredFile?> OpenAsync(Guid id, CancellationToken ct);
 }
 
-/// <summary>The content can be read from the start and has a known length.</summary>
-public sealed record UploadedFile(string Name, Stream Content);
+/// <summary>
+/// The content can be read from the start and has a known length. Only <see cref="PdfUpload"/> makes one, after the virus scan,
+/// so no module can store a file that was not scanned.
+/// </summary>
+public sealed class UploadedFile
+{
+    internal UploadedFile(string name, Stream content) => (Name, Content) = (name, content);
+
+    public string Name { get; }
+    public Stream Content { get; }
+}
 
 /// <summary>Without an id the history of a download does not tell the name of the file.</summary>
 public sealed record StoredFile(Guid? Id, string Name, string ContentType, Stream Content);

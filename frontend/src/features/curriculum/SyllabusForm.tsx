@@ -38,7 +38,7 @@ export function SyllabusForm({ course, programs, source, edited, action, onDone,
 
   return <form className="workspace-panel workspace-form" noValidate onSubmit={submit}>
     <h2>{edited ? `Sửa phiên bản ${versionNo}` : versionNo === 1 ? 'Tạo đề cương' : `Tạo phiên bản ${versionNo}`}</h2>
-    <label>{edited ? `Tệp đề cương mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đề cương, PDF tối đa 20 MB'}
+    <label>{edited ? `Tệp đề cương mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đề cương, PDF'}
       <input type="file" accept="application/pdf,.pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setProblem(''); }} />
     </label>
     {versionNo > 1 && <label>Nội dung thay đổi so với phiên bản trước

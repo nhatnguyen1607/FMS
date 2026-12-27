@@ -60,7 +60,7 @@ function ReportDialog({ detail, action, onDone, onClose }: {
     onSubmit={submit}
     onClose={onClose}>
     <p>Đề tài: <strong>{detail.title}</strong></p>
-    <label>{detail.reportFile ? `Báo cáo mới (PDF, tối đa 20 MB), sẽ thay ${detail.reportFile.name}` : 'Báo cáo nghiệm thu (PDF, tối đa 20 MB)'}
+    <label>{detail.reportFile ? `Báo cáo mới (PDF), sẽ thay ${detail.reportFile.name}` : 'Báo cáo nghiệm thu (PDF)'}
       <input
         type="file"
         accept="application/pdf,.pdf"
@@ -108,7 +108,7 @@ function ResultDialog({ detail, action, onDone, onClose }: {
     onClose={onClose}>
     <p className="workspace-notice tone-warning" role="note">Hãy kiểm tra kỹ. Sau khi lưu, muốn sửa kết quả phải nhập lý do.</p>
     <ResultChoices result={result} busy={action.busy} onChange={next => { setResult(next); setProblem(''); }} />
-    <label>Biên bản nghiệm thu (PDF, tối đa 20 MB)
+    <label>Biên bản nghiệm thu (PDF)
       <input
         type="file"
         accept="application/pdf,.pdf"
@@ -176,7 +176,7 @@ function CorrectionDialog({ detail, recorded, action, onDone, onClose }: {
     <label>Lý do sửa kết quả (bắt buộc)
       <textarea rows={3} maxLength={500} value={draft.reason} disabled={action.busy} onChange={event => change({ reason: event.target.value })} />
     </label>
-    <label>Biên bản mới (PDF, tối đa 20 MB), bỏ trống để giữ {detail.minutesFile?.name}
+    <label>Biên bản mới (PDF), bỏ trống để giữ {detail.minutesFile?.name}
       <input
         type="file"
         accept="application/pdf,.pdf"

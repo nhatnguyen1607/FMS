@@ -52,14 +52,14 @@ internal static class SyllabusEndpoints
                 SyllabusInput.Read(http.Request.Form, out var input) is { } wrong
                     ? Error(400, wrong)
                     : AnswerNew(await drafts.CreateAsync(courseId, input!.Content, document, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, DraftStore drafts, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanWrite, scope => PdfUpload.WithFileIfSentAsync(http, async document =>
                 SyllabusInput.Read(http.Request.Form, out var input) is { } wrong
                     ? Error(400, wrong)
                     : Answer(await drafts.EditAsync(id, input!.Content, document, input.Version, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPost("/{id:guid}/submit", (Guid id, VersionInput input, HttpContext http, DraftStore drafts, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanWrite, async scope =>
