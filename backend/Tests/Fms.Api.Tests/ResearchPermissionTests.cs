@@ -36,7 +36,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         async Task CheckAsync()
         {
             foreach (var browser in new[] { s.Author, s.Colleague, s.Dean, s.Secretary, s.ResearchViceDean, s.TrainingViceDean,
-                s.Head, s.OtherHead, database.Admin, dean, secretary, guest })
+                s.Head, s.OtherHead, dean, secretary, guest })
             {
                 var expected = new List<(Guid Id, DateTimeOffset Since)>();
                 var all = await GetAsync(browser, path);
@@ -64,7 +64,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         var output = await scenario.DeclareAsync();
 
-        foreach (var browser in new[] { scenario.Author, scenario.Head, scenario.Secretary, scenario.Dean, scenario.ResearchViceDean, database.Admin })
+        foreach (var browser in new[] { scenario.Author, scenario.Head, scenario.Secretary, scenario.Dean, scenario.ResearchViceDean })
         {
             Assert.Equal(HttpStatusCode.OK, await StatusAsync(browser, $"{OutputsPath}/{output}"));
             Assert.Equal(HttpStatusCode.OK, await StatusAsync(browser, $"{OutputsPath}/{output}/evidence"));
@@ -76,6 +76,8 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
             Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, $"{OutputsPath}/{output}/evidence"));
             Assert.Equal(0, (await GetAsync(browser, $"{OutputsPath}?facultyId={scenario.Faculty}")).GetProperty("total").GetInt32());
         }
+        foreach (var path in new[] { OutputsPath, $"{OutputsPath}/{output}", $"{OutputsPath}/{output}/evidence" })
+            Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(database.Admin, path));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(database.CreateBrowser(), OutputsPath));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(database.CreateBrowser(), $"{OutputsPath}/{output}/evidence"));
     }

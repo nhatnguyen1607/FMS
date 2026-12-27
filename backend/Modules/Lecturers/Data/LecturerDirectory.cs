@@ -93,7 +93,7 @@ internal sealed class LecturerDirectory(NpgsqlDataSource database)
             return await IsLecturerAsync(userId, LecturerScope.WholeSchool, ct)
                 ? new(LecturerScope.WholeSchool, CanEdit: true)
                 : null;
-        return managed is null ? null : new(managed, CanEdit: caller.Active.Role is "Admin" or "Secretary");
+        return managed is null ? null : new(managed, CanEdit: caller.Active.Role == "Secretary");
     }
 
     internal async Task<LecturerProfile?> FindProfileAsync(Guid userId, LecturerAccess access, CancellationToken ct)

@@ -34,7 +34,7 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
             SELECT available.id, available.code
             FROM semesters chosen JOIN semesters available
                 ON (available.starts_on, available.code) <= (chosen.starts_on, chosen.code)
-            WHERE @can_see AND chosen.id=@semester AND EXISTS (
+            WHERE chosen.id=@semester AND EXISTS (
                 SELECT 1 FROM student_semesters ss JOIN students s ON s.id=ss.student_id
                 WHERE ss.semester_id=available.id AND s.faculty_id=c.faculty_id)
             ORDER BY available.starts_on DESC, available.code DESC LIMIT 1
@@ -56,8 +56,7 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
         pages.ReadAsync(scope, filter.Semester, DefaultSemester, filter, $"""
             SELECT count(*) FILTER (WHERE {AdviserFilter} AND (NOT @warned OR tally.warned>0)),
                 count(a.id), count(*) FILTER (WHERE a.id IS NULL),
-                CASE WHEN @can_see THEN coalesce(sum(tally.warned),0)::bigint END,
-                CASE WHEN @can_see THEN count(*) FILTER (WHERE tally.warned>0) END
+                coalesce(sum(tally.warned),0)::bigint, count(*) FILTER (WHERE tally.warned>0)
             {WithWarnings} {Filtered}
             """, $"""
             {Overview} {Filtered} AND {AdviserFilter} AND (NOT @warned OR tally.warned>0)
@@ -67,13 +66,12 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
             Sql.AddId(cmd, "filter_faculty", filter.Faculty);
             cmd.Parameters.AddWithValue("warned", filter.Warned);
             cmd.Parameters.AddWithValue("without", NpgsqlDbType.Boolean, (object?)filter.WithoutAdviser ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("can_see", AdvisingRules.Warnings(scope));
         }, r => new
         {
             withAdviser = r.GetInt64(1), withoutAdviser = r.GetInt64(2),
-            warned = Sql.ReadValue<long>(r, 3), warnedClasses = Sql.ReadValue<long>(r, 4)
+            warned = r.GetInt64(3), warnedClasses = r.GetInt64(4)
         },
-            r => Read(r, scope), ct);
+            Read, ct);
 
     internal async Task<object?> DetailAsync(AdvisingScope scope, Guid id, Guid? requested, CancellationToken ct)
     {
@@ -84,9 +82,8 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
         await using var command = new NpgsqlCommand($"{Overview} AND c.id=@id", connection, transaction);
         scope.Add(command);
         command.Parameters.AddWithValue("id", id);
-        command.Parameters.AddWithValue("can_see", AdvisingRules.Warnings(scope));
         Sql.AddId(command, "semester", semester?.Id);
-        if ((await Sql.ReadAllAsync(command, r => Read(r, scope), ct)).SingleOrDefault() is not { } item) return null;
+        if ((await Sql.ReadAllAsync(command, Read, ct)).SingleOrDefault() is not { } item) return null;
         await using var history = new NpgsqlCommand("""
             SELECT u.id, u.full_name, a.starts_on, a.ends_on FROM class_advisers a
             JOIN users u ON u.id=a.lecturer_id WHERE a.class_id=@id ORDER BY a.starts_on DESC
@@ -134,9 +131,9 @@ internal sealed class ClassReader(NpgsqlDataSource database, AdvisingPage pages)
     private sealed record OverviewItem(Guid Id, string Code, short Cohort, NamedItem Faculty, Adviser? Adviser,
         long StudentCount, long Meetings, WarningSummary? Warnings, bool WarningsMissing, long Counselled);
 
-    private static OverviewItem Read(NpgsqlDataReader r, AdvisingScope scope) => new(
+    private static OverviewItem Read(NpgsqlDataReader r) => new(
         r.GetGuid(0), r.GetString(1), r.GetInt16(2), new(r.GetGuid(3), r.GetString(4)),
         r.IsDBNull(5) ? null : new(r.GetGuid(5), r.GetString(6), Sql.ReadText(r, 7)), r.GetInt64(8), r.GetInt64(9),
         r.IsDBNull(10) ? null : new(new(r.GetGuid(10), r.GetString(11)), r.GetInt64(12)),
-        r.IsDBNull(10) && AdvisingRules.Warnings(scope), r.GetInt64(13));
+        r.IsDBNull(10), r.GetInt64(13));
 }

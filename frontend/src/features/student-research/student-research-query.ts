@@ -13,7 +13,6 @@ export type ProjectsQuery = ProjectGroup & {
   academicYear: string;
   mine: '' | 'true';
   waiting: '' | 'true';
-  facultyId: string;
   departmentId: string;
   page: number;
 };
@@ -25,7 +24,6 @@ export const emptyProjectsQuery: ProjectsQuery = {
   academicYear: '',
   mine: '',
   waiting: '',
-  facultyId: '',
   departmentId: '',
   ...everyProjectGroup,
   page: 1,
@@ -46,7 +44,6 @@ export type ConferencesQuery = {
   search: string;
   state: ConferenceStateFilter;
   waiting: '' | 'true';
-  facultyId: string;
   from: string;
   to: string;
   page: number;
@@ -56,7 +53,6 @@ export const emptyConferencesQuery: ConferencesQuery = {
   search: '',
   state: '',
   waiting: '',
-  facultyId: '',
   from: '',
   to: '',
   page: 1,

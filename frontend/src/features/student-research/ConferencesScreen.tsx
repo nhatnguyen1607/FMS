@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { DateInput } from '../../shared/DateInput';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatDay } from '../../shared/semesters';
@@ -16,8 +16,8 @@ import { studentResearchStateLabels } from '../../shared/student-research-words'
 import { useAction } from '../../shared/use-action';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
 import { ConferenceForm } from './ConferenceForm';
-import { canCreateConference, canDecideConferences, canFilterByFaculty, canSeeUnapprovedConferences } from './student-research-access';
-import type { ConferencePage, NamedRef } from './student-research-api';
+import { canCreateConference, canDecideConferences, canSeeUnapprovedConferences } from './student-research-access';
+import type { ConferencePage } from './student-research-api';
 import {
   conferencesPath,
   emptyConferencesQuery,
@@ -36,13 +36,11 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<ConferencesQuery>>;
   onOpen: OpenStudentResearchView;
 }) {
-  const isAdmin = canFilterByFaculty(active);
   const seesUnapproved = canSeeUnapprovedConferences(active);
   const mayCreate = canCreateConference(active);
   const invalidRange = isInvalidDateRange(query);
 
   const conferences = useServerData<ConferencePage>(conferencesPath(query));
-  const faculties = useServerData<NamedRef[]>(isAdmin ? '/faculties' : null);
   const action = useAction();
   const [creating, setCreating] = useState(false);
 
@@ -102,7 +100,7 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
   }] : [];
 
   return <>
-    <ScreenMessages action={visibleAction} sources={[faculties, conferences]} />
+    <ScreenMessages action={visibleAction} sources={[conferences]} />
     {invalidRange && <p className="workspace-load-error" role="alert">Từ ngày phải trước hoặc bằng đến ngày.</p>}
     {data && <StatusStrip label="Số hội thảo khoa học theo trạng thái" stations={stations} alerts={alerts} />}
 
@@ -115,7 +113,6 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
         <label>Đến ngày
           <DateInput value={query.to} min={query.from || undefined} onChange={day => change({ to: day })} />
         </label>
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId })} />}
         {(canDecideConferences(active) || query.waiting === 'true') && (
           <label className="workspace-check">
             <input
@@ -152,7 +149,6 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
             <tbody>{data.items.map(item => <tr key={item.id}>
               <th scope="row">
                 <ConferenceLink id={item.id} onOpen={onOpen}>{item.name}</ConferenceLink>
-                {isAdmin && <span className="record-subtext">{item.faculty.name}</span>}
               </th>
               <td data-label="Ngày tổ chức" className="workspace-tabular sr-year">{formatDay(item.heldOn)}</td>
               <td data-label="Địa điểm">{item.place}</td>

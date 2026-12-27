@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { roleLabels } from '../shared/roles';
 import type { Role } from '../shared/roles';
-import { addressOf, hasScopeTabs, isShownBy, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveHistoryLink, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
+import { addressOf, hasScopeTabs, isShownBy, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
 import type { Screen } from './navigation';
 
 const ownId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
@@ -17,18 +17,11 @@ function labels(role: Role, ...otherRoles: Role[]) {
 }
 
 describe('menuFor', () => {
-  test('Admin IT sees every group', () => {
+  test('Admin IT sees the system and nothing of the daily work', () => {
     expect(labels('Admin')).toEqual([
       ['Tổng quan', 'Tổng quan'],
       ['Danh mục', 'Khoa', 'Bộ môn', 'Dữ liệu các phòng'],
-      ['Giảng dạy', 'Phân công giảng dạy', 'Học phần', 'Chương trình đào tạo', 'Đề cương học phần'],
-      ['Khóa luận', 'Khóa luận tốt nghiệp', 'Hội đồng bảo vệ'],
-      ['Nghiên cứu', 'Kê khai nghiên cứu', 'Sinh viên nghiên cứu', 'Hội thảo khoa học'],
-      ['Định mức giờ', 'Hệ số và định mức'],
-      ['E-Office', 'Đơn từ'],
-      ['Phòng Lab', 'Phòng và thiết bị', 'Lịch đặt phòng', 'Phiếu báo hỏng'],
-      ['Cố vấn học tập', 'Lớp sinh viên', 'Sổ tay cố vấn'],
-      ['Nhân sự', roleLabels.Lecturer],
+      ['Phòng Lab', 'Phòng và thiết bị'],
       ['Người dùng', 'Người dùng và quyền', 'Lịch sử thao tác'],
       ['Tài khoản', 'Thông tin tài khoản'],
     ]);
@@ -189,9 +182,8 @@ describe('views and addresses', () => {
     expect(screenOf({ area: 'outputs', id: otherId }, person('Dean'))).toBe('outputs');
   });
 
-  test('student projects and conferences open for every role and portfolio', () => {
+  test('student projects and conferences open for every role and portfolio except Admin IT', () => {
     const roles: readonly { role: Role; portfolio: 'training' | 'research' | 'facilities' | null }[] = [
-      { role: 'Admin', portfolio: null },
       { role: 'Dean', portfolio: null },
       { role: 'ViceDean', portfolio: 'training' },
       { role: 'ViceDean', portfolio: 'research' },
@@ -283,6 +275,18 @@ describe('views and addresses', () => {
         expect(resolveView(portfolio, readView(address, null))).toEqual({ area: 'dashboard' });
       }
     }
+  });
+
+  test('Admin IT opens no list and no record of the daily work', () => {
+    for (const address of ['/teaching-plans', '/courses', '/my-teaching', '/theses', '/thesis-councils', '/research-outputs', '/student-projects', '/conferences',
+      '/faculty-rules', '/workloads', '/programs', '/syllabuses', '/requests', '/lab-bookings', '/equipment-reports', '/student-classes', '/advising-notes', '/lecturers']) {
+      expect(resolveView(activeAs('Admin'), readView(address, null)), address).toEqual({ area: 'dashboard' });
+    }
+    for (const list of ['/teaching-plans', '/theses', '/thesis-councils', '/research-outputs', '/student-projects', '/conferences', '/programs', '/syllabuses',
+      '/requests', '/lab-bookings', '/equipment-reports', '/student-classes', '/advising-notes']) {
+      expect(resolveView(activeAs('Admin'), readView(`${list}/${otherId}`, null)), list).toEqual({ area: 'dashboard' });
+    }
+    for (const address of ['/labs', `/labs/${otherId}`]) expect(addressOf(resolveView(activeAs('Admin'), readView(address, null)))).toBe(address);
   });
 
   test('marks the own profile and the list in the menu', () => {
@@ -385,18 +389,5 @@ describe('resolveNotificationLink', () => {
     expect(resolveNotificationLink(session('ViceDean'), 'delegations', otherId, 'Ủy quyền')).toMatchObject({ kind: 'open', href: '/requests' });
     expect(resolveNotificationLink(session('Lecturer'), 'delegations', otherId, 'Ủy quyền')).toEqual({ kind: 'none' });
     expect(resolveNotificationLink(session('Lecturer', 'ViceDean'), 'delegations', otherId, 'Ủy quyền')).toEqual({ kind: 'switch-scope' });
-  });
-
-  test('resolves history links for advising entries and student classes', () => {
-    expect(resolveHistoryLink(activeAs('Admin'), 'advising_entries', otherId, 'Họp lớp 22IT1, 01/12/2026'))
-      .toEqual({ view: { area: 'advising-notes', id: otherId }, href: `/advising-notes/${otherId}` });
-    expect(resolveHistoryLink(activeAs('Admin'), 'student_classes', otherId, 'Lớp 22IT1'))
-      .toEqual({ view: { area: 'student-classes', id: otherId }, href: `/student-classes/${otherId}` });
-    expect(resolveHistoryLink(activeAs('Admin'), 'student_projects', otherId, 'Đề tài AI'))
-      .toEqual({ view: { area: 'student-projects', id: otherId }, href: `/student-projects/${otherId}` });
-    expect(resolveHistoryLink(activeAs('Admin'), 'conferences', otherId, 'Hội thảo CNTT'))
-      .toEqual({ view: { area: 'conferences', id: otherId }, href: `/conferences/${otherId}` });
-    expect(resolveHistoryLink(activeAs('Admin'), 'advising_entries', otherId, null)).toBeNull();
-    expect(resolveHistoryLink(activeAs('Admin'), 'courses', otherId, 'IT101')).toBeNull();
   });
 });

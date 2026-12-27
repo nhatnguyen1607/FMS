@@ -30,9 +30,7 @@ export function toggleRoomGroup(query: RoomsQuery, group: Partial<RoomGroup>): R
   return query.inUse === next.inUse && query.broken === next.broken ? everyRoomGroup : next;
 }
 
-export function roomOptionsListPath(facultyId?: string): string {
-  return listPath('/labs/rooms', { facultyId }, 1, 100);
-}
+export const roomOptionsListPath = listPath('/labs/rooms', {}, 1, 100);
 
 export type BookingGroup = {
   status: '' | BookingStatus;
@@ -42,7 +40,6 @@ export type BookingGroup = {
 export type BookingsQuery = BookingGroup & {
   search: string;
   roomId: string;
-  facultyId: string;
   departmentId: string;
   from: string;
   to: string;
@@ -54,7 +51,6 @@ const everyBookingGroup: BookingGroup = { status: '', waiting: '' };
 export const emptyBookingsQuery: BookingsQuery = {
   search: '',
   roomId: '',
-  facultyId: '',
   departmentId: '',
   from: '',
   to: '',
@@ -82,14 +78,12 @@ export type ReportStatusFilter = '' | ReportStatus | 'OPEN';
 export type ReportsQuery = {
   search: string;
   status: ReportStatusFilter;
-  facultyId: string;
   page: number;
 };
 
 export const emptyReportsQuery: ReportsQuery = {
   search: '',
   status: '',
-  facultyId: '',
   page: 1,
 };
 

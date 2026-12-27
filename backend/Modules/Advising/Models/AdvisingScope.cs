@@ -13,10 +13,10 @@ internal sealed record AdvisingScope(Guid Person, Assignment Active)
         LEFT JOIN users adviser ON adviser.id=a.lecturer_id
         """;
     internal const string Classes = """
-        (@role='Admin' OR (c.faculty_id=@faculty AND CASE @role
+        (c.faculty_id=@faculty AND CASE @role
             WHEN 'Lecturer' THEN a.lecturer_id=@person
             WHEN 'DepartmentHead' THEN adviser.department_id=@department
-            ELSE true END))
+            ELSE true END)
         """;
     internal const string Studying = $"s.{StudentSql.Studying}";
     internal const string StudentSource = $"""

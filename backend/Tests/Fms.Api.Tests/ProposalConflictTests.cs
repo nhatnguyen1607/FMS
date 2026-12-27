@@ -20,7 +20,7 @@ public sealed class ProposalConflictTests(DatabaseFixture database)
         Refused(await SendAsync(s.Dean, HttpMethod.Post, Projects, s.Draft()), Forbidden, "Trưởng khoa chưa đăng ký đề tài trên FMS được.");
         await LecturerScenario.SwitchAsync(s.Dean, await database.AddAssignmentAsync(s.DeanId, "Secretary", s.Faculty));
         Refused(await FormAsync(s.Dean, Conferences, s.Plan(), Pdf), Forbidden, "Trưởng khoa chưa lập kế hoạch hội thảo trên FMS được.");
-        Assert.Equal(0, (await GetAsync(database.Admin, $"{Projects}?facultyId={s.Faculty}")).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await GetAsync(s.Vice, Projects)).GetProperty("total").GetInt32());
     }
 
     [Fact]

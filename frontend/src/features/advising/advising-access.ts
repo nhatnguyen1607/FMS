@@ -2,7 +2,7 @@ import { isViceDeanOutsideTraining } from '../../shared/session';
 import type { ActiveRole } from '../../shared/session';
 
 export function canSeeClasses(active: ActiveRole): boolean {
-  return !isViceDeanOutsideTraining(active);
+  return active.role !== 'Admin' && !isViceDeanOutsideTraining(active);
 }
 
 export function canSeeNotebook(active: ActiveRole): boolean {
@@ -14,10 +14,6 @@ export function canSeeResults({ role, portfolio }: ActiveRole): boolean {
     || (role === 'ViceDean' && portfolio === 'training')
     || role === 'Secretary'
     || role === 'Lecturer';
-}
-
-export function canSeeWarnings(active: ActiveRole): boolean {
-  return canSeeResults(active) || active.role === 'DepartmentHead';
 }
 
 export function canSeeScholarships(active: ActiveRole): boolean {
@@ -41,8 +37,4 @@ export function canWriteEntry({ role }: ActiveRole): boolean {
 
 export function canExportNotebook({ role }: ActiveRole): boolean {
   return role === 'Dean' || role === 'Secretary';
-}
-
-export function canFilterByFaculty({ role }: ActiveRole): boolean {
-  return role === 'Admin';
 }

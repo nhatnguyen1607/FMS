@@ -3,7 +3,7 @@ import { isViceDeanOutsideTraining } from '../../shared/session';
 import type { ActiveRole } from '../../shared/session';
 
 export function canSeePlans(active: ActiveRole): boolean {
-  return active.role !== 'Lecturer' && !isViceDeanOutsideTraining(active);
+  return active.role !== 'Admin' && active.role !== 'Lecturer' && !isViceDeanOutsideTraining(active);
 }
 
 export function hasOwnTeaching(active: ActiveRole): boolean {

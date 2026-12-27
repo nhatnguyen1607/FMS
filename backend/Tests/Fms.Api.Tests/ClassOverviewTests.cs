@@ -29,9 +29,6 @@ public sealed class ClassOverviewTests(DatabaseFixture database)
         Assert.Equal(2, page.GetProperty("counts").GetProperty("warnedClasses").GetInt32());
         var head = await GetAsync(s.Head, path + "&warned=true");
         Assert.Equal(1, head.GetProperty("counts").GetProperty("warned").GetInt32());
-        var hidden = (await GetAsync(database.Admin, path)).GetProperty("counts");
-        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("warned").ValueKind);
-        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("warnedClasses").ValueKind);
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(database.Admin, path + "&warned=true"));
         Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(s.Dean, path + "&warned=yes"));
     }
@@ -52,7 +49,7 @@ public sealed class ClassOverviewTests(DatabaseFixture database)
         using var anonymous = database.CreateBrowser();
         (HttpClient Browser, string[] Rights)[] roles =
         [
-            (database.Admin, ["lists", "class"]),
+            (database.Admin, []),
             (s.Dean, ["lists", "class", "students", "student", "grades", "course", "departments", "export"]),
             (s.Secretary, ["lists", "class", "students", "student", "grades", "course", "departments", "export"]),
             (s.Vice, ["lists", "class", "students", "student", "grades", "course", "departments"]),
@@ -125,9 +122,9 @@ public sealed class ClassOverviewTests(DatabaseFixture database)
         var second = await GetAsync(s.Dean, $"{BasePath}/classes?search={s.Code}&page=2&pageSize=1");
         Assert.Equal(s.EmptyClass, second.GetProperty("items")[0].GetProperty("id").GetGuid());
         Assert.Equal(2, second.GetProperty("total").GetInt64());
-        var without = await GetAsync(database.Admin, $"{BasePath}/classes?facultyId={s.Faculty}&withoutAdviser=true");
+        var without = await GetAsync(s.Dean, $"{BasePath}/classes?withoutAdviser=true");
         Assert.Equal(s.EmptyClass, Assert.Single(without.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
-        var with = await GetAsync(database.Admin, $"{BasePath}/classes?facultyId={s.Faculty}&withoutAdviser=false");
+        var with = await GetAsync(s.Dean, $"{BasePath}/classes?withoutAdviser=false");
         Assert.Equal(s.ClassId, Assert.Single(with.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal(1, with.GetProperty("total").GetInt64());
         for (var i = 0; i < 21; i++) await s.AddStudentAsync($"P{i}");
@@ -176,7 +173,7 @@ public sealed class ClassOverviewTests(DatabaseFixture database)
         var later = await s.AddSemesterAsync("20858");
         var fallback = (await GetAsync(s.Lecturer, $"{BasePath}/classes/{s.ClassId}?semesterId={later}")).GetProperty("warnings");
         Assert.Equal(semester, fallback.GetProperty("semester").GetProperty("id").GetGuid());
-        foreach (var browser in new[] { database.Admin, s.Head, s.Lecturer, s.Secretary, s.Dean, s.Vice })
+        foreach (var browser in new[] { s.Head, s.Lecturer, s.Secretary, s.Dean, s.Vice })
         {
             var list = await GetAsync(browser, $"{BasePath}/classes?search={s.Code}&semesterId={semester}");
             foreach (var item in new[] { list.GetProperty("items")[0], await GetAsync(browser, path) })
@@ -185,13 +182,9 @@ public sealed class ClassOverviewTests(DatabaseFixture database)
                 Assert.Equal(1, item.GetProperty("counselled").GetInt64());
                 Assert.False(item.GetProperty("warningsMissing").GetBoolean());
                 var warnings = item.GetProperty("warnings");
-                if (browser == database.Admin) Assert.Equal(JsonValueKind.Null, warnings.ValueKind);
-                else
-                {
-                    Assert.Equal(1, warnings.GetProperty("warned").GetInt64());
-                    Assert.Equal(semester, warnings.GetProperty("semester").GetProperty("id").GetGuid());
-                    Assert.Equal(new[] { "semester", "warned" }, warnings.EnumerateObject().Select(p => p.Name).Order());
-                }
+                Assert.Equal(1, warnings.GetProperty("warned").GetInt64());
+                Assert.Equal(semester, warnings.GetProperty("semester").GetProperty("id").GetGuid());
+                Assert.Equal(new[] { "semester", "warned" }, warnings.EnumerateObject().Select(p => p.Name).Order());
             }
         }
     }

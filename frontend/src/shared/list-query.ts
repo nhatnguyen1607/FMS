@@ -16,14 +16,23 @@ export function changeFilters<Query extends Paged>(query: Query, changes: Partia
   return { ...query, ...changes, page: 1 };
 }
 
+function isKnown(id: string, places: readonly { id: string }[]): boolean {
+  return id === '' || places.some(place => place.id === id);
+}
+
 /** A faculty or department can be deleted while the list still filters by it. Returns the same query when nothing is missing. */
 export function dropDeletedPlaces<Query extends Paged & PlaceFilters>(
   query: Query, faculties: readonly { id: string }[], departments: readonly { id: string }[],
 ): Query {
-  const isKnown = (id: string, places: readonly { id: string }[]) => id === '' || places.some(place => place.id === id);
   if (!isKnown(query.facultyId, faculties)) return { ...query, facultyId: '', departmentId: '', page: 1 };
-  if (!isKnown(query.departmentId, departments)) return { ...query, departmentId: '', page: 1 };
-  return query;
+  return dropDeletedDepartment(query, departments);
+}
+
+/** For a list inside one faculty. */
+export function dropDeletedDepartment<Query extends Paged & Pick<PlaceFilters, 'departmentId'>>(
+  query: Query, departments: readonly { id: string }[],
+): Query {
+  return isKnown(query.departmentId, departments) ? query : { ...query, departmentId: '', page: 1 };
 }
 
 /** A filter without a value is left out. */

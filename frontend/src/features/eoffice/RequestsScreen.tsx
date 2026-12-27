@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import { requestKindLabels } from '../../shared/request-words';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -33,13 +33,11 @@ export function RequestsScreen({ area, active, assignments, query, onQueryChange
   onOpen: OpenView;
 }) {
   const isOwnList = area === 'my-requests';
-  const isAdmin = active.role === 'Admin';
   const isViceDean = !isOwnList && active.role === 'ViceDean';
   const showDraft = isOwnList || active.role === 'Secretary';
   const choosesDepartment = !isOwnList && active.role !== 'DepartmentHead';
 
   const requests = useServerData<RequestPage>(requestsPath(query, isOwnList));
-  const faculties = useServerData<{ id: string; name: string }[]>(!isOwnList && isAdmin ? '/faculties' : null);
   const canLoadDepartments = choosesDepartment && (!isViceDean || Boolean(requests.data?.delegation));
   const departments = useServerData<DepartmentOption[]>(canLoadDepartments ? '/requests/departments' : null);
   const action = useAction();
@@ -88,7 +86,7 @@ export function RequestsScreen({ area, active, assignments, query, onQueryChange
   const isFiltered = hasActiveFilters(query);
 
   return <>
-    <ScreenMessages action={visibleAction} sources={[faculties, departments, requests]} />
+    <ScreenMessages action={visibleAction} sources={[departments, requests]} />
     {delegation && (
       <p className="workspace-notice eoffice-delegation-banner">
         Bạn được ủy quyền duyệt đơn từ {formatDay(delegation.startsOn)} đến {formatDay(delegation.endsOn)}.
@@ -113,8 +111,7 @@ export function RequestsScreen({ area, active, assignments, query, onQueryChange
           {statusChoices.map(status => <option value={status} key={status}>{requestStatuses[status].label}</option>)}
         </select>
       </label>
-      {!isOwnList && isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
-      {choosesDepartment && <DepartmentFilter departments={departments.data ?? []} facultyId={isAdmin ? query.facultyId : active.facultyId}
+      {choosesDepartment && <DepartmentFilter departments={departments.data ?? []} facultyId={active.facultyId}
         value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
     </FilterBar>
     {isDean && (isOwnList || canCreateReferral(active)) && <p className="workspace-hint eoffice-form">{deanCannotCreateNotice}</p>}
@@ -139,7 +136,7 @@ export function RequestsScreen({ area, active, assignments, query, onQueryChange
     {requests.data && <section className="workspace-panel" aria-label="Danh sách đơn từ" aria-busy={requests.loading}>
       {requests.data.items.length > 0
         ? <>
-          <RequestsTable items={requests.data.items} isOwnList={isOwnList} showFaculty={isAdmin} onOpen={onOpen} />
+          <RequestsTable items={requests.data.items} isOwnList={isOwnList} onOpen={onOpen} />
           <Pager data={requests.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
         : <p className="workspace-empty">{describeEmptyList(allowCreateOwn, allowCreateReferral, isFiltered)}</p>}

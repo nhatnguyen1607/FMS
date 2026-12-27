@@ -83,7 +83,8 @@ public sealed partial class ReadableHistoryTests(DatabaseFixture database)
 
         var history = (await GetAsync(separate.Admin, $"{History}?pageSize=100")).GetProperty("items").EnumerateArray().ToArray();
         Assert.Contains(history, row => row.GetProperty("recordType").GetString() == "theses");
-        Assert.Contains(history, row => row.GetProperty("names").EnumerateObject().Any(name => name.Value.GetString()!.EndsWith("(PDF, 1 KB)", StringComparison.Ordinal)));
+        Assert.All(history.Where(row => row.GetProperty("recordType").GetString() is "theses" or "requests"),
+            row => Assert.True(row.GetProperty("valuesHidden").GetBoolean()));
         foreach (var row in history)
         {
             var names = row.GetProperty("names").EnumerateObject().ToDictionary(name => name.Name, name => name.Value.GetString()!);

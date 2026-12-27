@@ -24,11 +24,14 @@ public sealed class StudentProjectTests(DatabaseFixture database)
             Assert.Equal(Unauthorized, await DatabaseFixture.WriteAsync(guest, method, route, s.Draft()));
             Assert.Equal(BadRequest, (await SendAsync(s.Teacher, method, route, s.Draft(), false)).Status);
         }
+        foreach (var route in new[] { Projects, Projects + "/students", Projects + "/departments", path, path + "/report", path + "/minutes" })
+            Assert.Equal(Forbidden, await StatusAsync(database.Admin, route));
+        Assert.Equal(Forbidden, (await SendAsync(database.Admin, HttpMethod.Post, Projects, s.Draft())).Status);
         var (_, colleague) = await s.PersonAsync("Lecturer");
-        foreach (var actor in new[] { s.Teacher, s.Head, s.OtherHead, s.Training, s.Vice, s.Dean, s.Secretary, database.Admin, database.Dean, colleague })
+        foreach (var actor in new[] { s.Teacher, s.Head, s.OtherHead, s.Training, s.Vice, s.Dean, s.Secretary, database.Dean, colleague })
         {
             var visible = actor != s.OtherHead && actor != s.Training && actor != database.Dean && actor != colleague;
-            var register = actor != database.Admin && actor != database.Dean && actor != s.Dean && actor != s.Secretary;
+            var register = actor != database.Dean && actor != s.Dean && actor != s.Secretary;
             var departments = actor != s.Teacher && actor != s.Training && actor != colleague;
             Assert.Equal(register ? OK : Forbidden, await StatusAsync(actor, Projects + "/students"));
             Assert.Equal(departments ? OK : Forbidden, await StatusAsync(actor, Projects + "/departments"));

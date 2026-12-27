@@ -1,14 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
   canExportNotebook,
-  canFilterByFaculty,
   canFilterGradesByDepartment,
   canSeeClasses,
   canSeeGrades,
   canSeeNotebook,
   canSeeResults,
   canSeeScholarships,
-  canSeeWarnings,
   canWriteEntry,
 } from './advising-access';
 import { advisingAddress, readAdvisingAddress } from './advising-address';
@@ -74,17 +72,16 @@ describe('advising access', () => {
   const admin = { role: 'Admin', portfolio: null } as const;
 
   test('checks role and portfolio permissions', () => {
-    expect([dean, training, secretary, head, lecturer, admin].every(canSeeClasses)).toBe(true);
+    expect([dean, training, secretary, head, lecturer].every(canSeeClasses)).toBe(true);
     expect([research, facilities, noPortfolio].some(canSeeClasses)).toBe(false);
 
-    expect([dean, training, secretary, head, lecturer, admin].every(canSeeNotebook)).toBe(true);
+    expect([dean, training, secretary, head, lecturer].every(canSeeNotebook)).toBe(true);
+    expect(canSeeClasses(admin) || canSeeNotebook(admin)).toBe(false);
     expect([research, facilities, noPortfolio].some(canSeeNotebook)).toBe(false);
 
     expect([dean, training, secretary, lecturer].every(canSeeResults)).toBe(true);
     expect([head, admin, research, facilities, noPortfolio].some(canSeeResults)).toBe(false);
 
-    expect([dean, training, secretary, lecturer, head].every(canSeeWarnings)).toBe(true);
-    expect([admin, research, facilities, noPortfolio].some(canSeeWarnings)).toBe(false);
 
     expect([dean, training, secretary, lecturer].every(canSeeScholarships)).toBe(true);
     expect([head, admin, research, facilities, noPortfolio].some(canSeeScholarships)).toBe(false);
@@ -101,8 +98,6 @@ describe('advising access', () => {
     expect([dean, secretary].every(canExportNotebook)).toBe(true);
     expect([training, head, lecturer, admin].some(canExportNotebook)).toBe(false);
 
-    expect(canFilterByFaculty(admin)).toBe(true);
-    expect([dean, training, secretary, head, lecturer].some(canFilterByFaculty)).toBe(false);
   });
 });
 

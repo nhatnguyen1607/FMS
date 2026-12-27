@@ -17,7 +17,6 @@ internal static class OverviewEndpoints
             ReadAsync(http, AdvisingRules.Allowed, async scope =>
             {
                 if (ClassFilter.Read(http.Request.Query) is not { } filter) return BadFilter();
-                if (filter.Warned && !AdvisingRules.Warnings(scope)) return Forbidden();
                 return Detail(await store.ListAsync(scope, filter, ct));
             }));
         api.MapGet("/classes/options", (HttpContext http, ClassReader store, CancellationToken ct) =>

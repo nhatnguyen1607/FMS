@@ -1,14 +1,13 @@
-import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { hasActiveFilters } from '../../shared/list-query';
 import { missingValue } from '../../shared/ProfileParts';
 import type { Session } from '../../shared/session';
 import { academicRankLabels, degreeLabels, lecturersNoun } from './lecturers-api';
-import type { DepartmentChoice, FacultyChoice } from './lecturers-api';
+import type { DepartmentChoice } from './lecturers-api';
 import type { LecturerFilterValues, LecturersQuery } from './lecturers-query';
 
-export function LecturersFilters({ session, faculties, departments, query, searchText, total, onSearchTextChange, onChange, onClear }: {
+export function LecturersFilters({ session, departments, query, searchText, total, onSearchTextChange, onChange, onClear }: {
   session: Session;
-  faculties: FacultyChoice[];
   departments: DepartmentChoice[];
   query: LecturersQuery;
   searchText: string;
@@ -18,12 +17,10 @@ export function LecturersFilters({ session, faculties, departments, query, searc
   onClear: () => void;
 }) {
   const { role, facultyId } = session.activeAssignment;
-  const isAdmin = role === 'Admin';
 
   return <FilterBar label="Bộ lọc giảng viên" total={total} noun={lecturersNoun} active={hasActiveFilters(query)} onClear={onClear}>
     <SearchFilter label="Tìm giảng viên" value={searchText} onChange={onSearchTextChange} />
-    {isAdmin && <FacultyFilter faculties={faculties} value={query.facultyId} onChange={value => onChange({ facultyId: value, departmentId: '' })} />}
-    {role !== 'DepartmentHead' && <DepartmentFilter departments={departments} facultyId={isAdmin ? query.facultyId : facultyId}
+    {role !== 'DepartmentHead' && <DepartmentFilter departments={departments} facultyId={facultyId}
       value={query.departmentId} onChange={departmentId => onChange({ departmentId })} />}
     <TitleFilter label="Học hàm" allLabel="Tất cả học hàm" titles={academicRankLabels} value={query.academicRank}
       onChange={academicRank => onChange({ academicRank })} />

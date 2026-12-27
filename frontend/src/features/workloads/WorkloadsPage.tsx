@@ -54,7 +54,7 @@ export function WorkloadsPage({ session, view, navigation, navigationLabel, onEx
         { label: 'Giờ của tôi', href: workloadsAddress({ area: 'my-workload' }), isCurrent: view.area === 'my-workload', onOpen: () => onOpen({ area: 'my-workload' }) },
       ]} />}
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
-      {view.area === 'faculty-rules' && <RulesScreen active={active} />}
+      {view.area === 'faculty-rules' && <RulesScreen />}
       {view.area === 'workloads' && <WorkloadsScreen active={active} query={query} onQueryChange={setQuery} />}
       {view.area === 'my-workload' && <MyWorkloadScreen />}
     </main>

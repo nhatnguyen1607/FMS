@@ -16,8 +16,7 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         foreach (var browser in new[] { school.Dean, trainingDean, school.Secretary })
             Assert.Equal(2, (await GetAsync(browser, PlansPath)).GetProperty("total").GetInt32());
         Assert.Equal(1, (await GetAsync(school.Head, PlansPath)).GetProperty("total").GetInt32());
-        Assert.Equal(2, (await GetAsync(database.Admin, $"{PlansPath}?facultyId={school.Faculty}")).GetProperty("total").GetInt32());
-        foreach (var browser in new[] { researchDean, lecturer })
+        foreach (var browser in new[] { researchDean, lecturer, database.Admin })
         {
             Assert.Equal(HttpStatusCode.Forbidden, await LecturerScenario.GetStatusAsync(browser, PlansPath));
             Assert.Equal(HttpStatusCode.Forbidden, await LecturerScenario.GetStatusAsync(browser, $"{PlansPath}/{school.Plan}"));
@@ -111,7 +110,6 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         Assert.Equal((true, 55), await ReadHoursAsync(school.Dean));
         Assert.Equal((false, null), await ReadHoursAsync(school.Head));
         Assert.Equal((false, null), await ReadHoursAsync(school.Secretary));
-        Assert.Equal((false, null), await ReadHoursAsync(database.Admin));
 
         await AssignAsync(school.Head, section, own);
         Assert.Equal((true, 55), await ReadHoursAsync(school.Head));

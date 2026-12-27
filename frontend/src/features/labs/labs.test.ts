@@ -6,7 +6,7 @@ import {
   canFilterBookingsByDepartment,
   canHandleReports,
   canManageRooms,
-  canReportEquipment,
+  canSeeRoomUse,
   canSeeLabs,
 } from './labs-access';
 import { labsAddress, readLabsAddress } from './labs-address';
@@ -72,14 +72,14 @@ describe('labs access and addresses', () => {
     expect([secretary, facilities].every(canApproveBookings)).toBe(true);
     expect([dean, head, lecturer, admin, training].some(canApproveBookings)).toBe(false);
 
-    expect([lecturer, head, secretary, facilities, dean].every(canReportEquipment)).toBe(true);
-    expect([admin, training].some(canReportEquipment)).toBe(false);
+    expect([lecturer, head, secretary, facilities, dean].every(canSeeRoomUse)).toBe(true);
+    expect([admin, training].some(canSeeRoomUse)).toBe(false);
 
     expect(canHandleReports(secretary)).toBe(true);
     expect([admin, dean, facilities, head, lecturer].some(canHandleReports)).toBe(false);
 
-    expect([admin, dean, secretary, facilities].every(canFilterBookingsByDepartment)).toBe(true);
-    expect([head, lecturer, training].some(canFilterBookingsByDepartment)).toBe(false);
+    expect([dean, secretary, facilities].every(canFilterBookingsByDepartment)).toBe(true);
+    expect([admin, head, lecturer, training].some(canFilterBookingsByDepartment)).toBe(false);
   });
 
   test('reads and builds lab addresses', () => {
@@ -110,7 +110,7 @@ describe('labs queries and helpers', () => {
       .toBe('/labs/rooms?search=A101&inUse=true&page=1&pageSize=20');
     expect(toggleRoomGroup(emptyRoomsQuery, { broken: 'true' })).toEqual({ inUse: '', broken: 'true' });
     expect(toggleRoomGroup({ ...emptyRoomsQuery, broken: 'true' }, { broken: 'true' })).toEqual({ inUse: '', broken: '' });
-    expect(roomOptionsListPath(facultyId)).toBe(`/labs/rooms?facultyId=${facultyId}&page=1&pageSize=100`);
+    expect(roomOptionsListPath).toBe('/labs/rooms?page=1&pageSize=100');
 
     expect(bookingsPath(emptyBookingsQuery)).toBe('/labs/bookings?page=1&pageSize=20');
     expect(bookingsPath({ ...emptyBookingsQuery, waiting: 'true', from: '2026-12-01', to: '2026-12-31' }))

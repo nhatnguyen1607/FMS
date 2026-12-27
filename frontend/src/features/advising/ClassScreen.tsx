@@ -9,10 +9,8 @@ import { SemesterFilter } from '../../shared/SemesterFilter';
 import { formatDay, semesterName, todayText } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
-import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { useAction } from '../../shared/use-action';
-import { canSeeWarnings } from './advising-access';
 import { formatAdviserPeriod, formatCounselled, formatSummaryValue } from './advising-api';
 import type { EntriesPage, StudentClassDetail, StudentResultsPage } from './advising-api';
 import { classDetailPath, classEntriesPath, classStudentsResultsPath } from './advising-query';
@@ -23,8 +21,7 @@ import { EntryForm } from './EntryForm';
 const studentNoun = 'sinh viên';
 const entryNoun = 'ghi nhận';
 
-export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
-  active: Assignment;
+export function ClassScreen({ classId, initialSemesterId, onOpen }: {
   classId: string;
   initialSemesterId: string;
   onOpen: OpenAdvisingView;
@@ -52,7 +49,6 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
   }
 
   const data = detail.data;
-  const maySeeWarnings = canSeeWarnings(active);
   const today = todayText();
   const busy = action.busy || detail.loading || detail.error !== '';
   const visibleAction = writingKind ? { notice: action.notice, error: '' } : action;
@@ -91,17 +87,15 @@ export function ClassScreen({ active, classId, initialSemesterId, onOpen }: {
           <div><dt>Học kỳ đang xem</dt><dd>{data.semester ? semesterName(data.semester.code) : <span className="workspace-muted">Chưa có</span>}</dd></div>
           <div><dt>Buổi họp lớp</dt><dd className="workspace-tabular">{formatNumber(data.meetings)}</dd></div>
           <div><dt>Đã tư vấn</dt><dd className="workspace-tabular">{formatCounselled(data.counselled, data.studentCount)}</dd></div>
-          {maySeeWarnings && (
-            <div>
-              <dt>Sinh viên bị cảnh báo</dt>
-              <dd>
-                <ClassWarningsValue warnings={data.warnings} warningsMissing={data.warningsMissing} />
-                {data.warnings && (
-                  <span className="record-subtext">{semesterName(data.warnings.semester.code)}</span>
-                )}
-              </dd>
-            </div>
-          )}
+          <div>
+            <dt>Sinh viên bị cảnh báo</dt>
+            <dd>
+              <ClassWarningsValue warnings={data.warnings} warningsMissing={data.warningsMissing} />
+              {data.warnings && (
+                <span className="record-subtext">{semesterName(data.warnings.semester.code)}</span>
+              )}
+            </dd>
+          </div>
         </dl>
       </div>
       {(semesters.data?.length ?? 0) > 0 && (

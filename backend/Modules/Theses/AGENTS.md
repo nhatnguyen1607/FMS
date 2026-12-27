@@ -11,11 +11,10 @@ Graduation theses, their four milestones and the defence councils (FR-3.3, UC-02
 
 ## Permissions
 
-`ThesisScope` decides who sees what, `ThesisRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404.
+`ThesisScope` decides who sees what, `ThesisRules` who may do what and when. The screens get their buttons from the same rules. Outside the scope gives 404. Admin only manages the system and gets 403.
 
 | Role | Sees | May |
 | --- | --- | --- |
-| Admin | Whole school | Nothing |
 | Secretary | Own faculty | Register, edit the topic, set the dates, enter the plagiarism rate, record a fail, cancel a registration |
 | DepartmentHead | Own department, and where they take part | Register, edit the topic, choose the reviewer, cancel a registration, make and submit councils |
 | Dean | Own faculty | Approve, reject and reopen councils, undo a fail that was recorded by hand |

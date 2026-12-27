@@ -24,6 +24,12 @@ internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names, Rec
           AND (@to IS NULL OR l.created_at < ((@to + 1)::timestamp AT TIME ZONE {VietnamDate.Zone}))
         """;
 
+    /// <summary>A class that is gone has no name any more, so its code stays readable.</summary>
+    private static string Shown(string value) => $"""
+        CASE WHEN l.record_type=ANY(@shown_types) THEN {value}
+            WHEN {value} ? 'classCode' THEN jsonb_build_object('classCode',{value}->'classCode') END
+        """;
+
     internal async Task<AuditPage> FindAsync(AuditFilter filter, CancellationToken ct)
     {
         foreach (var module in late) await module.RecordAsync(ct);
@@ -33,13 +39,12 @@ internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names, Rec
         await using var command = source.CreateCommand($"""
             SELECT count(*) {Matching};
             SELECT l.id,l.created_at,u.id,u.full_name,u.email,l.action,l.record_type,l.record_id,host(l.ip_address),
-                CASE WHEN NOT (l.record_type=ANY(@hidden_types)) THEN l.old_value END,
-                CASE WHEN NOT (l.record_type=ANY(@hidden_types)) THEN l.new_value END
+                {Shown("l.old_value")},{Shown("l.new_value")}
             {Matching}
             ORDER BY l.created_at DESC,l.id DESC LIMIT @size OFFSET @offset
             """);
         Sql.AddSearch(command, filter.Search);
-        command.Parameters.AddWithValue("hidden_types", AuditItem.HiddenValueTypes);
+        command.Parameters.AddWithValue("shown_types", AuditItem.ShownValueTypes);
         command.Parameters.AddWithValue("found_types", found.Select(record => record.Type).ToArray());
         command.Parameters.AddWithValue("found_ids", found.Select(record => record.Id).ToArray());
         Sql.AddText(command, "type", filter.RecordType);

@@ -8,8 +8,7 @@ internal static class AdvisingRules
     internal static readonly Refusal WrongStudent = new(400, "Sinh viên này không thuộc lớp.");
     internal static readonly Refusal Left = new(400, "Sinh viên này đã tốt nghiệp hoặc bị buộc thôi học, không ghi tư vấn mới.");
 
-    internal static bool Warnings(AdvisingScope scope) => Results(scope) || scope.Role == "DepartmentHead";
-    internal static bool Allowed(AdvisingScope scope) => WholeFaculty(scope) || scope.Role is "Admin" or "DepartmentHead" or "Lecturer";
+    internal static bool Allowed(AdvisingScope scope) => WholeFaculty(scope) || scope.Role is "DepartmentHead" or "Lecturer";
     internal static bool WholeFaculty(AdvisingScope scope) => Export(scope)
         || scope.Role == "ViceDean" && scope.Active.Portfolio == "training";
     internal static bool Results(AdvisingScope scope) => WholeFaculty(scope) || scope.Role == "Lecturer";

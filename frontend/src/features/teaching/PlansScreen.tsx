@@ -4,7 +4,7 @@ import { AppLink } from '../../shared/AppLink';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
-import { DepartmentFilter, FacultyFilter, FilterBar } from '../../shared/ListFilters';
+import { DepartmentFilter, FilterBar } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -31,9 +31,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<PlansQuery>>;
   onOpen: (planId: string) => void;
 }) {
-  const isAdmin = active.role === 'Admin';
   const semesters = useServerData<Semester[]>('/semesters');
-  const faculties = useServerData<{ id: string; name: string }[]>(isAdmin ? '/faculties' : null);
   const options = useServerData<CourseOptions>('/courses/options');
   const current = currentSemester(semesters.data ?? [], todayText());
   const plans = useServerData<PlanPage>(semesters.data ? plansPath(query, current?.id) : null);
@@ -43,7 +41,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   const showPage = useCallback((page: number) => onQueryChange(old => ({ ...old, page })), [onQueryChange]);
   useLastPage(plans, query.page, showPage);
   const change = (changes: Partial<PlansQuery>) => onQueryChange(old => changeFilters(old, changes));
-  const filterActive = query.semesterId !== null || query.facultyId !== '' || query.departmentId !== '' || query.status !== '' || query.overdue !== '';
+  const filterActive = query.semesterId !== null || query.departmentId !== '' || query.status !== '' || query.overdue !== '';
 
   function openTerm(semesterId: string) {
     void action.run({
@@ -54,12 +52,11 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   }
 
   return <>
-    <ScreenMessages action={action} sources={[semesters, faculties, options, plans]} />
+    <ScreenMessages action={action} sources={[semesters, options, plans]} />
     {semesters.data && options.data && <>
       <FilterBar label="Bộ lọc bản phân công" total={plans.data?.total} noun={plansNoun} active={filterActive} onClear={() => onQueryChange(emptyPlansQuery)}>
         <SemesterFilter semesters={semesters.data} value={query.semesterId ?? current?.id ?? ''} allLabel="Tất cả học kỳ" onChange={semesterId => change({ semesterId })} />
-        {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId, departmentId: '' })} />}
-        {active.role !== 'DepartmentHead' && <DepartmentFilter departments={options.data.departments} facultyId={isAdmin ? query.facultyId : active.facultyId}
+        {active.role !== 'DepartmentHead' && <DepartmentFilter departments={options.data.departments} facultyId={active.facultyId}
           value={query.departmentId} onChange={departmentId => change({ departmentId })} />}
         <label>Trạng thái
           <select value={query.status} onChange={event => change({ status: event.target.value as '' | PlanStatus, overdue: '' })}>
@@ -84,7 +81,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
     {plans.data && <section className="workspace-panel" aria-label="Danh sách bản phân công" aria-busy={plans.loading}>
       {plans.data.items.length > 0
         ? <>
-          <PlansTable plans={plans.data.items} showFaculty={isAdmin} onOpen={onOpen} />
+          <PlansTable plans={plans.data.items} onOpen={onOpen} />
           <Pager data={plans.data} page={query.page} noun={plansNoun} onPageChange={showPage} />
         </>
         : <p className="workspace-empty">{semesters.data?.length === 0
@@ -121,12 +118,11 @@ function OpenTermForm({ semesters, initialId, busy, onSubmit, onCancel }: {
   </form>;
 }
 
-function PlansTable({ plans, showFaculty, onOpen }: { plans: PlanSummary[]; showFaculty: boolean; onOpen: (planId: string) => void }) {
+function PlansTable({ plans, onOpen }: { plans: PlanSummary[]; onOpen: (planId: string) => void }) {
   return <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng danh sách bản phân công">
     <table className="workspace-table workspace-stack-table plans-table">
       <thead><tr>
         <th scope="col">Bộ môn</th>
-        {showFaculty && <th scope="col">Khoa</th>}
         <th scope="col">Học kỳ</th>
         <th scope="col">Trạng thái</th>
         <th scope="col">Lớp đã gán</th>
@@ -139,7 +135,6 @@ function PlansTable({ plans, showFaculty, onOpen }: { plans: PlanSummary[]; show
           <span className="record-name"><span className="entity-icon"><Icon name="branches" size={19} /></span>
             <AppLink href={teachingAddress({ area: 'plans', planId: plan.id })} onFollow={() => onOpen(plan.id)}>{plan.departmentName}</AppLink></span>
         </th>
-        {showFaculty && <td data-label="Khoa">{plan.facultyName}</td>}
         <td data-label="Học kỳ">{semesterName(plan.semesterCode)}</td>
         <td data-label="Trạng thái"><PlanStatusBadge status={plan.status} /></td>
         <td data-label="Lớp đã gán"><AssignedShare total={totals.sections} unassigned={totals.unassigned} /></td>

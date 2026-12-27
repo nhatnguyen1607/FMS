@@ -14,7 +14,7 @@ public sealed class ThesisPermissionTests(DatabaseFixture database)
         var (_, training) = await scenario.AddPersonAsync("ViceDean", portfolio: "training");
         var (_, research) = await scenario.AddPersonAsync("ViceDean", portfolio: "research");
 
-        foreach (var browser in new[] { scenario.Secretary, scenario.Dean, scenario.Head, scenario.Supervisor, training, database.Admin })
+        foreach (var browser in new[] { scenario.Secretary, scenario.Dean, scenario.Head, scenario.Supervisor, training })
         {
             Assert.Equal(HttpStatusCode.OK, await StatusAsync(browser, $"{ThesesPath}/{thesis}"));
             var list = await GetAsync(browser, $"{ThesesPath}?facultyId={scenario.Faculty}");
@@ -26,8 +26,9 @@ public sealed class ThesisPermissionTests(DatabaseFixture database)
             Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, $"{ThesesPath}/{thesis}/draft"));
             Assert.Equal(0, (await GetAsync(browser, $"{ThesesPath}?facultyId={scenario.Faculty}")).GetProperty("total").GetInt32());
         }
-        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(research, ThesesPath));
-        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(research, CouncilsPath));
+        foreach (var browser in new[] { research, database.Admin })
+            foreach (var path in new[] { ThesesPath, CouncilsPath, $"{ThesesPath}/{thesis}", $"{ThesesPath}/{thesis}/draft" })
+                Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(browser, path));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(database.CreateBrowser(), ThesesPath));
 
         Assert.Equal(Done, await scenario.ChooseReviewerAsync(thesis, scenario.ReviewerId));

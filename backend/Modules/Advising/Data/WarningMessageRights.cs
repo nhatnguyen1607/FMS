@@ -14,7 +14,7 @@ internal sealed class WarningMessageRights(NpgsqlDataSource source) : INotificat
     public async Task<IReadOnlyCollection<Guid>> FindReadableAsync(ICurrentUser user, CancellationToken ct)
     {
         var scope = new AdvisingScope(user.Id, user.Active);
-        if (!AdvisingRules.Warnings(scope)) return [];
+        if (!AdvisingRules.Allowed(scope)) return [];
         await using var command = source.CreateCommand($"""
             SELECT c.id FROM student_classes c
             {AdvisingScope.CurrentAdviser}

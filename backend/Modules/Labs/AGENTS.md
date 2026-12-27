@@ -18,9 +18,9 @@ Bookings of laboratories, their equipment and damage reports (FR-6.2).
 | Secretary | Reads faculty bookings, books, edits, cancels and decides | Reads faculty reports, reports and handles equipment |
 | ViceDean for facilities | Reads and decides faculty bookings | Reads faculty reports and reports equipment |
 | Dean | Faculty read access | Reads faculty reports and reports equipment |
-| Admin IT | School read access | School read access |
+| Admin IT | Nothing | Nothing |
 
-These roles read their faculty's rooms, equipment and schedule. Admin IT reads and manages them throughout the school. A Vice Dean in another portfolio receives 403. An approver cannot decide their own booking. Room schedules show the purpose of an approved booking only to people who can read that booking.
+These roles read their faculty's rooms, equipment and schedule. Admin IT keeps the rooms and their equipment throughout the school, without the purpose of a booking. A Vice Dean in another portfolio receives 403. An approver cannot decide their own booking. Room schedules show the purpose of an approved booking only to people who can read that booking.
 
 ## Interfaces
 

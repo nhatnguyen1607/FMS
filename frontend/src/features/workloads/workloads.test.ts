@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { describeMissing, nameNumber } from '../../shared/faculty-numbers';
 import { countRules, describeSize, hasNothingToSave, parseNumber, readForm, readRules } from './rule-form';
 import type { RuleForm } from './rule-form';
-import { canExportWorkloads, canSeeWorkloads, hasOwnWorkload } from './workloads-access';
+import { canExportWorkloads, canSeeRules, canSeeWorkloads, hasOwnWorkload } from './workloads-access';
 import { emptyWorkloadsQuery, hasFilters, workloadsExportPath, workloadsPath } from './workloads-api';
 import type { FacultyRule } from './workloads-api';
 
@@ -68,6 +68,7 @@ test('missing numbers have a name', () => {
 test('only the dean and the department head look at other people', () => {
   expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canSeeWorkloads)).toEqual(['Dean', 'DepartmentHead']);
   expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(canExportWorkloads)).toEqual(['Dean']);
+  expect((['Admin', 'Dean', 'ViceDean', 'DepartmentHead', 'Lecturer', 'Secretary'] as const).filter(role => !canSeeRules(role))).toEqual(['Admin']);
   expect(hasOwnWorkload('Lecturer')).toBe(true);
   expect(hasOwnWorkload('Secretary')).toBe(false);
 });

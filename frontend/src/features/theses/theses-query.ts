@@ -4,7 +4,7 @@ import type { ThesisStatus } from './theses-api';
 
 /** A null semester means that the person has not chosen one yet, so the current semester is shown. */
 type Term = { semesterId: string | null };
-type Place = { facultyId: string; departmentId: string; page: number };
+type Place = { departmentId: string; page: number };
 
 /** Milestone, result and delay exclude each other: the strip above the list shows one group at a time. */
 export type ThesisGroup = { step: string; status: '' | ThesisStatus; late: '' | 'true' };
@@ -12,8 +12,8 @@ export type ThesesQuery = Term & Place & ThesisGroup & { search: string };
 export type CouncilsQuery = Term & Place & { status: '' | ReviewStatus; overdue: '' | 'true' };
 
 export const everyGroup: ThesisGroup = { step: '', status: '', late: '' };
-export const emptyThesesQuery: ThesesQuery = { search: '', semesterId: null, facultyId: '', departmentId: '', ...everyGroup, page: 1 };
-export const emptyCouncilsQuery: CouncilsQuery = { semesterId: null, facultyId: '', departmentId: '', status: '', overdue: '', page: 1 };
+export const emptyThesesQuery: ThesesQuery = { search: '', semesterId: null, departmentId: '', ...everyGroup, page: 1 };
+export const emptyCouncilsQuery: CouncilsQuery = { semesterId: null, departmentId: '', status: '', overdue: '', page: 1 };
 
 function withTerm<Query extends Term & { page: number }>(path: string, { page, semesterId, ...filters }: Query, currentSemesterId?: string): string {
   return listPath(path, { semesterId: semesterId ?? currentSemesterId, ...filters }, page);

@@ -3,7 +3,7 @@ import type { Role } from '../../shared/roles';
 import { canExportLecturers, canListLecturers, hasLecturerProfile } from './lecturer-access';
 
 test.each<[Role, boolean, boolean]>([
-  ['Admin', true, false],
+  ['Admin', false, false],
   ['Dean', true, true],
   ['ViceDean', true, true],
   ['DepartmentHead', true, true],

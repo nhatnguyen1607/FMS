@@ -20,9 +20,9 @@ public sealed class LecturerPermissionTests
     public enum Place { OwnDepartment, OwnFaculty, OtherFaculty }
 
     [Theory]
-    [InlineData("Admin", Place.OwnDepartment, 200, 204)]
-    [InlineData("Admin", Place.OwnFaculty, 200, 204)]
-    [InlineData("Admin", Place.OtherFaculty, 200, 204)]
+    [InlineData("Admin", Place.OwnDepartment, 404, 404)]
+    [InlineData("Admin", Place.OwnFaculty, 404, 404)]
+    [InlineData("Admin", Place.OtherFaculty, 404, 404)]
     [InlineData("Secretary", Place.OwnDepartment, 200, 204)]
     [InlineData("Secretary", Place.OwnFaculty, 200, 204)]
     [InlineData("Secretary", Place.OtherFaculty, 404, 404)]
@@ -44,7 +44,8 @@ public sealed class LecturerPermissionTests
             Place.OwnFaculty => await database.CreateAccountAsync(marker, "Lecturer"),
             _ => await database.CreateAccountAsync(marker, "Lecturer", database.OtherFaculty, membership: database.OtherDepartment),
         };
-        var qualification = await AddQualificationAsync(database.Admin, target, Qualification());
+        using var self = database.SignIn(target);
+        var qualification = await AddQualificationAsync(self, target, Qualification());
         var browser = database.BrowserFor(role);
         var path = $"{LecturersPath}/{target}";
 
@@ -68,7 +69,7 @@ public sealed class LecturerPermissionTests
         Assert.Equal([change, saved, saved, change], results);
 
         if (change == 204) return;
-        var unchanged = await ReadAsync(database.Admin, target);
+        var unchanged = await ReadAsync(self, target);
         Assert.Null(unchanged.GetProperty("researchInterests").GetString());
         Assert.Equal("Tiến sĩ", Assert.Single(unchanged.GetProperty("qualifications").EnumerateArray()).GetProperty("title").GetString());
         Assert.Empty(await database.ReadHistoryAsync(target));
@@ -123,8 +124,8 @@ public sealed class LecturerPermissionTests
         var id = await database.CreateAccountAsync(marker, role, membership: database.OwnDepartment);
         foreach (var viewer in new[] { "Admin", "Secretary", "Dean", "DepartmentHead" })
             Assert.Equal(HttpStatusCode.NotFound, await GetStatusAsync(database.BrowserFor(viewer), $"{LecturersPath}/{id}"));
-        Assert.Empty(await FindCodesAsync(database.Admin));
-        var (status, detail) = await WriteAsync(database.Admin, HttpMethod.Put, $"{LecturersPath}/{id}/research", new { researchInterests = "x" });
+        Assert.Empty(await FindCodesAsync(database.BrowserFor("Secretary")));
+        var (status, detail) = await WriteAsync(database.BrowserFor("Secretary"), HttpMethod.Put, $"{LecturersPath}/{id}/research", new { researchInterests = "x" });
         Assert.Equal((HttpStatusCode.NotFound, "Không tìm thấy giảng viên."), (status, detail));
         if (role is null) return;
 
@@ -148,7 +149,7 @@ public sealed class LecturerPermissionTests
     }
 
     [Fact]
-    public async Task Roles_in_another_faculty_are_only_visible_to_admins_and_the_person()
+    public async Task Roles_in_another_faculty_are_only_visible_to_the_person()
     {
         var id = await database.CreateAccountAsync(marker, "Lecturer", membership: database.OtherDepartment);
         await database.AddAssignmentAsync(id, "DepartmentHead", database.OtherFaculty, database.OtherDepartment);
@@ -170,13 +171,10 @@ public sealed class LecturerPermissionTests
         }
 
         using var self = database.SignIn(id);
-        foreach (var seen in new[] { Assert.Single(await FindAsync(database.Admin)), await ReadAsync(self, id) })
-        {
-            Assert.Equal(2, ReadTexts(seen, "faculties").Length);
-            Assert.Equal(["DepartmentHead", "Lecturer"], ReadTexts(seen, "roles"));
-            Assert.Equal([await ReadNameAsync("departments", database.OtherDepartment)], ReadTexts(seen, "departments"));
-        }
-        Assert.Single(await FindAsync(database.Admin, $"&facultyId={database.OtherFaculty}&departmentId={database.OtherDepartment}"));
+        var own = await ReadAsync(self, id);
+        Assert.Equal(2, ReadTexts(own, "faculties").Length);
+        Assert.Equal(["DepartmentHead", "Lecturer"], ReadTexts(own, "roles"));
+        Assert.Equal([await ReadNameAsync("departments", database.OtherDepartment)], ReadTexts(own, "departments"));
     }
 
     [Fact]
@@ -202,13 +200,13 @@ public sealed class LecturerPermissionTests
     }
 
     [Theory]
-    [InlineData("Admin", true)]
+    [InlineData("Admin", false)]
     [InlineData("Secretary", true)]
     [InlineData("Dean", true)]
     [InlineData("ViceDean", true)]
     [InlineData("DepartmentHead", true)]
     [InlineData("Lecturer", false)]
-    public async Task Lists_are_open_to_every_role_except_lecturers(string role, bool allowed)
+    public async Task Lists_are_open_to_every_role_except_lecturers_and_Admin_IT(string role, bool allowed)
     {
         var browser = database.BrowserFor(role);
         var expected = allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden;
@@ -233,11 +231,6 @@ public sealed class LecturerPermissionTests
         Assert.Equal(database.OwnDepartment, own.GetProperty("id").GetGuid());
         Assert.Equal(await ReadNameAsync("departments", database.OwnDepartment), own.GetProperty("name").GetString());
         Assert.Equal(await ReadNameAsync("faculties", database.OwnFaculty), own.GetProperty("facultyName").GetString());
-
-        var all = (await ReadDepartmentsAsync("Admin")).Select(option => option.GetProperty("id").GetGuid()).ToList();
-        Assert.Contains(database.OwnDepartment, all);
-        Assert.Contains(database.OtherDepartment, all);
-        Assert.True(all.IndexOf(database.OwnDepartment) < all.IndexOf(database.OtherDepartment));
     }
 
     [Fact]
@@ -259,7 +252,7 @@ public sealed class LecturerPermissionTests
     public async Task Changes_without_the_app_header_are_refused()
     {
         var target = await database.CreateAccountAsync(marker, "Lecturer");
-        var qualification = await AddQualificationAsync(database.Admin, target, Qualification());
+        var qualification = await AddQualificationAsync(database.BrowserFor("Secretary"), target, Qualification());
         foreach (var (method, suffix, body) in new (HttpMethod, string, object?)[]
         {
             (HttpMethod.Put, "research", new { researchInterests = "x" }),
@@ -268,7 +261,7 @@ public sealed class LecturerPermissionTests
             (HttpMethod.Delete, $"qualifications/{qualification}", null),
         })
         {
-            var (status, detail) = await WriteAsync(database.Admin, method, $"{LecturersPath}/{target}/{suffix}", body, includeHeader: false);
+            var (status, detail) = await WriteAsync(database.BrowserFor("Secretary"), method, $"{LecturersPath}/{target}/{suffix}", body, includeHeader: false);
             Assert.Equal((HttpStatusCode.BadRequest, "Yêu cầu không hợp lệ. Hãy tải lại trang và thử lại."), (status, detail));
         }
         Assert.Empty(await database.ReadHistoryAsync(target));

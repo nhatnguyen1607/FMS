@@ -23,6 +23,10 @@ internal static class LabEndpoints
         return WithScopeAsync(http, read);
     }
 
+    /// <summary>Bookings and damage reports, which not everybody who sees a room may read.</summary>
+    internal static Task<IResult> ReadUseAsync(HttpContext http, Func<LabScope, Task<IResult>> read) =>
+        ReadAsync(http, scope => LabRules.SeesUse(scope) ? read(scope) : Task.FromResult(Forbidden()));
+
     internal static Task<IResult> WriteAsync(HttpContext http, Func<LabScope, bool> allowed, Func<LabScope, Task<IResult>> write) =>
         IsAppRequest(http) ? WithScopeAsync(http, scope => allowed(scope) ? write(scope) : Task.FromResult(Forbidden()))
             : Task.FromResult(MissingHeader());

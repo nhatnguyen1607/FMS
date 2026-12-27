@@ -6,7 +6,7 @@ import { DateInput } from '../../shared/DateInput';
 import { ExportButton } from '../../shared/ExportButton';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
-import { FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
+import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { nameWithCode } from '../../shared/names';
 import { Pager } from '../../shared/Pager';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
@@ -16,9 +16,9 @@ import type { Assignment } from '../../shared/session';
 import { StatusStrip } from '../../shared/StatusStrip';
 import { useAction } from '../../shared/use-action';
 import { useLastPage, useSearchText } from '../../shared/use-list-controls';
-import { canExportNotebook, canFilterByFaculty, canWriteEntry } from './advising-access';
+import { canExportNotebook, canWriteEntry } from './advising-access';
 import { noAdvisedClassesText } from './advising-api';
-import type { ClassRef, EntriesPage, NamedRef } from './advising-api';
+import type { ClassRef, EntriesPage } from './advising-api';
 import {
   emptyEntriesQuery,
   entriesExportPath,
@@ -39,13 +39,11 @@ export function NotebookScreen({ active, query, onQueryChange, onOpen }: {
   onQueryChange: Dispatch<SetStateAction<EntriesQuery>>;
   onOpen: OpenAdvisingView;
 }) {
-  const isAdmin = canFilterByFaculty(active);
   const mayWrite = canWriteEntry(active);
   const mayExport = canExportNotebook(active);
   const invalidRange = isInvalidDateRange(query);
 
   const classOptions = useServerData<ClassRef[]>('/advising/classes/options');
-  const faculties = useServerData<NamedRef[]>(isAdmin ? '/faculties' : null);
   const entries = useServerData<EntriesPage>(entriesPath(query));
   const action = useAction();
   const [creating, setCreating] = useState(false);
@@ -74,7 +72,7 @@ export function NotebookScreen({ active, query, onQueryChange, onOpen }: {
   const visibleAction = creating ? { notice: action.notice, error: '' } : action;
 
   return <>
-    <ScreenMessages action={visibleAction} sources={[classOptions, faculties, entries]} />
+    <ScreenMessages action={visibleAction} sources={[classOptions, entries]} />
     {invalidRange && <p className="workspace-load-error" role="alert">Từ ngày phải trước hoặc bằng đến ngày.</p>}
     {data && <StatusStrip
       label="Số ghi nhận theo loại"
@@ -112,10 +110,6 @@ export function NotebookScreen({ active, query, onQueryChange, onOpen }: {
             <option value="COUNSELLING">{advisingEntryKindLabels.COUNSELLING}</option>
           </select>
         </label>
-        {isAdmin && <FacultyFilter
-          faculties={faculties.data ?? []}
-          value={query.facultyId}
-          onChange={facultyId => change({ facultyId, classId: '' })} />}
         <label>Từ ngày
           <DateInput value={query.from} max={query.to || undefined} onChange={day => change({ from: day })} />
         </label>

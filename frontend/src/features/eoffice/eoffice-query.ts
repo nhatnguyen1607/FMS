@@ -10,7 +10,6 @@ export type RequestGroup = {
 export type RequestsQuery = RequestGroup & {
   search: string;
   kind: '' | RequestKind;
-  facultyId: string;
   departmentId: string;
   page: number;
 };
@@ -20,7 +19,6 @@ const everyRequestGroup: RequestGroup = { status: '', waiting: '', overdue: '' }
 export const emptyRequestsQuery: RequestsQuery = {
   search: '',
   kind: '',
-  facultyId: '',
   departmentId: '',
   ...everyRequestGroup,
   page: 1,

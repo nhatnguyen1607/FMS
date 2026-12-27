@@ -28,5 +28,5 @@ internal static class EOfficeEndpoints
         IsAppRequest(http) ? WithScopeAsync(http, write) : Task.FromResult(MissingHeader());
 
     private static Task<IResult> WithScopeAsync(HttpContext http, Func<RequestScope, Task<IResult>> run) =>
-        http.Features.Get<ICurrentUser>() is { } user ? run(new(user.Id, user.Active)) : Task.FromResult(Forbidden());
+        http.Features.Get<ICurrentUser>() is { Active.Role: not "Admin" } user ? run(new(user.Id, user.Active)) : Task.FromResult(Forbidden());
 }

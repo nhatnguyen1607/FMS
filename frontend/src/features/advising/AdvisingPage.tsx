@@ -104,7 +104,7 @@ export function AdvisingPage({ session, view, navigation, navigationLabel, onExi
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {view.area === 'student-classes' && (view.id === null
         ? <ClassesScreen active={active} query={classesQuery} onQueryChange={setClassesQuery} onOpen={onOpen} />
-        : <ClassScreen key={view.id} active={active} classId={view.id} initialSemesterId={classesQuery.semesterId} onOpen={onOpen} />)}
+        : <ClassScreen key={view.id} classId={view.id} initialSemesterId={classesQuery.semesterId} onOpen={onOpen} />)}
       {view.area === 'student-results' && (view.id === null
         ? <ResultsScreen active={active} query={resultsQuery} onQueryChange={setResultsQuery} onOpen={onOpen} />
         : <StudentScreen key={view.id} studentId={view.id} onOpen={onOpen} />)}

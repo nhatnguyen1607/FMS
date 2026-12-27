@@ -39,9 +39,10 @@ public sealed class ResultCorrectionTests(DatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, corrections[1].GetProperty("replacedMinutes").ValueKind);
         Assert.NotNull(corrections[0].GetProperty("replacedMinutes").GetProperty("name").GetString());
         string Old(int index) => $"{path}/corrections/{corrections[index].GetProperty("id").GetGuid()}/minutes";
-        foreach (var reader in new[] { s.Teacher, s.Head, s.Secretary, s.Dean, s.Vice, database.Admin })
+        foreach (var reader in new[] { s.Teacher, s.Head, s.Secretary, s.Dean, s.Vice })
             Assert.Equal(Pdf, await reader.GetByteArrayAsync(Old(0), Cancel));
         foreach (var stranger in new[] { s.OtherHead, s.Training, database.Dean }) Assert.Equal(NotFound, await StatusAsync(stranger, Old(0)));
+        Assert.Equal(Forbidden, await StatusAsync(database.Admin, Old(0)));
         Assert.Equal(NotFound, await StatusAsync(s.Teacher, Old(1)));
         var other = await s.RegisterAsync("Đề tài khác");
         Assert.Equal(NotFound, await StatusAsync(s.Teacher, Old(0).Replace(path, other, StringComparison.Ordinal)));
@@ -51,9 +52,8 @@ public sealed class ResultCorrectionTests(DatabaseFixture database)
             ("corrected", s.TeacherId), ("corrected", s.TeacherId));
         var history = await GetAsync(database.Admin, $"/api/v1/audit-logs?recordType=student_projects&search={Uri.EscapeDataString(name)}");
         var first = history.GetProperty("items").EnumerateArray().ElementAt(1);
-        Assert.Equal("PASSED", first.GetProperty("oldValue").GetProperty("state").GetString());
-        Assert.Equal("FAILED", first.GetProperty("newValue").GetProperty("state").GetString());
-        Assert.Equal("Ghi nhầm", first.GetProperty("newValue").GetProperty("correctionReason").GetString());
+        Assert.True(first.GetProperty("valuesHidden").GetBoolean());
+        Assert.DoesNotContain("Ghi nhầm", history.GetRawText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -64,11 +64,12 @@ public sealed class ResultCorrectionTests(DatabaseFixture database)
         Refused(await CorrectAsync(s.Secretary, open, await s.Version(open)), Conflict, "Đề tài chưa có kết quả nghiệm thu để sửa.");
         var path = await FinishAsync(s, s.Training, "Đã nghiệm thu");
         var version = await s.Version(path);
-        foreach (var actor in new[] { s.Training, s.Vice, s.Dean, database.Admin })
+        foreach (var actor in new[] { s.Training, s.Vice, s.Dean })
         {
             Assert.False((await GetAsync(actor, path)).GetProperty("actions").GetProperty("canCorrectResult").GetBoolean());
             Assert.Equal(Forbidden, (await CorrectAsync(actor, path, version)).Status);
         }
+        Assert.Equal(Forbidden, (await CorrectAsync(database.Admin, path, version)).Status);
         foreach (var actor in new[] { s.Teacher, database.BrowserFor("Secretary") })
             Assert.Equal(NotFound, (await CorrectAsync(actor, path, version)).Status);
         using var guest = database.CreateBrowser();

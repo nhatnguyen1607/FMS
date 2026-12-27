@@ -5,7 +5,7 @@ import { readHistoryAddress } from './history-address';
 import { diffValues } from './history-diff';
 import { describeActor, describeDeed, describeRecord } from './history-sentence';
 import { emptyHistoryQuery, hasActiveHistoryFilters, historyPath, isInvalidDateRange } from './history-query';
-import { actionLabels, describeField, describeHiddenValues, describeKind, describeStatus, hiddenAdvisingNotice, hiddenValuesNotice, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
+import { actionLabels, describeField, describeKind, describeStatus, missingFileText, missingRecordText, recordTypeLabels, sourceOptions } from './history-words';
 
 const userId = '11111111-1111-4111-8111-111111111111';
 const courseId = '22222222-2222-4222-8222-222222222222';
@@ -90,9 +90,6 @@ describe('words', () => {
     expect(describeField('title', 'student_projects')).toBe('Tên đề tài');
     expect(describeField('name', 'conferences')).toBe('Tên hội thảo');
     expect(describeField('members', 'student_projects')).toBe('Nhóm sinh viên');
-    expect(hiddenValuesNotice).toBe('Định mức và giờ chỉ Trưởng khoa và người đó được xem.');
-    expect(describeHiddenValues('lecturer_workloads')).toBe(hiddenValuesNotice);
-    expect(describeHiddenValues('advising_entries')).toBe(hiddenAdvisingNotice);
   });
 });
 

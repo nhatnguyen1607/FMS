@@ -18,8 +18,9 @@ internal sealed class RuleStore(NpgsqlDataSource database, IEnumerable<IRuleFoll
     private const string Table = "faculty_rules";
     private static readonly Refusal Closed = new(409, IClosedYears.Problem);
 
-    internal async Task<RuleSheet> ReadAsync(Guid facultyId, short academicYear, RuleScope scope, CancellationToken ct)
+    internal async Task<RuleSheet> ReadAsync(RuleScope scope, short academicYear, CancellationToken ct)
     {
+        var facultyId = scope.FacultyId;
         await using var connection = await database.OpenConnectionAsync(ct);
         var (rules, version) = await ReadRulesAsync(connection, facultyId, academicYear, ct);
         var isClosed = await ClosedYears.FindAsync(connection, academicYear, facultyId, [], ct);

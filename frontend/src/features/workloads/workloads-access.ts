@@ -5,6 +5,10 @@ export function canSeeWorkloads(role: Role): boolean {
   return role === 'Dean' || role === 'DepartmentHead';
 }
 
+export function canSeeRules(role: Role): boolean {
+  return role !== 'Admin';
+}
+
 export function hasOwnWorkload(role: Role): boolean {
   return role !== 'Admin' && role !== 'Secretary';
 }

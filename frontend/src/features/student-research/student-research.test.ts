@@ -4,7 +4,7 @@ import {
   canCreateConference,
   canDecideConferences,
   canDecideProjects,
-  canFilterByFaculty,
+  canSeeStudentResearch,
   canFilterProjectsByDepartment,
   canFilterProjectsByMine,
   canRegisterProject,
@@ -83,19 +83,19 @@ describe('student research access', () => {
     expect([lecturer, head, research, training, facilities, noPortfolio].every(canRegisterProject)).toBe(true);
     expect([admin, dean, secretary].some(canRegisterProject)).toBe(false);
 
-    expect([admin, dean, secretary, head, research].every(canSeeOtherProjects)).toBe(true);
+    expect([dean, secretary, head, research].every(canSeeOtherProjects)).toBe(true);
     expect([lecturer, training, facilities, noPortfolio].some(canSeeOtherProjects)).toBe(false);
 
     expect([head, research].every(canFilterProjectsByMine)).toBe(true);
     expect([admin, dean, secretary, lecturer, training, facilities, noPortfolio].some(canFilterProjectsByMine)).toBe(false);
 
-    expect([admin, dean, secretary, research].every(canFilterProjectsByDepartment)).toBe(true);
+    expect([dean, secretary, research].every(canFilterProjectsByDepartment)).toBe(true);
     expect([head, lecturer, training, facilities, noPortfolio].some(canFilterProjectsByDepartment)).toBe(false);
 
-    expect(canFilterByFaculty(admin)).toBe(true);
-    expect([dean, research, training, head, secretary, lecturer].some(canFilterByFaculty)).toBe(false);
+    expect([admin].some(active => canSeeStudentResearch(active) || canSeeOtherProjects(active) || canFilterProjectsByDepartment(active) || canSeeUnapprovedConferences(active))).toBe(false);
+    expect([dean, research, training, head, secretary, lecturer].every(canSeeStudentResearch)).toBe(true);
 
-    expect([admin, dean, secretary, research].every(canSeeUnapprovedConferences)).toBe(true);
+    expect([dean, secretary, research].every(canSeeUnapprovedConferences)).toBe(true);
     expect([head, lecturer, training, facilities, noPortfolio].some(canSeeUnapprovedConferences)).toBe(false);
 
     expect(canCreateConference(secretary)).toBe(true);

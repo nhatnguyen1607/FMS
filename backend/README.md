@@ -43,7 +43,7 @@ Các danh sách giữ phạm vi của vai trò đang chọn. `total` là số d�
 - Phân công và hội đồng trả `submittedAt` theo lần gửi mới nhất và `overdue` khi còn chờ quá 48 giờ. Lọc theo trạng thái chờ hoặc `overdue=true` đưa hồ sơ chờ lâu nhất lên đầu. Đơn từ quá hạn tính từ lúc nhận bước hiện tại. Khóa luận lọc `late=true` xếp theo hạn gần nhất đã trễ, ngày cũ trước.
 - Đề cương lọc theo bước duyệt xếp theo `waitingSince`. Công trình, đề tài sinh viên và hội thảo nhận `waiting=true` cho việc người xem được xử lý, xếp theo thời gian bắt đầu chờ từ sớm đến muộn. Ngoài bước chờ, `waitingSince` là null. Công trình nhận `category=INDEXED` để gộp ISI và Scopus.
 - Lịch đặt phòng lọc `waiting=true` và báo hỏng lọc `status=OPEN` (mới hoặc đang xử lý) xếp theo thời điểm tạo, cũ trước.
-- Phổ điểm lọc `highFailure=true` xếp theo tỷ lệ trượt giảm dần. Lớp lọc `warned=true` xếp theo số sinh viên bị cảnh báo giảm dần. `counts.warned` đếm sinh viên, `counts.warnedClasses` đếm lớp. Admin IT nhận null cho cả hai và lỗi 403 khi dùng bộ lọc.
+- Phổ điểm lọc `highFailure=true` xếp theo tỷ lệ trượt giảm dần. Lớp lọc `warned=true` xếp theo số sinh viên bị cảnh báo giảm dần. `counts.warned` đếm sinh viên, `counts.warnedClasses` đếm lớp.
 - Giờ cả năm có `counts.missingHours` cộng số giờ thiếu đã biết trước khi lọc trạng thái. Chỉ Trưởng khoa được dùng `overloaded=true` để xem người vượt 150% định mức đã giảm, tỷ lệ cao trước. Trưởng Bộ môn nhận null ở `counts.overloaded` và lỗi 403 nếu dùng bộ lọc.
 - Trưởng khoa nhận thêm `departments` và `faculty` cho cả năm, độc lập với bộ lọc. Giờ dạy gồm cả giờ khóa luận. Từng tỷ lệ dùng tổng giờ chia tổng định mức của những người đủ số liệu. `incomplete` đếm người thiếu số liệu. Khi chưa duyệt hệ số hoặc tổng định mức bằng 0, giờ, định mức và tỷ lệ đều là null.
 - Giáo vụ Khoa nhập chỉ tiêu bài ISI và Scopus `INDEXED_PAPER_TARGET` từ 1 đến 10000, chỉ nhận số nguyên. Trưởng khoa duyệt lại khi thay đổi. Chỉ tiêu này không tính giờ và một mình nó không đủ để chốt năm.
@@ -64,13 +64,12 @@ Quyền theo phân quyền đang chọn:
 
 | Vai trò | Xem | Sửa hướng nghiên cứu, văn bằng, chứng chỉ |
 | --- | --- | --- |
-| Admin IT | Toàn trường | Toàn trường |
 | Giáo vụ Khoa | Khoa của mình | Khoa của mình |
 | Trưởng khoa, Phó Trưởng khoa | Khoa của mình | Hồ sơ của mình |
 | Trưởng Bộ môn | Bộ môn của mình | Hồ sơ của mình |
 | Giảng viên | Hồ sơ của mình, không có danh sách | Hồ sơ của mình |
 
-Giảng viên luôn xem và sửa được phần này trong hồ sơ của mình, dù đang chọn vai trò nào. Người ngoài phạm vi và người không phải giảng viên đều trả về 404.
+Giảng viên luôn xem và sửa được phần này trong hồ sơ của mình, dù đang chọn vai trò nào. Người ngoài phạm vi và người không phải giảng viên đều trả về 404. Admin IT chỉ quản lý hệ thống nên nhận 403.
 
 `GET /` nhận `search`, `facultyId`, `departmentId`, `academicRank` (`GS`, `PGS`), `degree` (`TSKH`, `TS`, `THS`, `CN`), `page` và `pageSize` (tối đa 100, mặc định 20). `academicRank` và `degree` nhận thêm `none` để tìm người chưa có thông tin.
 
@@ -154,7 +153,7 @@ Người hướng dẫn gửi JSON đăng ký nhóm 1–20 sinh viên với đú
 
 | Đường dẫn | Việc |
 | --- | --- |
-| `GET /faculty-rules` | Hệ số, giới hạn của một Khoa theo `academicYear`; Admin IT chọn Khoa bằng `facultyId` |
+| `GET /faculty-rules` | Hệ số, giới hạn của một Khoa theo `academicYear` |
 | `PUT /faculty-rules` | Giáo vụ Khoa lưu toàn bộ hệ số của năm, kèm `version` đã đọc |
 | `POST /faculty-rules/approve` | Trưởng khoa duyệt các số đang chờ |
 | `GET /workloads` | Giờ cả năm của Khoa; Trưởng Bộ môn chỉ thấy giờ dạy còn thiếu trong Bộ môn |
@@ -221,7 +220,7 @@ FMS kiểm tra cả thời khóa biểu, đơn đổi lịch đã duyệt và l�
 | --- | --- | --- |
 | `GET /notifications`, `GET /notifications/unread-count` | Danh sách và số thông báo chưa đọc. Danh sách nhận `state=unread`, `page`, `pageSize` | Mọi vai trò |
 | `POST /notifications/{id}/read`, `POST /notifications/read-all` | Đánh dấu đã đọc. Gửi `X-FMS-Request: 1` | Mọi vai trò |
-| `GET /audit-logs` | Lọc lịch sử theo `search`, `recordType`, `source`, `from`, `to`, `page`, `pageSize` | Admin IT |
+| `GET /audit-logs` | Lọc lịch sử theo `search`, `recordType`, `source`, `from`, `to`, `page`, `pageSize`. Lịch sử cho biết ai đã làm gì, còn giá trị trước và sau chỉ hiện với dữ liệu Admin IT quản lý; các loại khác trả về `valuesHidden` | Admin IT |
 | `GET /lecturers/export`, `GET /teaching-plans/{id}/export`, `GET /theses/export` | Tải danh sách hoặc các lớp trong bản phân công của Khoa | Trưởng khoa, Giáo vụ Khoa |
 | `GET /research-outputs/export`, `GET /workloads/export` | Tải danh sách công trình hoặc giờ cả năm của Khoa | Trưởng khoa |
 | `GET /syllabuses/export` | Tải danh sách đề cương của Khoa | Giáo vụ Khoa |
@@ -236,7 +235,7 @@ Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công
 
 ## Cố vấn học tập
 
-Địa chỉ gốc là `/api/v1/advising`. Phó Trưởng khoa phụ trách Đào tạo, Trưởng khoa và Giáo vụ Khoa xem dữ liệu của Khoa. Giảng viên xem lớp mình đang phụ trách theo ngày Việt Nam. Trưởng Bộ môn xem lớp có cố vấn hiện thuộc Bộ môn và phổ điểm các học phần của Bộ môn. Admin IT xem lớp và sổ tay của toàn trường.
+Địa chỉ gốc là `/api/v1/advising`. Phó Trưởng khoa phụ trách Đào tạo, Trưởng khoa và Giáo vụ Khoa xem dữ liệu của Khoa. Giảng viên xem lớp mình đang phụ trách theo ngày Việt Nam. Trưởng Bộ môn xem lớp có cố vấn hiện thuộc Bộ môn và phổ điểm các học phần của Bộ môn. Admin IT không xem được phần này.
 
 | Đường dẫn | Việc | Ai được dùng |
 | --- | --- | --- |

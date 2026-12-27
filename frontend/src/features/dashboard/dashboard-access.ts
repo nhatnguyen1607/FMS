@@ -18,6 +18,7 @@ export type AlertKey =
   | 'overdue-councils'
   | 'late-theses'
   | 'broken-equipment'
+  | 'rooms-with-broken-equipment'
   | 'advised-warned';
 
 export type PendingKey =
@@ -130,7 +131,7 @@ const blockTable: Record<RoleKey, DashboardBlocks> = {
   Admin: {
     cards: [],
     chart: false,
-    alerts: ['overdue-requests', 'late-theses', 'broken-equipment'],
+    alerts: ['rooms-with-broken-equipment'],
     pending: [],
     week: false,
     graduationNote: false,

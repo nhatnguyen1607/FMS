@@ -6,10 +6,9 @@ import type { RequestSummary } from './eoffice-api';
 import { CancelWaitingBadge, OverdueBadge, RequestLink, RequestStatusBadge } from './EOfficeParts';
 import type { OpenView } from './EOfficeParts';
 
-export function RequestsTable({ items, isOwnList, showFaculty, onOpen }: {
+export function RequestsTable({ items, isOwnList, onOpen }: {
   items: readonly RequestSummary[];
   isOwnList: boolean;
-  showFaculty: boolean;
   onOpen: OpenView;
 }) {
   return <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng danh sách đơn từ">
@@ -19,7 +18,6 @@ export function RequestsTable({ items, isOwnList, showFaculty, onOpen }: {
         <th scope="col">Loại đơn</th>
         <th scope="col">Tiêu đề</th>
         {!isOwnList && <th scope="col">Người tạo</th>}
-        {!isOwnList && showFaculty && <th scope="col">Khoa</th>}
         {!isOwnList && <th scope="col">Bộ môn</th>}
         <th scope="col">Đang chờ</th>
         <th scope="col">Trạng thái</th>
@@ -29,7 +27,6 @@ export function RequestsTable({ items, isOwnList, showFaculty, onOpen }: {
         <td data-label="Loại đơn">{requestKindLabels[item.kind]}</td>
         <td data-label="Tiêu đề">{item.title}</td>
         {!isOwnList && <td data-label="Người tạo">{item.author.name}</td>}
-        {!isOwnList && showFaculty && <td data-label="Khoa">{item.faculty.name}</td>}
         {!isOwnList && <td data-label="Bộ môn">{item.department?.name ?? <span className="workspace-muted">—</span>}</td>}
         <td data-label="Đang chờ">
           {item.current ? <div className="request-waiting">

@@ -14,8 +14,7 @@ import { studentResearchStateLabels } from '../../shared/student-research-words'
 import { studyStatusLabels } from '../../shared/student-status';
 import type { HistorySource } from './history-api';
 
-export const hiddenValuesNotice = 'Định mức và giờ chỉ Trưởng khoa và người đó được xem.';
-export const hiddenAdvisingNotice = 'Nội dung sổ tay được đọc trong mục Sổ tay cố vấn.';
+export const hiddenValuesNotice = 'Lịch sử chỉ ghi ai đã làm gì. Nội dung chi tiết chỉ người làm nghiệp vụ được xem.';
 export const missingRecordText = 'Dữ liệu đã xóa';
 export const missingFileText = 'Tệp đã xóa';
 export const hiddenCodeText = 'Mã kỹ thuật (không hiển thị)';
@@ -464,10 +463,6 @@ export function describeStatus(status: string, recordType?: string): string {
     ?? labBookingStatuses[status]
     ?? equipmentReportStatuses[status]
     ?? status;
-}
-
-export function describeHiddenValues(recordType: string): string {
-  return recordType === 'advising_entries' ? hiddenAdvisingNotice : hiddenValuesNotice;
 }
 
 export function describeKind(kind: string, recordType?: string): string {

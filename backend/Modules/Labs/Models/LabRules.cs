@@ -14,7 +14,9 @@ internal static class LabRules
 
     internal static bool CanManage(LabScope scope) => scope.Role == "Admin";
     internal static bool CanBook(LabScope scope) => scope.Role is "Lecturer" or "DepartmentHead" or "Secretary";
-    internal static bool CanReport(LabScope scope) => scope.Role != "Admin";
+    /// <summary>Admin IT keeps the rooms and the equipment. What people use them for is not their business.</summary>
+    internal static bool SeesUse(LabScope scope) => scope.Role != "Admin";
+    internal static bool CanReport(LabScope scope) => SeesUse(scope);
     internal static bool CanHandle(LabScope scope) => scope.Role == "Secretary";
     internal static bool CanDecide(LabScope scope) => scope.Role is "Secretary" or "ViceDean";
     internal static bool CanChangeBooking(LabScope scope, Guid author) => scope.Role == "Secretary" || CanBook(scope) && scope.Person == author;
