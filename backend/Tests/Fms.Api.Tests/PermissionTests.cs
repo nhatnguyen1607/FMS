@@ -30,6 +30,45 @@ public class PermissionTests
     }
 
     [Fact]
+    public async Task Grant_rechecks_the_admin_after_revocation()
+    {
+        var caller = await database.CreateAccountAsync(UniqueCode());
+        var assignment = await database.AddAssignmentAsync(caller, "Admin");
+        var target = await database.CreateAccountAsync(UniqueCode());
+        var store = database.Services.GetRequiredService<AccessStore>();
+        Task<GrantResult> GrantAsync() => store.GrantAsync(target, new("Secretary", database.OwnFaculty, null, null), new(caller, null), Cancel);
+
+        Assert.Equal(HttpStatusCode.NoContent, await RevokeAsync(database.Admin, assignment));
+        Assert.Equal(GrantResult.Forbidden, await GrantAsync());
+        Assert.Equal(0L, await database.ReadAsync<long>("SELECT count(*) FROM assignments WHERE user_id=@id", target));
+        await database.AddAssignmentAsync(caller, "Admin");
+        Assert.Equal(GrantResult.Granted, await GrantAsync());
+    }
+
+    [Fact]
+    public async Task A_stale_tab_cannot_write_in_the_remaining_role()
+    {
+        var person = await database.CreateAccountAsync(UniqueCode(), "Admin");
+        var old = await database.AddAssignmentAsync(person, "Lecturer");
+        var current = await database.ReadAsync<Guid>("SELECT id FROM assignments WHERE user_id=@id AND role='Admin'", person);
+        using var browser = database.SignIn(person);
+        Assert.Equal(HttpStatusCode.NoContent, await RevokeAsync(database.Admin, old));
+        var target = await database.CreateAccountAsync(UniqueCode());
+        var path = $"{Api}/users/{target}/assignments";
+        var grant = new { role = "Secretary", facultyId = database.OwnFaculty };
+        browser.DefaultRequestHeaders.Add("X-FMS-Assignment", old.ToString());
+        using var request = DatabaseFixture.CreateWriteRequest(HttpMethod.Post, path, grant);
+        using var response = await browser.SendAsync(request, Cancel);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Cancel);
+        Assert.Equal("Vai trò của tab này đã thay đổi. Hãy tải lại trang rồi thử lại.", body.GetProperty("detail").GetString());
+        Assert.Equal(HttpStatusCode.OK, await DatabaseFixture.WriteAsync(browser, HttpMethod.Post, Auth + "/scope", new { assignmentId = current }));
+        browser.DefaultRequestHeaders.Remove("X-FMS-Assignment");
+        browser.DefaultRequestHeaders.Add("X-FMS-Assignment", current.ToString());
+        Assert.Equal(HttpStatusCode.NoContent, await DatabaseFixture.WriteAsync(browser, HttpMethod.Post, path, grant));
+    }
+
+    [Fact]
     public async Task Two_tabs_work_in_two_roles_of_the_same_person_only()
     {
         var faculty = await database.CreateFacultyAsync();

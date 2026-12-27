@@ -182,7 +182,7 @@ internal static class FmsAuthentication
 
     /// <summary>
     /// The role a browser tab works in, so two tabs can work in two roles. A file link cannot send a header and names it in the address.
-    /// Only an assignment of the signed-in person counts, any other value is ignored.
+    /// Reads fall back to the first role. UseTabAssignment rejects changes from a stale tab.
     /// </summary>
     private static Guid? ReadTabAssignment(HttpRequest request) =>
         Guid.TryParse(request.Headers["X-FMS-Assignment"], out var id) || Guid.TryParse(request.Query["assignment"], out id) ? id : null;

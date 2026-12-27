@@ -37,6 +37,18 @@ public sealed class ServerSettingsTests
     }
 
     [Fact]
+    public async Task Forwarding_stops_after_the_configured_number_of_proxies()
+    {
+        await using var api = new ApiFactory(settings: new() { [Trusted] = "203.0.113.7" });
+        var http = await api.Server.SendAsync(request =>
+        {
+            request.Request.Path = "/api/health";
+            request.Request.Headers["X-Forwarded-For"] = "192.0.2.99, 203.0.113.7";
+        }, Cancel);
+        Assert.Equal(IPAddress.Parse("203.0.113.7"), Shared.Http.ApiResponses.GetCallerAddress(http));
+    }
+
+    [Fact]
     public void A_proxy_without_an_address_stops_the_start()
     {
         using var api = new ApiFactory(settings: new() { [Trusted] = "proxy.example.com" });

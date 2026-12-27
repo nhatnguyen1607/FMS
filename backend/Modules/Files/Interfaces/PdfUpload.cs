@@ -10,8 +10,11 @@ namespace Fms.Files.Interfaces;
 /// <summary>Reads the one PDF file of a form for a change and sends stored files back.</summary>
 public static class PdfUpload
 {
+    // ClamAV's 2 GB ceiling plus 1 MB for the other fields and multipart framing.
+    internal const long MaxFormBytes = (2048L + 1) * 1024 * 1024;
+
     /// <summary>The form is written to the temporary folder while it arrives, so its length does not cost memory.</summary>
-    private static readonly FormOptions AnyLength = new() { MultipartBodyLengthLimit = long.MaxValue };
+    private static readonly FormOptions UploadOptions = new() { MultipartBodyLengthLimit = MaxFormBytes };
 
     /// <summary>Records who took the file and from which record, then sends it.</summary>
     public static async Task<IResult> SendAsync(HttpContext http, StoredFile file, string recordType, Guid recordId)
@@ -50,25 +53,32 @@ public static class PdfUpload
         {
             ScanResult.Clean => null,
             ScanResult.Infected => Error(400, "Tệp có mã độc nên FMS không nhận. Hãy quét máy tính của bạn rồi chọn tệp khác."),
-            ScanResult.TooLarge => Error(413, "Tệp quá lớn nên không quét được mã độc và FMS không nhận. Hãy giảm dung lượng hoặc báo Admin IT."),
+            ScanResult.TooLarge => TooLarge(),
             _ => Error(503, "FMS chưa quét được mã độc nên chưa nhận tệp. Hãy thử lại sau ít phút hoặc báo Admin IT."),
         };
+
+    private static IResult TooLarge() => Error(413, "Tệp quá lớn nên không quét được mã độc và FMS không nhận. Hãy giảm dung lượng hoặc báo Admin IT.");
 
     private static IResult MissingFile() => Error(400, "Hãy chọn một tệp PDF.");
 
     /// <summary>Has neither a file nor a problem when the form came without a file.</summary>
     private static async Task<(IFormFile? File, IResult? Problem)> ReadIfSentAsync(HttpContext http, CancellationToken ct)
     {
+        if (http.Request.ContentLength > MaxFormBytes) return (null, TooLarge());
         if (!http.Request.HasFormContentType) return (null, MissingFile());
         try
         {
-            var form = await http.Request.ReadFormAsync(AnyLength, ct);
+            var form = await http.Request.ReadFormAsync(UploadOptions, ct);
             return form.Files switch
             {
                 [] => (null, null),
                 [{ Length: > 0 } file] => (file, null),
                 _ => (null, MissingFile()),
             };
+        }
+        catch (BadHttpRequestException problem) when (problem.StatusCode == 413)
+        {
+            return (null, TooLarge());
         }
         catch (Exception problem) when (problem is BadHttpRequestException or InvalidDataException)
         {
@@ -79,6 +89,6 @@ public static class PdfUpload
     /// <summary>Lets a request with a file be longer than the server accepts elsewhere.</summary>
     public sealed class AnySize : IRequestSizeLimitMetadata
     {
-        public long? MaxRequestBodySize => null;
+        public long? MaxRequestBodySize => MaxFormBytes;
     }
 }

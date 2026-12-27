@@ -16,7 +16,8 @@ internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names, Rec
         FROM audit_logs l LEFT JOIN users u ON u.id=l.user_id
         WHERE (@search IS NULL OR u.full_name ILIKE @search OR u.email ILIKE @search OR u.staff_code ILIKE @search
             OR (l.record_type,l.record_id) IN (SELECT * FROM unnest(@found_types,@found_ids))
-            OR (l.record_type='files' AND l.new_value->>'recordId'=ANY(@found_ids::text[]))
+            OR (l.record_type='files' AND l.new_value->>'recordType'=ANY(@shown_types)
+                AND (l.new_value->>'recordType',l.new_value->>'recordId') IN (SELECT * FROM unnest(@found_types,@found_ids::text[])))
             OR (l.record_type='sign_ins' AND l.new_value->>'email' ILIKE @search))
           AND (l.record_type=@type OR @type='{AuditFilter.EveryType}' OR (@type IS NULL AND l.record_type NOT IN ('sign_ins','files')))
           AND (@source IS NULL OR (@source='person')=(l.user_id IS NOT NULL OR l.action IN {OwnActions}))
@@ -33,7 +34,7 @@ internal sealed class AuditReader(NpgsqlDataSource source, AuditNames names, Rec
     internal async Task<AuditPage> FindAsync(AuditFilter filter, CancellationToken ct)
     {
         foreach (var module in late) await module.RecordAsync(ct);
-        // A downloaded file is also found by the record it belongs to.
+        // Downloads can also match the records an Admin manages.
         var searched = filter.RecordType is AuditFilter.EveryType or "files" ? null : filter.RecordType;
         var found = filter.Search is { } search ? await lookup.SearchAsync(searched, search, ct) : [];
         await using var command = source.CreateCommand($"""

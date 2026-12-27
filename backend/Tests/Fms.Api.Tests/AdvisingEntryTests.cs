@@ -138,7 +138,10 @@ public sealed class AdvisingEntryTests(DatabaseFixture database)
         Assert.True(row.GetProperty("valuesHidden").GetBoolean());
         Assert.DoesNotContain("Nội dung riêng", row.GetRawText());
         var downloads = await AdvisingScenario.GetAsync(database.Admin, $"/api/v1/audit-logs?recordType=files&search={s.Code}");
-        Assert.Single(downloads.GetProperty("items").EnumerateArray());
+        Assert.Empty(downloads.GetProperty("items").EnumerateArray());
+        downloads = await AdvisingScenario.GetAsync(database.Admin, "/api/v1/audit-logs?recordType=files&pageSize=100");
+        var download = Assert.Single(downloads.GetProperty("items").EnumerateArray(), item => item.GetProperty("recordId").GetGuid() == id);
+        Assert.Empty(download.GetProperty("names").EnumerateObject());
         Assert.DoesNotContain(".pdf", downloads.GetRawText(), StringComparison.OrdinalIgnoreCase);
         var yesterday = s.Today.AddDays(-1);
         var counselling = await s.WriteAsync(s.Form("COUNSELLING", yesterday, student: s.StudentId));

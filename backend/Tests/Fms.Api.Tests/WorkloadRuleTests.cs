@@ -1,11 +1,26 @@
 using System.Net;
 using System.Text.Json;
+using Fms.Lecturers.Endpoints;
 using static Fms.Api.Tests.WorkloadScenario;
 
 namespace Fms.Api.Tests;
 
 public sealed class WorkloadRuleTests(DatabaseFixture database)
 {
+    [Theory]
+    [InlineData("K_SIZE", "Hệ số sĩ số lớp")]
+    [InlineData("K_LANG_VI", "Hệ số lớp dạy bằng tiếng Việt")]
+    [InlineData("K_LANG_EN", "Hệ số lớp dạy bằng tiếng Anh")]
+    public void Teaching_coefficients_start_at_one_hundredth(string code, string name)
+    {
+        var rule = new RuleInput(code, code == "K_SIZE" ? 0 : null, 0);
+        var sheet = new RuleSheetInput(2026, null, [rule]);
+        var problem = sheet.Read(out _);
+        Assert.Contains($"{name} từ 0,01 đến 10", problem);
+        Assert.DoesNotContain(code, problem);
+        Assert.Null((sheet with { Rules = [rule with { Value = 0.01m }] }).Read(out _));
+    }
+
     [Fact]
     public async Task The_indexed_paper_target_is_a_whole_limit_and_cannot_close_a_year()
     {
@@ -95,7 +110,7 @@ public sealed class WorkloadRuleTests(DatabaseFixture database)
     [Theory]
     [InlineData("""[{"code":"OTHER","value":1}]""", "không hợp lệ")]
     [InlineData("""[null]""", "không hợp lệ")]
-    [InlineData("""[{"code":"PASS_MARK","value":11}]""", "PASS_MARK từ 0 đến 10")]
+    [InlineData("""[{"code":"PASS_MARK","value":11}]""", "Mức điểm đạt từ 0 đến 10")]
     [InlineData("""[{"code":"PASS_MARK","value":4.555}]""", "hai chữ số thập phân")]
     [InlineData("""[{"code":"SUPERVISED_THESES","value":2.5}]""", "số nguyên")]
     [InlineData("""[{"code":"THESIS_HOURS","value":-1}]""", "khoảng cho phép")]

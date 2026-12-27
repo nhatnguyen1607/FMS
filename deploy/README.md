@@ -59,11 +59,11 @@ MaxScanTime 200000
 AlertExceedsMax yes
 ```
 
-- FMS không giới hạn dung lượng tệp, nhưng ClamAV không quét được tệp trên 2 GB. FMS từ chối tệp mà ClamAV không quét hết.
+- Backend từ chối yêu cầu tải lên vượt 2 GB cộng 1 MB dành cho biểu mẫu, kể cả khi không có `Content-Length`. FMS từ chối tệp mà ClamAV không quét hết.
 - Bốn giới hạn mặc định của ClamAV thấp hơn nhiều, có bản chỉ 25 MB. Giữ `StreamMaxLength` không lớn hơn `MaxFileSize`, và luôn bật `AlertExceedsMax`. Nếu không, ClamAV có thể báo sạch cho một tệp chưa quét hết.
 - `clamd` cần khoảng 2 GB bộ nhớ cho mẫu mã độc.
 - Trong lúc tải lên, tệp nằm tạm ở thư mục tạm của tài khoản chạy backend (đổi bằng `ASPNETCORE_TEMP`), rồi `clamd` giữ thêm một bản ở `TemporaryDirectory` của nó. Mỗi ổ đĩa đó cần đủ chỗ cho các tệp lớn tải lên cùng lúc.
-- Vì không giới hạn dung lượng, hãy theo dõi chỗ trống của ổ đĩa chứa `Files__Folder` và ổ sao lưu.
+- Theo dõi chỗ trống của ổ đĩa chứa `Files__Folder` và ổ sao lưu.
 - Tệp tải lên trước khi bật tính năng này chưa được quét. Quét một lần bằng `clamdscan --fdpass <thư mục tệp>`.
 
 ## 4. Nạp dữ liệu của các phòng

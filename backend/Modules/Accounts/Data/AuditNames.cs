@@ -31,6 +31,7 @@ internal sealed class AuditNames(RecordNameLookup lookup)
     private static HashSet<Guid> FindIds(AuditItem row)
     {
         var ids = new HashSet<Guid>();
+        if (row.RecordType == "files") return ids;
         Visit(row.OldValue.GetValueOrDefault(), ids);
         Visit(row.NewValue.GetValueOrDefault(), ids);
         return ids;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fms.Lecturers.Interfaces;
 using Fms.Lecturers.Models;
 
@@ -44,7 +45,8 @@ internal sealed record RuleSheetInput(short AcademicYear, DateTimeOffset? Versio
         value >= definition.Smallest && value <= definition.Largest && value == Math.Round(value, definition.IsWhole ? 0 : 2);
 
     private static string Describe(RuleDefinition definition) =>
-        $"{definition.Code} từ {definition.Smallest:0} đến {definition.Largest:0}{(definition.IsWhole ? ", số nguyên" : "")}";
+        string.Create(CultureInfo.GetCultureInfo("vi-VN"),
+            $"{definition.Name} từ {definition.Smallest:0.##} đến {definition.Largest:0.##}{(definition.IsWhole ? ", số nguyên" : "")}");
 }
 
 internal sealed record YearInput(short AcademicYear, DateTimeOffset? Version);

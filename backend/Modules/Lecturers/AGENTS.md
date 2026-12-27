@@ -48,7 +48,7 @@ Quotas are only for the person and the Dean (NFR-SEC-01).
 - Every change starts with `BeginChangeAsync`, which locks the profile, and writes its history row in the same transaction. A change that changes nothing writes no row.
 - A rule that is missing or not approved is shown as not configured, never as 0.
 - A changed number loses its approval. The thesis weights lose it together, and so do the size tiers. Only approved numbers are used.
-- `RuleCatalogue` lists the numbers and bounds that catch typing mistakes. FMS never proposes a value.
+- `RuleCatalogue` lists Vietnamese names and bounds for validation messages. Class size and both language coefficients start at 0.01 to match the positive teaching columns. FMS never proposes a value.
 - Quotas and reductions come from the personnel office through `QuotaReceiver`. FMS has no way to change them. A file never changes a closed year.
 - Hours above the quota = teaching + theses - (teaching quota - reduction). Research is compared with its own quota and never makes up for teaching.
 - The hours in `lecturer_workloads` are written together when the Dean closes the year in person, not somebody who acts for them. Before that they are calculated from the other modules.
