@@ -28,6 +28,7 @@ export const notificationKinds: Record<string, string> = {
   'thesis.registered': 'Bạn được phân công hướng dẫn một khóa luận tốt nghiệp.',
   'thesis.supervisor_changed': 'Giảng viên hướng dẫn của khóa luận đã được thay đổi.',
   'thesis.reviewer_chosen': 'Bạn được phân công phản biện một khóa luận tốt nghiệp.',
+  'thesis.reviewer_changed': 'Giảng viên phản biện của khóa luận đã được thay đổi.',
   'thesis.draft_submitted': 'Bản thảo khóa luận đã được nộp, đang chờ kiểm tra đạo văn.',
   'thesis.plagiarism_too_high': 'Tỷ lệ trùng lặp của bản thảo khóa luận vượt mức 20%.',
   'thesis.scored': 'Điểm bảo vệ khóa luận đã được nhập.',

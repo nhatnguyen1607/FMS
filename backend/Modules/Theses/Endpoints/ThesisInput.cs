@@ -13,7 +13,7 @@ internal static class DeadlineInput
         dates is { Length: Step.Defence } && dates.Zip(dates.Skip(1)).All(pair => pair.First <= pair.Second);
 }
 
-internal sealed record DeadlinesInput(Guid? SemesterId, DateOnly[]? Dates);
+internal sealed record DeadlinesInput(Guid? SemesterId, DateOnly[]? Dates, DateTimeOffset? Version);
 
 /// <summary>The dates are only needed for the first thesis of a faculty in a semester.</summary>
 internal sealed record RegistrationInput(Guid? StudentId, Guid? SemesterId, Guid? DepartmentId, Guid? SupervisorId, string? TitleVi,

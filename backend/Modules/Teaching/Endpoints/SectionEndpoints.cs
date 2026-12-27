@@ -21,7 +21,7 @@ internal static class SectionEndpoints
 
         api.MapPut("/assignments", (Guid id, AssignmentInput input, HttpContext http, AssignmentStore assignments, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanAssign, async scope => input.TryRead(out var content)
-                ? Answer(await assignments.ChangeAsync(id, content, scope, GetActor(http), ct))
+                ? Answer(await assignments.ChangeAsync(id, content, input.Version, scope, GetActor(http), ct))
                 : Error(400, ReasonInput.Problem)));
 
         api.MapPost("/replace-lecturer", (Guid id, ReplacementInput input, HttpContext http, AssignmentStore assignments, CancellationToken ct) =>

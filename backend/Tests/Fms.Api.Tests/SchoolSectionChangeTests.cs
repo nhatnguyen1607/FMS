@@ -40,7 +40,7 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var sent = school.Section(weekday: 1);
         var (section, lecturer) = (await school.AddSectionAsync(sent), await school.AddLecturerAsync());
-        await AssignAsync(school.Head, section, lecturer);
+        await school.AssignAsync(school.Head, section, lecturer);
 
         await school.SendAsync(sent with { StudentCount = 70, Sessions = [new(4, 6, 8, "B202")] });
         await school.UpdatePlansAsync();
@@ -62,8 +62,8 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         var moved = school.Section(weekday: 2);
         var (first, second, lecturer) = (await school.AddSectionAsync(school.Section(weekday: 1)), await school.AddSectionAsync(moved),
             await school.AddLecturerAsync());
-        await AssignAsync(school.Head, first, lecturer);
-        await AssignAsync(school.Head, second, lecturer);
+        await school.AssignAsync(school.Head, first, lecturer);
+        await school.AssignAsync(school.Head, second, lecturer);
 
         await school.SendAsync(moved with { Sessions = [new(1, 3, 5, "A1")] });
         await school.UpdatePlansAsync();
@@ -79,7 +79,7 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.Conflict, status);
         Assert.StartsWith("Giảng viên đang trùng lịch ở 2 lớp", detail);
 
-        await AssignAsync(school.Head, second, await school.AddLecturerAsync());
+        await school.AssignAsync(school.Head, second, await school.AddLecturerAsync());
         Assert.Equal((HttpStatusCode.NoContent, null), await school.MoveAsync(school.Head, "submit"));
     }
 
@@ -89,7 +89,7 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var (kept, empty) = (school.Section(), school.Section());
         var (section, unassigned) = (await school.AddSectionAsync(kept), await school.AddSectionAsync(empty));
-        await AssignAsync(school.Head, section, await school.AddLecturerAsync());
+        await school.AssignAsync(school.Head, section, await school.AddLecturerAsync());
 
         await school.WithdrawAsync(kept.ClassCode);
         await school.WithdrawAsync(empty.ClassCode);
@@ -102,9 +102,9 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         Assert.Equal((HttpStatusCode.Conflict, $"Phòng Đào tạo đã bỏ 1 lớp còn giảng viên: {kept.ClassCode}. Hãy bỏ giảng viên khỏi các lớp này."),
             await school.MoveAsync(school.Head, "submit"));
         Assert.Equal((HttpStatusCode.Conflict, "Phòng Đào tạo đã bỏ lớp này. Hãy bỏ giảng viên khỏi lớp."),
-            await AssignAsync(school.Head, section, await school.AddLecturerAsync()));
+            await school.AssignAsync(school.Head, section, await school.AddLecturerAsync()));
 
-        Assert.Equal((HttpStatusCode.NoContent, null), await AssignAsync(school.Head, section, null));
+        Assert.Equal((HttpStatusCode.NoContent, null), await school.AssignAsync(school.Head, section, null));
         Assert.Empty((await school.ReadPlanAsync(school.Head)).GetProperty("sections").EnumerateArray());
         Assert.Equal("course_section.removed", (await database.ReadHistoryAsync(section))[^1].Action);
     }
@@ -115,7 +115,7 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var sent = school.Section(weekday: 1);
         var section = await school.AddSectionAsync(sent);
-        await AssignAsync(school.Head, section, await school.AddLecturerAsync());
+        await school.AssignAsync(school.Head, section, await school.AddLecturerAsync());
         await school.MoveAsync(school.Head, "submit");
 
         await school.SendAsync(sent with { Sessions = [new(5, 1, 3, "A101")] });
@@ -144,7 +144,7 @@ public sealed class SchoolSectionChangeTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var (changed, removed) = (school.Section(weekday: 1), school.Section(weekday: 2));
         foreach (var sent in new[] { changed, removed })
-            await AssignAsync(school.Head, await school.AddSectionAsync(sent), await school.AddLecturerAsync());
+            await school.AssignAsync(school.Head, await school.AddSectionAsync(sent), await school.AddLecturerAsync());
         await school.MoveAsync(school.Head, "submit");
         Assert.Equal((HttpStatusCode.NoContent, null), await school.MoveAsync(school.Dean, "approve"));
 

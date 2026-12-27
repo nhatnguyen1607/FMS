@@ -29,6 +29,7 @@ const allKinds = [
   'thesis.registered',
   'thesis.supervisor_changed',
   'thesis.reviewer_chosen',
+  'thesis.reviewer_changed',
   'thesis.draft_submitted',
   'thesis.plagiarism_too_high',
   'thesis.scored',

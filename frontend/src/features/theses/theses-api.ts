@@ -42,9 +42,10 @@ export type ThesisDetail = {
   council: ThesisCouncil | null; attempts: Attempt[]; can: ThesisActions;
 };
 
+export type SemesterDeadlines = { semesterId: string; dates: string[]; version: string | null };
 export type ThesisOptions = {
   departments: { id: string; name: string; facultyId: string }[];
-  deadlines: { semesterId: string; dates: string[] }[];
+  deadlines: SemesterDeadlines[];
 };
 export type StudentChoice = { id: string; code: string; name: string; failedSemesterCode: string | null };
 export type LecturerChoice = Person & { departmentName: string | null; supervising: number };

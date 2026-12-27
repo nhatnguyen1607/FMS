@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkCouncil, checkDates, checkMembers, dateTimeValue, decimalText, readDecimal } from './thesis-forms';
+import { checkCouncil, checkDates, checkMembers, dateTimeValue, decimalText, draftBody, readDecimal } from './thesis-forms';
 
 test('reads numbers with a comma or a point and refuses the rest', () => {
   expect(['8', '8,5', ' 7.25 ', '10', '0'].map(text => readDecimal(text, 10))).toEqual([8, 8.5, 7.25, 10, 0]);
@@ -36,4 +36,11 @@ test('gives a moment to the date field and back', () => {
   const time = '2026-12-20T01:30:00.000Z';
   expect(new Date(dateTimeValue(time)).toISOString()).toBe(time);
   expect(dateTimeValue(null)).toBe('');
+});
+
+test('sends a draft with the version that was read', () => {
+  const file = new File(['pdf'], 'draft.pdf', { type: 'application/pdf' });
+  const form = draftBody(file, 'v4');
+  expect(form.get('file')).toBe(file);
+  expect(form.get('version')).toBe('v4');
 });

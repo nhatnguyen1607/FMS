@@ -51,7 +51,7 @@ internal static class ThesisListEndpoints
             ChangeAsync(http, scope => scope.IsSecretary, async scope =>
             {
                 if (!DeadlineInput.IsValid(input.Dates)) return Error(400, DeadlineInput.Problem);
-                var (changed, refusal) = await theses.SetDeadlinesAsync(input.SemesterId ?? Guid.Empty, input.Dates, scope, GetActor(http), ct);
+                var (changed, refusal) = await theses.SetDeadlinesAsync(input.SemesterId ?? Guid.Empty, input.Dates, new(input.Version), scope, GetActor(http), ct);
                 return refusal is null ? Results.Ok(new { changed }) : Answer(refusal);
             }));
 

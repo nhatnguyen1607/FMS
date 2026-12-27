@@ -18,7 +18,7 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         """;
 
     /// <summary>A null content takes the lecturer away.</summary>
-    internal async Task<Refusal?> ChangeAsync(Guid sectionId, AssignmentContent? content, PlanScope scope, Actor actor, CancellationToken ct)
+    internal async Task<Refusal?> ChangeAsync(Guid sectionId, AssignmentContent? content, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -26,6 +26,7 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
         if (!PlanStatus.CanBeEdited(plan.Status)) return Refusal.Locked;
         if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, content is null ? [] : [content.LecturerId], ct))
             return Refusal.ClosedYear;
+        if (version != plan.Version) return Refusal.Outdated;
         var old = await FindAsync(connection, sectionId, ct);
         if (old == content) return null;
 
@@ -43,6 +44,7 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
 
         await audit.RecordAsync(connection, transaction, new(actor, "course_section.assigned", "course_sections", sectionId, old, content), ct);
         if (content is null) await sections.UpdateAsync(connection, transaction, plan, actor, ct);
+        await TouchAsync(connection, transaction, plan.Id, ct);
         await transaction.CommitAsync(ct);
         return null;
     }
@@ -87,7 +89,7 @@ internal sealed class AssignmentStore(NpgsqlDataSource database, HoursKeeper hou
     /// <summary>Gives the plan a new version, so a page that was opened before is refused.</summary>
     private static async Task TouchAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid planId, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("UPDATE teaching_plans SET updated_at = now() WHERE id=@id", connection, transaction);
+        await using var command = new NpgsqlCommand("UPDATE teaching_plans SET updated_at = clock_timestamp() WHERE id=@id", connection, transaction);
         command.Parameters.AddWithValue("id", planId);
         await command.ExecuteNonQueryAsync(ct);
     }

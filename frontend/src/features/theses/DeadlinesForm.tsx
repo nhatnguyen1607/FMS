@@ -4,9 +4,13 @@ import { DateInput } from '../../shared/DateInput';
 import { useFormProblems } from '../../shared/form-problems';
 import type { Problems } from '../../shared/form-problems';
 import { SemesterFilter } from '../../shared/SemesterFilter';
+import type { ServerData } from '../../shared/server-data';
+import { formatDay } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
+import { useVersionConflict } from '../../shared/version-conflict';
+import { VersionConflictNotice } from '../../shared/VersionConflictNotice';
 import { milestoneNames } from './theses-api';
 import type { ThesisOptions } from './theses-api';
 import { checkDates, emptyDates } from './thesis-forms';
@@ -27,25 +31,35 @@ export function DateFields({ dates, problems, onChange }: { dates: readonly stri
 }
 
 /** The dates belong to all theses of a semester, so they are only offered once there is one. */
-export function DeadlinesForm({ semesters, options, initialSemesterId, action, onDone, onCancel }: TermFormProps) {
-  const setDates = (semesterId: string) => options.deadlines.find(deadline => deadline.semesterId === semesterId)?.dates;
+export function DeadlinesForm({ semesters, options, initialSemesterId, action, source, onDone, onCancel }: TermFormProps & {
+  source: Pick<ServerData<ThesisOptions>, 'loading' | 'error' | 'reload'>;
+}) {
+  const findDeadline = (id: string) => options.deadlines.find(deadline => deadline.semesterId === id);
   const [semesterId, setSemesterId] = useState(initialSemesterId);
-  const [dates, setTypedDates] = useState<readonly string[]>(setDates(initialSemesterId) ?? emptyDates);
+  const [dates, setTypedDates] = useState<readonly string[]>(findDeadline(initialSemesterId)?.dates ?? emptyDates);
   const { form, problems, check, reset } = useFormProblems(checkDates(dates));
   const releaseChanges = useUnsavedForm({ semesterId, dates });
-  const hasTheses = setDates(semesterId) !== undefined;
+  const currentDeadline = findDeadline(semesterId);
+  const version = currentDeadline?.version ?? null;
+  const hasTheses = currentDeadline !== undefined;
+  const conflict = useVersionConflict(version, action.error, source);
 
   function chooseSemester(id: string) {
     setSemesterId(id);
-    setTypedDates(setDates(id) ?? emptyDates);
+    setTypedDates(findDeadline(id)?.dates ?? emptyDates);
+    conflict.clear();
     reset();
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!check()) return;
+    conflict.start();
     void action.run({
-      path: '/theses/deadlines', method: 'PUT', body: { semesterId, dates }, success: 'Đã đặt hạn cho các mốc chưa hoàn thành.',
+      path: '/theses/deadlines',
+      method: 'PUT',
+      body: { semesterId, dates, version },
+      success: 'Đã đặt hạn cho các mốc chưa hoàn thành.',
       onSuccess: () => {
         releaseChanges();
         onDone(semesterId);
@@ -68,8 +82,12 @@ export function DeadlinesForm({ semesters, options, initialSemesterId, action, o
         <p className="workspace-hint">Áp dụng cho mọi khóa luận đang thực hiện của Khoa trong học kỳ. Mốc đã hoàn thành giữ hạn cũ.</p>
       </>
       : <p className="workspace-notice tone-warning">Học kỳ này chưa có khóa luận. Bạn sẽ nhập hạn khi đăng ký khóa luận đầu tiên.</p>}
+    <VersionConflictNotice conflict={conflict}>
+      Đã tải trạng thái mới.{currentDeadline && ` Hạn hiện tại: ${currentDeadline.dates.map((date, index) => `${milestoneNames[index]} ${formatDay(date)}`).join(', ')}.`} Nội dung bạn đã nhập vẫn được giữ nguyên.
+    </VersionConflictNotice>
+    {conflict.refusal && <p className="workspace-notice tone-danger" role="alert">{conflict.refusal}</p>}
     <div className="workspace-inline">
-      <button className="workspace-button workspace-primary" type="submit" disabled={action.busy || !hasTheses}>Lưu hạn</button>
+      <button className="workspace-button workspace-primary" type="submit" disabled={action.busy || source.loading || !hasTheses}>Lưu hạn</button>
       <button className="workspace-button" type="button" onClick={cancel}>Hủy</button>
     </div>
   </form>;

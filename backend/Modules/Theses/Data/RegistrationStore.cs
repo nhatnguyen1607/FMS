@@ -29,7 +29,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
         if (await CheckSupervisorAsync(change, supervision) is { } supervisor) return (null, supervisor);
 
         await change.LockTextAsync($"theses/deadlines/{place.FacultyId}/{content.SemesterId}");
-        var dates = await FindDeadlinesAsync(change, place.FacultyId, content.SemesterId) ?? content.Deadlines;
+        var dates = (await FindDeadlinesAsync(change, place.FacultyId, content.SemesterId))?.Dates ?? content.Deadlines;
         if (dates is null) return (null, new(400, "Hãy đặt hạn của bốn mốc cho học kỳ này."));
 
         var id = await AddAsync(change, content);
@@ -100,25 +100,40 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
             await command.ExecuteNonQueryAsync(ct);
             await change.RecordAsync("thesis.reviewer_chosen", "theses", thesisId, new { thesis.Facts.ReviewerId }, new { reviewerId });
             await change.NotifyAsync("thesis.reviewer_chosen", "theses", thesisId, [reviewerId]);
+            if (thesis.Facts.ReviewerId is { } former)
+                await change.NotifyAsync("thesis.reviewer_changed", "theses", thesisId,
+                    new[] { former, thesis.Facts.CouncilSecretaryId ?? former }.Except([reviewerId]).ToList());
             return null;
-        }, ct, version);
+        }, ct, version, facts => facts.ReviewerId == reviewerId);
 
     /// <summary>Gives every open thesis of the faculty in the semester the same dates. Milestones that are completed keep theirs.</summary>
-    internal async Task<(int Changed, Refusal? Refusal)> SetDeadlinesAsync(Guid semesterId, DateOnly[] dates, ThesisScope scope, Actor actor,
-        CancellationToken ct)
+    internal async Task<(int Changed, Refusal? Refusal)> SetDeadlinesAsync(Guid semesterId, DateOnly[] dates, VersionCheck version,
+        ThesisScope scope, Actor actor, CancellationToken ct)
     {
         await using var change = await changes.StartAsync(actor, ct);
-        await change.LockTextAsync($"theses/deadlines/{scope.FacultyId}/{semesterId}");
+        var faculty = scope.FacultyId!.Value;
+        await using var semester = change.CreateCommand("SELECT academic_year FROM semesters WHERE id=@semester");
+        semester.Parameters.AddWithValue("semester", semesterId);
+        var noTheses = new Refusal(409, "Học kỳ này chưa có khóa luận nào đang làm trong Khoa.");
+        if (await semester.ExecuteScalarAsync(ct) is not short year) return (0, noTheses);
+        if (await changes.IsYearClosedAsync(change, year, faculty)) return (0, ThesisChanges.ClosedYear);
+
+        await change.LockTextAsync($"theses/deadlines/{faculty}/{semesterId}");
         await using var find = change.CreateCommand($"""
-            SELECT t.id FROM theses t JOIN departments d ON d.id=t.department_id
+            SELECT t.id,t.supervisor_id FROM theses t JOIN departments d ON d.id=t.department_id
             WHERE t.semester_id=@semester AND d.faculty_id=@faculty AND t.status='{ThesisStatus.InProgress}' ORDER BY t.id FOR UPDATE OF t
             """);
         find.Parameters.AddWithValue("semester", semesterId);
-        find.Parameters.AddWithValue("faculty", scope.FacultyId!.Value);
-        var theses = await Sql.ReadAllAsync(find, reader => reader.GetGuid(0), ct);
-        if (theses.Count == 0) return (0, new(409, "Học kỳ này chưa có khóa luận nào đang làm trong Khoa."));
+        find.Parameters.AddWithValue("faculty", faculty);
+        var theses = await Sql.ReadAllAsync(find, reader => (Id: reader.GetGuid(0), Supervisor: reader.GetGuid(1)), ct);
+        if (theses.Count == 0) return (0, noTheses);
 
-        foreach (var id in theses) await SaveDeadlinesAsync(change, id, dates);
+        if (await changes.IsYearClosedAsync(change, year, faculty, theses.Select(t => t.Supervisor).Distinct().ToArray()))
+            return (0, ThesisChanges.ClosedYear);
+        var current = await FindDeadlinesAsync(change, faculty, semesterId);
+        if (current?.Version is { } latest && version.Check(latest) is { } outdated) return (0, outdated);
+
+        foreach (var thesis in theses) await SaveDeadlinesAsync(change, thesis.Id, dates);
         await change.CommitAsync();
         return (theses.Count, null);
     }
@@ -127,7 +142,7 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
     {
         var old = await ReadDatesAsync(change, thesisId);
         await using var command = change.CreateCommand("""
-            UPDATE thesis_milestones SET due_on=(@dates::date[])[step], updated_at = now()
+            UPDATE thesis_milestones SET due_on=(@dates::date[])[step], updated_at = clock_timestamp()
             WHERE thesis_id=@id AND completed_at IS NULL AND due_on<>(@dates::date[])[step]
             """);
         command.Parameters.AddWithValue("id", thesisId);
@@ -144,14 +159,13 @@ internal sealed class RegistrationStore(ThesisChanges changes, IFacultyLimits li
         return await Sql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly>(0), change.Ct);
     }
 
-    /// <summary>The dates of the newest open thesis, because the first milestones of older ones may keep earlier dates.</summary>
-    private static async Task<DateOnly[]?> FindDeadlinesAsync(Change change, Guid facultyId, Guid semesterId)
+    private static async Task<Deadlines?> FindDeadlinesAsync(Change change, Guid facultyId, Guid semesterId)
     {
         await using var command = change.CreateCommand(
-            $"SELECT dates FROM ({ThesisReader.SemesterDeadlines}) known WHERE semester_id=@semester");
+            $"SELECT semester_id,dates,version FROM ({ThesisReader.SemesterDeadlines}) known WHERE semester_id=@semester");
         command.Parameters.AddWithValue("faculty", facultyId);
         command.Parameters.AddWithValue("semester", semesterId);
-        return (await Sql.ReadAllAsync(command, reader => reader.GetFieldValue<DateOnly[]>(0), change.Ct)).SingleOrDefault();
+        return (await Sql.ReadAllAsync(command, ThesisReader.ReadDeadlines, change.Ct)).SingleOrDefault();
     }
 
     private sealed record RegistrationPlace(Guid FacultyId, DateOnly StartsOn, short AcademicYear);

@@ -61,6 +61,10 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
   function finish(shownSemesterId: string) {
     setForm(null);
     change({ ...everyGroup, semesterId: shownSemesterId });
+    reloadAll();
+  }
+
+  function reloadAll() {
     options.reload();
     theses.reload();
   }
@@ -74,7 +78,7 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
   const showExportAction = Boolean(semesters.data && canExportTheses(active.role));
 
   return <>
-    <ScreenMessages action={{ notice: action.notice || (action.error ? '' : arrivalNotice), error: action.error }} sources={[semesters, options, theses]} />
+    <ScreenMessages action={{ notice: action.notice || (action.error ? '' : arrivalNotice), error: form === 'deadlines' ? '' : action.error }} sources={[semesters, options, theses]} />
     {theses.data && <MilestoneStrip counts={theses.data.counts} query={query} onChoose={change} />}
     {semesters.data && options.data && <FilterBar label="Bộ lọc khóa luận" total={theses.data?.total} noun={noun} active={hasFilters(query)} onClear={clearFilters}>
       <SearchFilter label="Tìm khóa luận" placeholder="Sinh viên, đề tài hoặc giảng viên" value={searchText} onChange={setSearchText} />
@@ -94,7 +98,8 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
       {showRegisterActions && <button className="workspace-button workspace-primary" type="button" onClick={() => setForm('register')}><Icon name="certificate" size={18} />Đăng ký khóa luận</button>}
     </div>}
     {formProps && form === 'register' && <RegisterForm {...formProps} ownDepartmentId={active.role === 'DepartmentHead' ? active.departmentId : null} />}
-    {formProps && form === 'deadlines' && <DeadlinesForm {...formProps} />}
+    {formProps && form === 'deadlines' && <DeadlinesForm {...formProps} source={{ ...options, reload: reloadAll }}
+      onCancel={() => { setForm(null); if (action.error) reloadAll(); }} />}
     {theses.data && <section className="workspace-panel" aria-label="Danh sách khóa luận" aria-busy={theses.loading}>
       {theses.data.items.length > 0
         ? <>

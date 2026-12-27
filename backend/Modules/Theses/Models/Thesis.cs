@@ -33,7 +33,7 @@ internal sealed record ThesisDetail(ThesisSummary Thesis, string TitleEn, DateTi
     List<Milestone> Milestones, ThesisCouncil? Council, List<Attempt> Attempts, ThesisActions Can);
 
 /// <summary>The dates that the theses of the faculty already have in a semester, in the order of the milestones.</summary>
-internal sealed record Deadlines(Guid SemesterId, DateOnly[] Dates);
+internal sealed record Deadlines(Guid SemesterId, DateOnly[] Dates, DateTimeOffset? Version);
 
 internal sealed record ThesisOptions(List<DepartmentOption> Departments, List<Deadlines> Deadlines);
 

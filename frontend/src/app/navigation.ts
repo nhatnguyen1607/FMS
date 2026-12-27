@@ -139,7 +139,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
     {
       label: 'Giảng dạy', items: [
         ...(canSeePlans(activeAssignment) ? [plans, courses] : []), ...(canSeePrograms(activeAssignment) ? [programs] : []),
-        ...(canSeeSyllabuses(activeAssignment) ? [syllabuses] : []), ...(hasOwnTeaching(activeAssignment) ? [myTeaching] : []),
+        ...(canSeeSyllabuses(activeAssignment) ? [syllabuses] : []), ...(hasOwnTeaching(role) ? [myTeaching] : []),
       ],
     },
     { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
@@ -219,7 +219,7 @@ export function resolveView(active: ActiveRole, requested: RequestedView): View 
   if (requested.area === 'history' && canSeeHistory(role)) return requested;
   if (requested.area === 'lecturers' && (requested.lecturerId !== null || canListLecturers(role))) return requested;
   if ((requested.area === 'plans' || requested.area === 'courses') && canSeePlans(active)) return requested;
-  if (requested.area === 'my-teaching' && hasOwnTeaching(active)) return requested;
+  if (requested.area === 'my-teaching' && hasOwnTeaching(role)) return requested;
   if ((requested.area === 'theses' || requested.area === 'councils') && canSeeTheses(active)) return requested;
   if (requested.area === 'outputs' && (canSeeOutputs(active) || (requested.id !== null && canDeclare(active)))) return requested;
   if (requested.area === 'my-research' && canDeclare(active)) return requested;

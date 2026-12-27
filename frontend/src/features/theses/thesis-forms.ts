@@ -48,3 +48,11 @@ export function checkCouncil({ name, day, time, members }: CouncilDraft): Proble
 export function dateTimeValue(time: string | null): string {
   return time === null ? '' : new Date(time).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T');
 }
+
+/** The version travels in the form, because the body is the file. */
+export function draftBody(file: File, version: string): FormData {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('version', version);
+  return form;
+}

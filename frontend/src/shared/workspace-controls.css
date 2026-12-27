@@ -54,6 +54,7 @@
 .workspace-notice.tone-danger { color: var(--color-danger); background: var(--color-danger-surface); border-color: var(--color-danger-border); }
 .workspace-notice.tone-success { color: var(--color-success-text); background: var(--color-success-surface); border-color: var(--color-success-border); }
 .workspace-notice .workspace-muted { color: inherit; }
+.version-conflict { display: grid; gap: var(--space-tight); justify-items: start; }
 .workspace-dialog { width: min(520px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface); box-shadow: 0 18px 48px color-mix(in srgb, var(--color-primary-dark) 28%, transparent); }
 .workspace-dialog[open] { display: grid; gap: var(--space-base); }
 .workspace-dialog::backdrop { background: color-mix(in srgb, var(--color-primary-dark) 55%, transparent); }

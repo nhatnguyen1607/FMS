@@ -15,13 +15,16 @@ internal static class ThesisProgressEndpoints
     {
         var api = routes.MapGroup("/api/v1/theses/{id:guid}").RequireAuthorization();
 
-        api.MapPost("/outline-approval", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
+        api.MapPost("/outline-approval", (Guid id, VersionInput? input, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanTeach, async scope =>
-                Answer(await progress.ApproveOutlineAsync(id, scope, GetActor(http), ct))));
+                Answer(await progress.ApproveOutlineAsync(id, new(input?.Version), scope, GetActor(http), ct))));
 
         api.MapPut("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanTeach, scope => PdfUpload.WithFileAsync(http, async draft =>
-                Answer(await progress.SubmitDraftAsync(id, draft, scope, GetActor(http), ct)), ct)))
+            {
+                var form = await http.Request.ReadFormAsync(ct);
+                return Answer(await progress.SubmitDraftAsync(id, draft, VersionCheck.From(form["version"]), scope, GetActor(http), ct));
+            }, ct)))
             .WithMetadata(new PdfUpload.AnySize());
 
         api.MapGet("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
@@ -43,7 +46,7 @@ internal static class ThesisProgressEndpoints
 
         api.MapPost("/fail", (Guid id, ReasonInput input, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.IsSecretary, async scope => input.TryRead(out var reason)
-                ? Answer(await progress.FailAsync(id, reason, scope, GetActor(http), ct))
+                ? Answer(await progress.FailAsync(id, reason, new(input.Version), scope, GetActor(http), ct))
                 : Error(400, ReasonInput.Problem)));
 
         api.MapPost("/undo-fail", (Guid id, ReasonInput input, HttpContext http, ProgressStore progress, CancellationToken ct) =>

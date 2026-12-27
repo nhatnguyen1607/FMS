@@ -25,7 +25,7 @@ internal sealed record ReasonInput(string? Reason, DateTimeOffset? Version = nul
 }
 
 /// <summary>No lecturer means that the section loses its lecturer. The reason explains more than 150% of the quota.</summary>
-internal sealed record AssignmentInput(Guid? LecturerId, string? OverloadReason)
+internal sealed record AssignmentInput(Guid? LecturerId, string? OverloadReason, DateTimeOffset? Version)
 {
     internal bool TryRead(out AssignmentContent? content)
     {

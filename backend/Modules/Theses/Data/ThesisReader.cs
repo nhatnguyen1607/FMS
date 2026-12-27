@@ -15,13 +15,17 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
     /// The dates of each semester in @faculty. A milestone that is still open has the date that was set last; completed ones may be older.
     /// </summary>
     internal const string SemesterDeadlines = $"""
-        SELECT semester_id,array_agg(due_on ORDER BY step) AS dates FROM (
-            SELECT DISTINCT ON (t.semester_id,m.step) t.semester_id,m.step,m.due_on
+        SELECT semester_id,array_agg(due_on ORDER BY step) AS dates,version FROM (
+            SELECT DISTINCT ON (t.semester_id,m.step) t.semester_id,m.step,m.due_on,
+                max(m.updated_at) FILTER (WHERE t.status='{ThesisStatus.InProgress}') OVER (PARTITION BY t.semester_id) AS version
             FROM thesis_milestones m JOIN theses t ON t.id=m.thesis_id JOIN departments d ON d.id=t.department_id
             WHERE d.faculty_id=@faculty
             ORDER BY t.semester_id,m.step,t.status<>'{ThesisStatus.InProgress}',m.completed_at IS NOT NULL,m.updated_at DESC
-        ) latest GROUP BY semester_id
+        ) latest GROUP BY semester_id,version
         """;
+
+    internal static Deadlines ReadDeadlines(NpgsqlDataReader reader) =>
+        new(reader.GetGuid(0), reader.GetFieldValue<DateOnly[]>(1), Sql.ReadValue<DateTimeOffset>(reader, 2));
 
     private const string Theses = $"""
         FROM theses t JOIN students st ON st.id=t.student_id JOIN semesters sem ON sem.id=t.semester_id
@@ -135,7 +139,7 @@ internal sealed class ThesisReader(NpgsqlDataSource database, IFacultyLimits lim
         await using var dates = new NpgsqlCommand(SemesterDeadlines, connection);
         Sql.AddId(dates, "faculty", scope.FacultyId);
         return new(departments, await Sql.ReadAllAsync(dates,
-            reader => new Deadlines(reader.GetGuid(0), reader.GetFieldValue<DateOnly[]>(1)), ct));
+            ReadDeadlines, ct));
     }
 
     /// <summary>The first students of the faculty that may register in a semester.</summary>
