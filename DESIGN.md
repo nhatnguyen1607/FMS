@@ -77,16 +77,18 @@ Panels 14px, controls 9px. Badges 5px with a border.
 ## Components
 
 - **Table**: one fact per column. Never join two facts in one cell when people filter or compare by one of them. Column order: who or what, where, role or status, actions last. An empty cell shows a muted `—`. Several rows for one person are joined by a shared first cell. Only the row the person points at changes colour.
-- **Table on a phone**: each record becomes a block; every value keeps its label.
+- **Table on a phone**: each record becomes a block; every value keeps its label. Links are as tall as a button.
 - **Row actions**: quiet outline buttons, the same place in every row. Removal is red and asks first.
-- **Filters**: one row above the table, the count of results beside them. Filters match the columns.
+- **Filters**: one row above the table, the count of results beside them. Filters match the columns. On a phone only the first one shows, and `Bộ lọc` opens the rest.
 - **Facts list**: label above value, or label left and value right in fixed columns. A missing value shows `Chưa cập nhật` in the muted colour. Do not hide it and do not invent one.
 - **Badge**: status and role only.
 - **States**: loading, empty, error with a way to retry, disabled, focus. An empty state says what to do next.
 - **Menu**: groups open one at a time and the group of the current screen starts open. A group with one screen shows that screen directly. The records of the unit and the person's own ones share one menu item and switch with tabs at the top of the page. Notifications open from the bell only.
 - **Date field**: `DateInput`, never `type="date"`, because the browser shows its own language there. People type `ngày/tháng/năm` or open the calendar.
 - **Control height**: `--control-height`, and `--control-compact` for buttons in a table row. Both are at least 44px on a touch screen. A list shows 20 records a page, 10 on a phone.
-- **Forms**: open next to what they change, labels above fields, the main button first.
+- **Time field**: a text field for `giờ:phút` in 24 hours (`time-input.ts`), never `type="time"`, for the same reason.
+- **Forms**: open next to what they change, labels above fields, the main button first. `useFormProblems` shows every problem at its field and moves the focus to the first one. `useUnsavedForm` asks before typed text is lost.
+- **File upload**: `UploadProgress` stands above the buttons, shows the percentage and lets the person cancel.
 
 ## Dashboard
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Problems } from '../../shared/form-problems';
 import {
   canExportNotebook,
   canFilterByFaculty,
@@ -30,7 +31,7 @@ import {
   emptyEntryDraft,
   entryDraftOf,
   entryFormBody,
-  findEntryProblem,
+  checkEntry,
   isEntryDirty,
 } from './advising-form';
 import {
@@ -57,6 +58,8 @@ import {
   toggleGradesHighFailure,
   toggleResultsGroup,
 } from './advising-query';
+
+const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
 
 const sampleId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const semesterId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e02';
@@ -297,25 +300,25 @@ describe('advising entry form', () => {
   });
 
   test('validates required fields, future day, counselling student, followUp and PDF', () => {
-    expect(findEntryProblem(emptyEntryDraft(today), today, null)).toBe('Hãy chọn lớp sinh viên.');
+    expect(firstOf(checkEntry(emptyEntryDraft(today), today, null))).toBe('Hãy chọn lớp sinh viên.');
     const meeting = {
       ...emptyEntryDraft(today, { classId: sampleId, kind: 'CLASS_MEETING' }),
       content: 'Họp lớp đầu kỳ về kế hoạch học tập',
     };
-    expect(findEntryProblem(meeting, today, null)).toBe('');
-    expect(findEntryProblem({ ...meeting, heldOn: '2026-12-27' }, today, null))
+    expect(firstOf(checkEntry(meeting, today, null))).toBe('');
+    expect(firstOf(checkEntry({ ...meeting, heldOn: '2026-12-27' }, today, null)))
       .toBe('Ngày ghi nhận không được sau hôm nay.');
-    expect(findEntryProblem({ ...meeting, content: 'x' }, today, null)).toContain('Nội dung');
-    expect(findEntryProblem({ ...meeting, followUp: 'x' }, today, null)).toContain('Hướng xử lý');
-    expect(findEntryProblem(meeting, today, { name: 'notes.docx', size: 100 })).toBe('Tệp phải là PDF.');
+    expect(firstOf(checkEntry({ ...meeting, content: 'x' }, today, null))).toContain('Nội dung');
+    expect(firstOf(checkEntry({ ...meeting, followUp: 'x' }, today, null))).toContain('Hướng xử lý');
+    expect(firstOf(checkEntry(meeting, today, { name: 'notes.docx', size: 100 }))).toBe('Tệp phải là PDF.');
 
     const counselling = {
       ...meeting,
       kind: 'COUNSELLING' as const,
       student: null,
     };
-    expect(findEntryProblem(counselling, today, null)).toBe('Hãy chọn sinh viên thuộc lớp.');
-    expect(findEntryProblem({ ...counselling, student }, today, null)).toBe('');
+    expect(firstOf(checkEntry(counselling, today, null))).toBe('Hãy chọn sinh viên thuộc lớp.');
+    expect(firstOf(checkEntry({ ...counselling, student }, today, null))).toBe('');
   });
 
   test('builds FormData payloads for create and edit', () => {

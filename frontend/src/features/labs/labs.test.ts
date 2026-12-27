@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Problems } from '../../shared/form-problems';
 import { mondayOf, shiftDay, weekDays, weekdayOf } from '../../shared/timetable';
 import {
   canApproveBookings,
@@ -21,11 +22,11 @@ import {
   equipmentCreateBody,
   equipmentDraftOf,
   equipmentEditBody,
-  findBookingProblem,
-  findEquipmentProblem,
+  checkBooking,
+  checkEquipment,
   findReportDescriptionProblem,
   findReportOutcomeProblem,
-  findRoomProblem,
+  checkRoom,
   reportCreateBody,
   reportFinishBody,
   reportStartBody,
@@ -45,6 +46,8 @@ import {
   toggleBookingGroup,
   toggleRoomGroup,
 } from './labs-query';
+
+const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
 
 const sampleId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const facultyId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e10';
@@ -129,7 +132,7 @@ describe('labs queries and helpers', () => {
   test('describes equipment counts in words', () => {
     expect(describeEquipmentSummary(0, 0)).toBe('Chưa có');
     expect(describeEquipmentSummary(12, 0)).toBe('12 thiết bị');
-    expect(describeEquipmentSummary(12, 2)).toBe('12 thiết bị (2 đang hỏng)');
+    expect(describeEquipmentSummary(12, 2)).toBe('12 thiết bị (2 đang hỏng hoặc được báo hỏng)');
   });
 
   test('computes week dates across Sunday and year boundaries', () => {
@@ -152,10 +155,10 @@ describe('labs queries and helpers', () => {
 
 describe('labs forms and payloads', () => {
   test('validates and builds room payloads', () => {
-    expect(findRoomProblem(emptyRoomDraft(), 'create')).toContain('Khoa');
+    expect(firstOf(checkRoom(emptyRoomDraft(), 'create'))).toContain('Khoa');
     const room = { facultyId, code: ' A101 ', name: ' Phòng thực hành AI ', capacity: '40', inUse: true };
-    expect(findRoomProblem(room, 'create')).toBe('');
-    expect(findRoomProblem({ ...room, capacity: '0' }, 'edit')).toContain('Sức chứa');
+    expect(firstOf(checkRoom(room, 'create'))).toBe('');
+    expect(firstOf(checkRoom({ ...room, capacity: '0' }, 'edit'))).toContain('Sức chứa');
     expect(roomCreateBody(room)).toEqual({
       facultyId,
       code: 'A101',
@@ -174,10 +177,10 @@ describe('labs forms and payloads', () => {
   });
 
   test('validates and builds equipment payloads', () => {
-    expect(findEquipmentProblem(emptyEquipmentDraft())).toContain('Mã thiết bị');
+    expect(firstOf(checkEquipment(emptyEquipmentDraft()))).toContain('Mã thiết bị');
     const item = { code: ' PC-01 ', name: ' Máy tính để bàn ', quantity: '30', condition: 'WORKING' as const };
-    expect(findEquipmentProblem(item)).toBe('');
-    expect(findEquipmentProblem({ ...item, quantity: '1.5' })).toContain('Số lượng');
+    expect(firstOf(checkEquipment(item))).toBe('');
+    expect(firstOf(checkEquipment({ ...item, quantity: '1.5' }))).toContain('Số lượng');
     expect(equipmentCreateBody(item)).toEqual({
       code: 'PC-01',
       name: 'Máy tính để bàn',
@@ -197,7 +200,7 @@ describe('labs forms and payloads', () => {
 
   test('validates and builds booking payloads including capacity and date rules', () => {
     const today = '2026-12-26';
-    expect(findBookingProblem(emptyBookingDraft(today), today)).toContain('phòng Lab');
+    expect(firstOf(checkBooking(emptyBookingDraft(today), today))).toContain('phòng Lab');
     const draft = {
       roomId: sampleId,
       usedOn: '2026-12-28',
@@ -206,12 +209,12 @@ describe('labs forms and payloads', () => {
       peopleCount: '25',
       purpose: ' Thực hành cấu trúc dữ liệu ',
     };
-    expect(findBookingProblem(draft, today, 30)).toBe('');
-    expect(findBookingProblem({ ...draft, usedOn: '2026-12-25' }, today, 30))
+    expect(firstOf(checkBooking(draft, today, 30))).toBe('');
+    expect(firstOf(checkBooking({ ...draft, usedOn: '2026-12-25' }, today, 30)))
       .toBe('Ngày sử dụng phải từ hôm nay trở đi.');
-    expect(findBookingProblem({ ...draft, lastPeriod: '1', firstPeriod: '3' }, today, 30))
+    expect(firstOf(checkBooking({ ...draft, lastPeriod: '1', firstPeriod: '3' }, today, 30)))
       .toContain('Tiết kết thúc');
-    expect(findBookingProblem({ ...draft, peopleCount: '31' }, today, 30))
+    expect(firstOf(checkBooking({ ...draft, peopleCount: '31' }, today, 30)))
       .toBe('Phòng chỉ có 30 chỗ.');
 
     expect(bookingCreateBody(draft)).toEqual({

@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { formatNumber } from '../../shared/format-number';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { StudentItem } from '../../shared/StudentPicker';
@@ -110,71 +112,73 @@ export function requestDraftOf(detail: RequestDetail): RequestDraft {
   };
 }
 
-function findClassChangeProblem(draft: RequestDraft, classContext: ClassChangeContext): string {
-  if (!draft.semesterId) return 'Hãy chọn học kỳ.';
-  if (!draft.classCode) return 'Hãy chọn một lớp bạn đang dạy.';
-  if (!draft.sessionKey) return 'Hãy chọn buổi học cần đổi.';
-  if (!draft.oldDate) return 'Hãy chọn ngày học cũ.';
-  if (classContext?.session) {
-    if (draft.oldDate < classContext.startsOn || draft.oldDate > classContext.endsOn) {
-      return 'Ngày học cũ không khớp với thời khóa biểu của lớp.';
-    }
-    if (weekdayOf(draft.oldDate) !== classContext.session.weekday) {
-      return 'Ngày học cũ không khớp với thời khóa biểu của lớp.';
-    }
-  }
-  if (!draft.newDate) return 'Hãy chọn ngày học mới.';
-  if (classContext && (draft.newDate < classContext.startsOn || draft.newDate > classContext.endsOn)) {
-    return 'Ngày học mới phải nằm trong học kỳ.';
-  }
-  const newFirst = Number(draft.newFirstPeriod);
-  const newLast = Number(draft.newLastPeriod);
-  if (!periods.includes(newFirst) || !periods.includes(newLast)) return 'Tiết học phải từ 1 đến 20.';
-  if (newLast < newFirst) return 'Tiết kết thúc không được trước tiết bắt đầu.';
-  const room = draft.newRoom.trim();
-  if (room.length < 1 || room.length > maxRoomLength) return `Phòng học mới phải từ 1 đến ${maxRoomLength} ký tự.`;
-  if (
-    classContext?.session
-    && draft.newDate === draft.oldDate
-    && newFirst === classContext.session.firstPeriod
-    && newLast === classContext.session.lastPeriod
-    && isSameRoom(room, classContext.session.room)
-  ) {
-    return 'Lịch mới phải khác lịch cũ.';
-  }
-  return '';
+type ClassChangeField = 'semesterId' | 'classCode' | 'sessionKey' | 'oldDate' | 'newDate' | 'newFirstPeriod' | 'newLastPeriod' | 'newRoom';
+export type RequestProblems = Problems<ClassChangeField | 'kind' | 'title' | 'content' | 'startsOn' | 'endsOn' | 'amount' | 'student' | 'file'>;
+
+function checkOldDate(day: string, classContext: ClassChangeContext): string {
+  if (!day) return 'Hãy chọn ngày học cũ.';
+  if (!classContext?.session) return '';
+  const isInTimetable = day >= classContext.startsOn && day <= classContext.endsOn && weekdayOf(day) === classContext.session.weekday;
+  return isInTimetable ? '' : 'Ngày học cũ không khớp với thời khóa biểu của lớp.';
 }
 
-export function findRequestProblem(
-  draft: RequestDraft,
-  file: File | null,
-  classContext: ClassChangeContext = null,
-): string {
-  if (!draft.kind) return 'Hãy chọn loại đơn.';
+function checkNewDate(day: string, classContext: ClassChangeContext): string {
+  if (!day) return 'Hãy chọn ngày học mới.';
+  return classContext && (day < classContext.startsOn || day > classContext.endsOn) ? 'Ngày học mới phải nằm trong học kỳ.' : '';
+}
+
+function checkClassChange(draft: RequestDraft, classContext: ClassChangeContext): Problems<ClassChangeField> {
+  const first = Number(draft.newFirstPeriod);
+  const last = Number(draft.newLastPeriod);
+  const room = draft.newRoom.trim();
+  const wrongPeriod = 'Tiết học phải từ 1 đến 20.';
+  const problems = listProblems<ClassChangeField>({
+    semesterId: !draft.semesterId && 'Hãy chọn học kỳ.',
+    classCode: !draft.classCode && 'Hãy chọn một lớp bạn đang dạy.',
+    sessionKey: !draft.sessionKey && 'Hãy chọn buổi học cần đổi.',
+    oldDate: checkOldDate(draft.oldDate, classContext),
+    newDate: checkNewDate(draft.newDate, classContext),
+    newFirstPeriod: !periods.includes(first) && wrongPeriod,
+    newLastPeriod: !periods.includes(last) ? wrongPeriod : last < first && 'Tiết kết thúc không được trước tiết bắt đầu.',
+    newRoom: (room.length < 1 || room.length > maxRoomLength) && `Phòng học mới phải từ 1 đến ${maxRoomLength} ký tự.`,
+  });
+  const session = classContext?.session;
+  const isUnchanged = session && draft.newDate === draft.oldDate && first === session.firstPeriod && last === session.lastPeriod && isSameRoom(room, session.room);
+  return isUnchanged && Object.keys(problems).length === 0 ? { newDate: 'Lịch mới phải khác lịch cũ.' } : problems;
+}
+
+function checkPeriod({ startsOn, endsOn }: RequestDraft): Problems<'startsOn' | 'endsOn'> {
+  return listProblems({
+    startsOn: !startsOn && 'Hãy chọn ngày bắt đầu.',
+    endsOn: !endsOn ? 'Hãy chọn ngày kết thúc.' : endsOn < startsOn && 'Ngày kết thúc không được trước ngày bắt đầu.',
+  });
+}
+
+/** An internship may leave out its dates, but not one of them. */
+function checkInternship(draft: RequestDraft): Problems<'startsOn' | 'endsOn'> {
+  const { startsOn, endsOn } = draft;
+  if (!startsOn && !endsOn) return {};
+  const oneMissing = 'Hãy nhập cả ngày bắt đầu và ngày kết thúc thực tập, hoặc để trống cả hai.';
+  return startsOn && endsOn ? checkPeriod(draft) : listProblems({ startsOn: !startsOn && oneMissing, endsOn: !endsOn && oneMissing });
+}
+
+export function checkRequest(draft: RequestDraft, file: File | null, classContext: ClassChangeContext = null): RequestProblems {
+  if (!draft.kind) return { kind: 'Hãy chọn loại đơn.' };
   const titleLength = draft.title.trim().length;
-  if (titleLength < minTitleLength || titleLength > maxTitleLength) {
-    return `Tiêu đề phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`;
-  }
   const contentLength = draft.content.trim().length;
-  if (contentLength < minContentLength || contentLength > maxContentLength) {
-    return `Nội dung phải từ ${minContentLength} đến ${maxContentLength} ký tự.`;
-  }
-  if (draft.kind === 'LEAVE' || draft.kind === 'TRAVEL') {
-    if (!draft.startsOn || !draft.endsOn) return 'Hãy chọn ngày bắt đầu và ngày kết thúc.';
-    if (draft.endsOn < draft.startsOn) return 'Ngày kết thúc không được trước ngày bắt đầu.';
-  } else if (draft.kind === 'PURCHASE') {
-    if (draft.amount === '' || Number(draft.amount) > maxAmount) return 'Số tiền phải là số nguyên đồng từ 1 đến 999.999.999.999.';
-  } else if (draft.kind === 'REFERRAL') {
-    if (!draft.student) return 'Hãy chọn sinh viên.';
-    const hasStart = draft.startsOn !== '';
-    const hasEnd = draft.endsOn !== '';
-    if (hasStart !== hasEnd) return 'Hãy nhập cả ngày bắt đầu và ngày kết thúc thực tập, hoặc để trống cả hai.';
-    if (hasStart && draft.endsOn < draft.startsOn) return 'Ngày kết thúc không được trước ngày bắt đầu.';
-  } else if (draft.kind === 'CLASS_CHANGE') {
-    const classProblem = findClassChangeProblem(draft, classContext);
-    if (classProblem) return classProblem;
-  }
-  return file ? findPdfProblem(file) : '';
+  return {
+    ...(draft.kind === 'LEAVE' || draft.kind === 'TRAVEL') && checkPeriod(draft),
+    ...draft.kind === 'REFERRAL' && checkInternship(draft),
+    ...draft.kind === 'CLASS_CHANGE' && checkClassChange(draft, classContext),
+    ...listProblems({
+      amount: draft.kind === 'PURCHASE' && (draft.amount === '' || Number(draft.amount) > maxAmount)
+        && 'Số tiền phải là số nguyên đồng từ 1 đến 999.999.999.999.',
+      student: draft.kind === 'REFERRAL' && !draft.student && 'Hãy chọn sinh viên.',
+      title: (titleLength < minTitleLength || titleLength > maxTitleLength) && `Tiêu đề phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`,
+      content: (contentLength < minContentLength || contentLength > maxContentLength) && `Nội dung phải từ ${minContentLength} đến ${maxContentLength} ký tự.`,
+      file: file !== null && findPdfProblem(file),
+    }),
+  };
 }
 
 export function requestFormBody(

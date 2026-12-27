@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import type { Problems } from '../../shared/form-problems';
 import { formatMoney } from '../../shared/format-number';
 import { roleLabels } from '../../shared/roles';
 import { weekdayOf } from '../../shared/timetable';
-import { findDelegationProblem, emptyDelegationDraft } from './delegation-form';
+import { checkDelegation, emptyDelegationDraft } from './delegation-form';
 import {
   canCreateReferral,
   canDecideRequests,
@@ -20,12 +21,14 @@ import {
   approverRolesFor,
   datesForSession,
   emptyRequestDraft,
-  findRequestProblem,
+  checkRequest,
   formatAmountDigits,
   readAmountDigits,
   requestDraftOf,
   requestFormBody,
 } from './request-form';
+
+const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
 
 const sampleId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const facultyId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e10';
@@ -136,7 +139,7 @@ describe('request form rules and payloads', () => {
   });
 
   test('validates fields for each kind', () => {
-    expect(findRequestProblem(emptyRequestDraft(), null)).toContain('loại đơn');
+    expect(firstOf(checkRequest(emptyRequestDraft(), null))).toContain('loại đơn');
 
     const leave = {
       ...emptyRequestDraft('LEAVE'),
@@ -145,9 +148,10 @@ describe('request form rules and payloads', () => {
       startsOn: '2026-12-28',
       endsOn: '2026-12-29',
     };
-    expect(findRequestProblem(leave, null)).toBe('');
-    expect(findRequestProblem({ ...leave, endsOn: '2026-12-27' }, null)).toContain('ngày bắt đầu');
-    expect(findRequestProblem(leave, new File(['x'], 'note.docx'))).toContain('PDF');
+    expect(firstOf(checkRequest(leave, null))).toBe('');
+    expect(Object.keys(checkRequest({ ...leave, title: ' ', endsOn: '' }, new File(['x'], 'note.docx')))).toEqual(['endsOn', 'title', 'file']);
+    expect(firstOf(checkRequest({ ...leave, endsOn: '2026-12-27' }, null))).toContain('ngày bắt đầu');
+    expect(firstOf(checkRequest(leave, new File(['x'], 'note.docx')))).toContain('PDF');
 
     const purchase = {
       ...emptyRequestDraft('PURCHASE'),
@@ -155,9 +159,9 @@ describe('request form rules and payloads', () => {
       content: 'Cáp mạng phòng máy',
       amount: '1500000',
     };
-    expect(findRequestProblem(purchase, pdf)).toBe('');
-    expect(findRequestProblem({ ...purchase, amount: '' }, null)).toContain('Số tiền');
-    expect(findRequestProblem({ ...purchase, amount: '1000000000000' }, null)).toContain('Số tiền');
+    expect(firstOf(checkRequest(purchase, pdf))).toBe('');
+    expect(firstOf(checkRequest({ ...purchase, amount: '' }, null))).toContain('Số tiền');
+    expect(firstOf(checkRequest({ ...purchase, amount: '1000000000000' }, null))).toContain('Số tiền');
 
     const referral = {
       ...emptyRequestDraft('REFERRAL'),
@@ -165,10 +169,10 @@ describe('request form rules and payloads', () => {
       content: 'Thực tập tại công ty ABC',
       student,
     };
-    expect(findRequestProblem(referral, null)).toBe('');
-    expect(findRequestProblem({ ...referral, student: null }, null)).toContain('sinh viên');
-    expect(findRequestProblem({ ...referral, startsOn: '2027-01-01' }, null)).toContain('cả hai');
-    expect(findRequestProblem({ ...referral, startsOn: '2027-01-01', endsOn: '2027-03-01' }, null)).toBe('');
+    expect(firstOf(checkRequest(referral, null))).toBe('');
+    expect(firstOf(checkRequest({ ...referral, student: null }, null))).toContain('sinh viên');
+    expect(firstOf(checkRequest({ ...referral, startsOn: '2027-01-01' }, null))).toContain('cả hai');
+    expect(firstOf(checkRequest({ ...referral, startsOn: '2027-01-01', endsOn: '2027-03-01' }, null))).toBe('');
 
     const session = { weekday: 1, firstPeriod: 1, lastPeriod: 3, room: 'A101' };
     const classChange = {
@@ -185,12 +189,12 @@ describe('request form rules and payloads', () => {
       newRoom: 'A101',
     };
     const context = { startsOn: '2026-12-01', endsOn: '2027-01-31', session };
-    expect(findRequestProblem(classChange, null, context)).toBe('Lịch mới phải khác lịch cũ.');
-    expect(findRequestProblem({ ...classChange, newRoom: 'a 101' }, null, context)).toBe('Lịch mới phải khác lịch cũ.');
-    expect(findRequestProblem({ ...classChange, newRoom: 'B202' }, null, context)).toBe('');
-    expect(findRequestProblem({ ...classChange, oldDate: '2026-12-22', newRoom: 'B202' }, null, context))
+    expect(firstOf(checkRequest(classChange, null, context))).toBe('Lịch mới phải khác lịch cũ.');
+    expect(firstOf(checkRequest({ ...classChange, newRoom: 'a 101' }, null, context))).toBe('Lịch mới phải khác lịch cũ.');
+    expect(firstOf(checkRequest({ ...classChange, newRoom: 'B202' }, null, context))).toBe('');
+    expect(firstOf(checkRequest({ ...classChange, oldDate: '2026-12-22', newRoom: 'B202' }, null, context)))
       .toBe('Ngày học cũ không khớp với thời khóa biểu của lớp.');
-    expect(findRequestProblem({ ...classChange, newDate: '2027-02-01', newRoom: 'B202' }, null, context))
+    expect(firstOf(checkRequest({ ...classChange, newDate: '2027-02-01', newRoom: 'B202' }, null, context)))
       .toBe('Ngày học mới phải nằm trong học kỳ.');
   });
 
@@ -279,11 +283,11 @@ describe('query and delegation helpers', () => {
 
   test('validates delegation draft dates and candidate', () => {
     const today = '2026-12-26';
-    expect(findDelegationProblem(emptyDelegationDraft(today), today)).toContain(roleLabels.ViceDean);
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: '2026-12-25', endsOn: '2026-12-26', covers: 'REQUESTS' }, today))
+    expect(firstOf(checkDelegation(emptyDelegationDraft(today), today))).toContain(roleLabels.ViceDean);
+    expect(firstOf(checkDelegation({ viceDeanId: sampleId, startsOn: '2026-12-25', endsOn: '2026-12-26', covers: 'REQUESTS' }, today)))
       .toContain('hôm nay');
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-25', covers: 'REQUESTS' }, today))
+    expect(firstOf(checkDelegation({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-25', covers: 'REQUESTS' }, today)))
       .toContain('ngày bắt đầu');
-    expect(findDelegationProblem({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-30', covers: 'ALL' }, today)).toBe('');
+    expect(firstOf(checkDelegation({ viceDeanId: sampleId, startsOn: today, endsOn: '2026-12-30', covers: 'ALL' }, today))).toBe('');
   });
 });

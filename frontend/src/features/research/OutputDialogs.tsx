@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ConfirmDialog, FormDialog, ReasonDialog } from '../../shared/Dialogs';
+import { useFormProblems } from '../../shared/form-problems';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { academicYears } from '../../shared/semesters';
 import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import type { useAction } from '../../shared/use-action';
-import { declarationBody, declarationOf, findDeclarationProblem } from './declaration-form';
-import { DeclarationFields } from './DeclarationFields';
+import { checkDeclaration, declarationBody, declarationOf } from './declaration-form';
+import { DeclarationFields, DeclarationProblemsContext } from './DeclarationFields';
 import type { OutputActions, OutputDetail } from './research-api';
 
 export type OutputStep = keyof OutputActions;
@@ -48,18 +49,16 @@ function EditDialog({ detail, busy, error, send, onClose }: { detail: OutputDeta
   const semesters = useServerData<Semester[]>('/semesters');
   const [declaration, setDeclaration] = useState(() => declarationOf(detail));
   const [file, setFile] = useState<File | null>(null);
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkDeclaration(declaration, file, true));
 
   function submit() {
-    const next = findDeclarationProblem(declaration, file, true);
-    setProblem(next);
-    if (!next) send('PUT', '', declarationBody(declaration, file, detail.version), 'Đã lưu và gửi lại để kiểm tra.');
+    if (check()) send('PUT', '', declarationBody(declaration, file, detail.version), 'Đã lưu và gửi lại để kiểm tra.');
   }
 
-  return <FormDialog heading="Sửa kê khai" confirmLabel={busy ? 'Đang gửi…' : 'Lưu và gửi lại'} busy={busy} error={error} problem={problem} onSubmit={submit} onClose={onClose}>
+  return <FormDialog heading="Sửa kê khai" confirmLabel={busy ? 'Đang gửi…' : 'Lưu và gửi lại'} busy={busy} error={error} formRef={form} onSubmit={submit} onClose={onClose}>
     <SourceErrors sources={[semesters]} />
-    {semesters.data ? <DeclarationFields declaration={declaration} years={academicYears(semesters.data)} fileLabel={`Minh chứng mới, bỏ trống để giữ ${detail.fileName}`}
-      onChange={next => { setDeclaration(next); setProblem(''); }} onFile={next => { setFile(next); setProblem(''); }} />
+    {semesters.data ? <DeclarationProblemsContext value={problems}><DeclarationFields declaration={declaration} years={academicYears(semesters.data)} fileLabel={`Minh chứng mới, bỏ trống để giữ ${detail.fileName}`}
+      onChange={setDeclaration} onFile={setFile} /></DeclarationProblemsContext>
       : semesters.loading && <LoadingPanel />}
   </FormDialog>;
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { academicYearName, formatTime } from '../../shared/semesters';
+import { StatusBadge } from '../../shared/StatusBadge';
 import { authorRoles, categories } from './research-api';
 import type { OutputSummary } from './research-api';
 import { Hours, OutputLink, OutputStatusBadge } from './ResearchParts';
@@ -48,7 +49,12 @@ export function OutputsTable({ outputs, showFaculty, onOpen }: { outputs: readon
       {showFaculty && <td data-label="Khoa">{output.facultyName ?? <span className="workspace-muted">—</span>}</td>}
       <td data-label="Tác giả">{output.authors.join(', ')}</td>
       <td data-label="Kê khai lúc">{formatTime(output.declaredAt)}</td>
-      <td data-label="Trạng thái"><OutputStatusBadge status={output.status} /></td>
+      <td data-label="Trạng thái">
+        <div className="badge-list">
+          <OutputStatusBadge status={output.status} />
+          {output.mayDecide && <StatusBadge tone="warning">{output.status === 'PENDING' ? 'Chờ bạn kiểm tra' : 'Chờ bạn duyệt'}</StatusBadge>}
+        </div>
+      </td>
     </tr>)}</tbody>
   </TableFrame>;
 }

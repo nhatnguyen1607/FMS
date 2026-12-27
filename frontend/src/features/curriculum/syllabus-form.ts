@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { CourseProgram, SyllabusVersion } from './curriculum-api';
 
@@ -38,15 +40,20 @@ export function toggleLink(row: OutcomeRow, id: string): OutcomeRow {
   return { ...row, links: row.links.includes(id) ? row.links.filter(link => link !== id) : [...row.links, id] };
 }
 
-/** What is wrong, or an empty text. A version that is corrected keeps its file when no other one is chosen. */
-export function findDraftProblem({ changeNote, rows }: SyllabusDraft, file: File | null, versionNo: number, hasFile: boolean): string {
-  if (versionNo > 1 && !changeNote.trim()) return 'Hãy ghi nội dung thay đổi so với phiên bản trước.';
-  if (rows.some(row => !row.code.trim())) return 'Mỗi CLO cần có mã. Hãy xóa dòng không dùng.';
-  const empty = rows.filter(row => !row.content.trim()).map(row => row.code.trim());
-  if (empty.length > 0) return `${empty.join(', ')} chưa có nội dung. Hãy nhập nội dung hoặc xóa dòng không dùng.`;
-  if (new Set(rows.map(row => row.code.trim().toLowerCase())).size < rows.length) return 'Mỗi mã CLO chỉ được dùng một lần.';
-  return file || !hasFile ? findPdfProblem(file) : '';
+/** The problems of the texts. Those of a course outcome are kept by its key, for example `code-2`. */
+export function checkDraft({ changeNote, rows }: SyllabusDraft, versionNo: number): Problems {
+  const codes = rows.map(row => row.code.trim().toLowerCase());
+  return listProblems({
+    changeNote: versionNo > 1 && !changeNote.trim() && 'Hãy ghi nội dung thay đổi so với phiên bản trước.',
+    ...Object.fromEntries(rows.flatMap((row, index) => [
+      [`code-${row.key}`, !codes[index] ? 'Mỗi CLO cần có mã. Hãy xóa dòng không dùng.' : codes.indexOf(codes[index]) < index && 'Mỗi mã CLO chỉ được dùng một lần.'],
+      [`content-${row.key}`, !row.content.trim() && `${row.code.trim() || 'CLO này'} chưa có nội dung. Hãy nhập nội dung hoặc xóa dòng không dùng.`],
+    ])),
+  });
 }
+
+/** A version that is corrected keeps its file when no other one is chosen. */
+export const findDraftFileProblem = (file: File | null, hasFile: boolean): string => file || !hasFile ? findPdfProblem(file) : '';
 
 export function draftBody({ changeNote, rows }: SyllabusDraft, file: File | null, version?: string): FormData {
   const form = new FormData();

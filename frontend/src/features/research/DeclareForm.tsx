@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, appRequest } from '../../shared/api';
+import { useFormProblems } from '../../shared/form-problems';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
+import { UploadProgress } from '../../shared/UploadProgress';
 import type { useAction } from '../../shared/use-action';
-import { declarationBody, emptyDeclaration, findDeclarationProblem } from './declaration-form';
-import { DeclarationFields } from './DeclarationFields';
+import { checkDeclaration, declarationBody, emptyDeclaration } from './declaration-form';
+import { DeclarationFields, DeclarationProblemsContext } from './DeclarationFields';
 import { MatchList } from './MatchList';
 import type { AuthorRole, OutputMatch } from './research-api';
 import type { OpenView } from './ResearchParts';
@@ -15,15 +18,25 @@ export function DeclareForm({ years, initialYear, action, onDone, onCancel, onOp
   const [declaration, setDeclaration] = useState(() => emptyDeclaration(initialYear));
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkDeclaration(declaration, file, false));
+  const releaseChanges = useUnsavedForm({ declaration, file: file?.name });
   const [checking, setChecking] = useState(false);
   const [matches, setMatches] = useState<OutputMatch[]>([]);
   const busy = checking || action.busy;
 
+  function finish() {
+    releaseChanges();
+    onDone();
+  }
+
+  function cancel() {
+    if (confirmLeaving()) onCancel();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const next = findDeclarationProblem(declaration, file, false);
-    setProblem(next);
-    if (next) return;
+    setProblem('');
+    if (!check()) return;
     setChecking(true);
     try {
       const { academicYear, title, doiOrCode } = declaration;
@@ -35,26 +48,27 @@ export function DeclareForm({ years, initialYear, action, onDone, onCancel, onOp
     } finally { setChecking(false); }
     await action.run({
       path: '/research-outputs', method: 'POST', body: declarationBody(declaration, file),
-      success: 'Đã kê khai công trình. Giáo vụ Khoa sẽ kiểm tra minh chứng.', onSuccess: onDone,
+      success: 'Đã kê khai công trình. Giáo vụ Khoa sẽ kiểm tra minh chứng.', onSuccess: finish,
     });
   }
 
   function join(match: OutputMatch, role: AuthorRole) {
     void action.run({
       path: `/research-outputs/${match.id}/join`, method: 'POST', body: { role },
-      success: `Đã liên kết bạn vào công trình ${match.declaredBy} kê khai.`, onSuccess: onDone,
+      success: `Đã liên kết bạn vào công trình ${match.declaredBy} kê khai.`, onSuccess: finish,
     });
   }
 
-  return <form className="workspace-panel workspace-form research-form" noValidate onSubmit={event => void submit(event)}>
+  return <DeclarationProblemsContext value={problems}><form className="workspace-panel workspace-form research-form" ref={form} noValidate onSubmit={event => void submit(event)}>
     <h2>Kê khai công trình</h2>
     <DeclarationFields declaration={declaration} years={years} fileLabel="Minh chứng, tệp PDF tối đa 20 MB"
       onChange={next => { setDeclaration(next); setMatches([]); setProblem(''); }} onFile={next => { setFile(next); setProblem(''); }} />
     {matches.length > 0 && <MatchList matches={matches} initialRole={declaration.role || 'CO_AUTHOR'} busy={busy} onJoin={join} onOpen={onOpen} />}
     {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
+    <UploadProgress />
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy || matches.length > 0}>{action.busy ? 'Đang gửi…' : 'Gửi kê khai'}</button>
-      <button className="workspace-button" type="button" onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" onClick={cancel}>Hủy</button>
     </div>
-  </form>;
+  </form></DeclarationProblemsContext>;
 }

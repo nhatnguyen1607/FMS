@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatNumber } from '../../shared/format-number';
 import { missingValue } from '../../shared/ProfileParts';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import type { ProfileChange } from './LecturerProfileScreen';
 import type { LecturerProfile } from './lecturers-api';
 import { ProfileSection } from './ProfileSection';
@@ -44,6 +45,7 @@ function ResearchForm({ text, busy, onSubmit, onCancel }: {
 }) {
   const [value, setValue] = useState(text);
   const countId = useId();
+  useUnsavedForm(value);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +61,7 @@ function ResearchForm({ text, busy, onSubmit, onCancel }: {
     </div>
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy}>Lưu thay đổi</button>
-      <button className="workspace-button" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" disabled={busy} onClick={() => { if (confirmLeaving()) onCancel(); }}>Hủy</button>
     </div>
   </form>;
 }

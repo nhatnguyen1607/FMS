@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DateInput } from '../../shared/DateInput';
+import { FieldProblem, GroupProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { requestKindLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { SourceErrors } from '../../shared/ScreenMessages';
@@ -8,14 +9,16 @@ import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { StudentPicker } from '../../shared/StudentPicker';
 import type { StudentItem } from '../../shared/StudentPicker';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
+import { UploadProgress } from '../../shared/UploadProgress';
 import type { useAction } from '../../shared/use-action';
 import { ClassChangeFields } from './ClassChangeFields';
 import { AbsenceNotice } from './AbsenceNotice';
 import type { Absence, ClassOptions, RequestDetail, RequestKind } from './eoffice-api';
 import {
   approverRolesFor,
+  checkRequest,
   emptyRequestDraft,
-  findRequestProblem,
   formatAmountDigits,
   readAmountDigits,
   requestDraftOf,
@@ -42,7 +45,6 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
   ));
   const [file, setFile] = useState<File | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
-  const [problem, setProblem] = useState('');
   const [sent, setSent] = useState(false);
 
   const isClassChange = draft.kind === 'CLASS_CHANGE';
@@ -58,6 +60,15 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
     ? `/requests/absence?${new URLSearchParams({ startsOn: draft.startsOn, endsOn: draft.endsOn, ...(edited && { requestId: edited.id }) })}`
     : null);
 
+  const normalizedDraft: RequestDraft = isClassChange ? { ...draft, semesterId: effectiveSemesterId } : draft;
+  const selectedClass = classOptions.data?.classes.find(item => item.classCode === draft.classCode) ?? null;
+  const classContext = classOptions.data ? {
+    startsOn: classOptions.data.startsOn, endsOn: classOptions.data.endsOn,
+    session: selectedClass?.sessions.find(item => sessionKeyOf(item) === draft.sessionKey) ?? null,
+  } : null;
+  const { form, problems, check, reset } = useFormProblems(checkRequest(normalizedDraft, file, classContext));
+  const releaseChanges = useUnsavedForm({ draft, file: file?.name, removeFile });
+
   const canChooseKind = mode === 'create' && !fixedKind && !copied;
   const canSubmit = !edited || edited.actions.canSubmit;
   const heading = mode === 'edit'
@@ -68,27 +79,17 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
 
   function change(changes: Partial<RequestDraft>) {
     setDraft(old => ({ ...old, ...changes }));
-    setProblem('');
   }
 
   function changeKind(nextKind: '' | RequestKind) {
     setDraft(old => ({ ...emptyRequestDraft(nextKind || undefined), title: old.title, content: old.content }));
     setFile(null);
     setSent(false);
-    setProblem('');
+    reset();
   }
 
   function save(submit: boolean) {
-    const normalizedDraft: RequestDraft = isClassChange ? { ...draft, semesterId: effectiveSemesterId } : draft;
-    const selectedClass = classOptions.data?.classes.find(item => item.classCode === normalizedDraft.classCode) ?? null;
-    const selectedSession = selectedClass?.sessions.find(item => sessionKeyOf(item) === normalizedDraft.sessionKey) ?? null;
-    const classContext = classOptions.data
-      ? { startsOn: classOptions.data.startsOn, endsOn: classOptions.data.endsOn, session: selectedSession }
-      : null;
-
-    const nextProblem = findRequestProblem(normalizedDraft, file, classContext);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
 
     const body = requestFormBody(normalizedDraft, {
       mode,
@@ -109,8 +110,15 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       method: edited ? 'PUT' : 'POST',
       body,
       success,
-      onSuccess: created => onDone(canSubmit && submit, created?.id),
+      onSuccess: created => {
+        releaseChanges();
+        onDone(canSubmit && submit, created?.id);
+      },
     });
+  }
+
+  function cancel() {
+    if (confirmLeaving()) onCancel();
   }
 
   const approverText = draft.kind
@@ -119,14 +127,15 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       : approverRolesFor(draft.kind, skipsDepartment).map(role => roleLabels[role])).join(' → ')
     : '';
 
-  return <form className="workspace-panel workspace-form eoffice-form" noValidate onSubmit={event => { event.preventDefault(); save(canSubmit); }}>
+  return <form className="workspace-panel workspace-form eoffice-form" ref={form} noValidate onSubmit={event => { event.preventDefault(); save(canSubmit); }}>
     <h2>{heading}</h2>
     {canChooseKind
       ? <label>Loại đơn
-        <select value={draft.kind} disabled={action.busy} onChange={event => changeKind(event.target.value as '' | RequestKind)}>
+        <select value={draft.kind} aria-invalid={isWrong(problems.kind)} disabled={action.busy} onChange={event => changeKind(event.target.value as '' | RequestKind)}>
           <option value="">Chọn loại đơn</option>
           {kinds.map(kind => <option value={kind} key={kind}>{requestKindLabels[kind]}</option>)}
         </select>
+        <FieldProblem text={problems.kind} />
       </label>
       : draft.kind && <p className="request-kind-label">Loại đơn: <strong>{requestKindLabels[draft.kind]}</strong></p>}
 
@@ -135,10 +144,10 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
 
       {isAbsence && <div className="workspace-form-grid">
         <label>Từ ngày
-          <DateInput value={draft.startsOn} disabled={action.busy} onChange={day => change({ startsOn: day })} />
+          <DateInput value={draft.startsOn} disabled={action.busy} problem={problems.startsOn} onChange={day => change({ startsOn: day })} />
         </label>
         <label>Đến ngày
-          <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={day => change({ endsOn: day })} />
+          <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} problem={problems.endsOn} onChange={day => change({ endsOn: day })} />
         </label>
       </div>}
 
@@ -153,7 +162,9 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
             value={formatAmountDigits(draft.amount)}
             disabled={action.busy}
             placeholder="Ví dụ: 1.500.000"
+            aria-invalid={isWrong(problems.amount)}
             onChange={event => change({ amount: readAmountDigits(event.target.value) })} />
+          <FieldProblem text={problems.amount} />
           <span className="workspace-hint">Nhập số nguyên đồng (từ 1 đến 999.999.999.999).</span>
         </label>
       </div>}
@@ -164,13 +175,14 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
           path={search => `/requests/students?${new URLSearchParams({ search })}`}
           emptyText="Không có sinh viên phù hợp đang học trong Khoa."
           disabled={action.busy}
+          problem={problems.student}
           onPick={student => change({ student })} />
         <div className="workspace-form-grid">
           <label>Ngày bắt đầu thực tập (không bắt buộc)
-            <DateInput value={draft.startsOn} disabled={action.busy} onChange={day => change({ startsOn: day })} />
+            <DateInput value={draft.startsOn} disabled={action.busy} problem={problems.startsOn} onChange={day => change({ startsOn: day })} />
           </label>
           <label>Ngày kết thúc thực tập (không bắt buộc)
-            <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={day => change({ endsOn: day })} />
+            <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} problem={problems.endsOn} onChange={day => change({ endsOn: day })} />
           </label>
         </div>
         <p className="workspace-hint">Thời gian thực tập không bắt buộc; nhập cả hai ngày hoặc để trống cả hai.</p>
@@ -179,21 +191,27 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       {draft.kind === 'CLASS_CHANGE' && <>
         <SourceErrors sources={[semesters]} />
         {semesters.data && semesters.data.length === 0
-          ? <p className="workspace-notice tone-warning">Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.</p>
+          ? <>
+            <p className="workspace-notice tone-warning">Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.</p>
+            <GroupProblem text={problems.semesterId} />
+          </>
           : <ClassChangeFields
             draft={draft}
             semesters={semesters.data ?? []}
             semesterId={effectiveSemesterId}
             options={classOptions}
             disabled={action.busy || classOptions.loading}
+            problems={problems}
             onChange={change} />}
       </>}
 
       <label>Tiêu đề
-        <input type="text" maxLength={200} value={draft.title} disabled={action.busy} onChange={event => change({ title: event.target.value })} />
+        <input type="text" maxLength={200} value={draft.title} disabled={action.busy} aria-invalid={isWrong(problems.title)} onChange={event => change({ title: event.target.value })} />
+        <FieldProblem text={problems.title} />
       </label>
       <label>Nội dung
-        <textarea rows={4} maxLength={5000} value={draft.content} disabled={action.busy} onChange={event => change({ content: event.target.value })} />
+        <textarea rows={4} maxLength={5000} value={draft.content} disabled={action.busy} aria-invalid={isWrong(problems.content)} onChange={event => change({ content: event.target.value })} />
+        <FieldProblem text={problems.content} />
       </label>
       <label>{edited?.fileName && !removeFile ? `Tệp đính kèm mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đính kèm (PDF, tối đa 20 MB, không bắt buộc)'}
         <input
@@ -205,8 +223,9 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
             const nextFile = event.target.files?.[0] ?? null;
             setFile(nextFile);
             if (nextFile) setRemoveFile(false);
-            setProblem('');
-          }} />
+          }}
+          aria-invalid={isWrong(problems.file)} />
+        <FieldProblem text={problems.file} />
       </label>
       {copied?.fileName && !file && <p className="workspace-hint">Tệp của đơn cũ không được chép sang. Hãy chọn lại tệp nếu cần.</p>}
       {edited?.fileName && !file && <label className="workspace-check">
@@ -215,9 +234,9 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       </label>}
     </>}
 
-    {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-    {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
 
+    <UploadProgress />
     <div className="workspace-inline">
       {draft.kind !== '' && (canSubmit ? <>
         <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>Gửi duyệt</button>
@@ -225,7 +244,7 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       </> : (
         <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>Lưu thay đổi</button>
       ))}
-      <button className="workspace-button" type="button" disabled={action.busy} onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" disabled={action.busy} onClick={cancel}>Hủy</button>
     </div>
   </form>;
 }

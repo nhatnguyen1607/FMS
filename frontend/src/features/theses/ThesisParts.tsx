@@ -1,4 +1,5 @@
 import { AppLink } from '../../shared/AppLink';
+import { FieldProblem, isWrong } from '../../shared/form-problems';
 import { formatNumber } from '../../shared/format-number';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { milestoneNames, thesisStatuses } from './theses-api';
@@ -28,18 +29,19 @@ export function PlagiarismRate({ rate, tooHigh }: { rate: number | null; tooHigh
 }
 
 /** Shows how many theses each lecturer supervises, so the choice takes the load into account. */
-export function LecturerSelect({ label, choices, value, exceptId, countsLoad = false, onChange }: {
-  label: string; choices: LecturerChoices; value: string; exceptId?: string; countsLoad?: boolean; onChange: (lecturerId: string) => void;
+export function LecturerSelect({ label, choices, value, exceptId, countsLoad = false, problem, onChange }: {
+  label: string; choices: LecturerChoices; value: string; exceptId?: string; countsLoad?: boolean; problem?: string; onChange: (lecturerId: string) => void;
 }) {
   const { limit, lecturers } = choices;
   const isFull = (supervising: number) => countsLoad && limit !== null && supervising >= limit;
   return <label>{label}
-    <select value={value} onChange={event => onChange(event.target.value)}>
+    <select value={value} aria-invalid={isWrong(problem)} onChange={event => onChange(event.target.value)}>
       <option value="">Chọn giảng viên</option>
       {lecturers.filter(({ id }) => id !== exceptId).map(({ id, name, departmentName, supervising }) =>
         <option value={id} key={id} disabled={id !== value && isFull(supervising)}>
           {name}{departmentName && `, ${departmentName}`}{countsLoad && ` (đang hướng dẫn ${supervising}${limit === null ? '' : `/${limit}`})`}
         </option>)}
     </select>
+    <FieldProblem text={problem} />
   </label>;
 }

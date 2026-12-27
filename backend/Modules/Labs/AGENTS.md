@@ -35,6 +35,7 @@ These roles read their faculty's rooms, equipment and schedule. Admin IT reads a
 - Booking changes use version checks and lock rows. Creation, editing and approval hold the room and day locks before checking clashes. Approved classes and bookings refuse the change. Waiting records only warn and do not name people. The exclusion constraint is the final guard for approved bookings.
 - Stopping a room locks the same room row and refuses when today's or a future booking is pending or approved.
 - Reports can be made for stopped rooms. Starting and finishing a report update the equipment condition in the same transaction. Equipment with a report cannot be deleted.
+- A room counts equipment as broken when its condition says so or while a report about it is not done.
 - History entries and messages are saved in the same transaction as the change. The actor receives no message.
 
 ## Checks

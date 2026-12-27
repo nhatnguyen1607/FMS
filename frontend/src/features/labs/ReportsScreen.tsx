@@ -111,7 +111,7 @@ export function ReportsScreen({ reportId, active, query, onQueryChange, onOpen }
                 <th scope="row">
                   <div className="badge-list">
                     <strong>{nameWithCode(item.equipment.name, item.equipment.code)}</strong>
-                    <EquipmentConditionBadge condition={item.equipment.condition} />
+                    <EquipmentConditionBadge condition={item.equipment.condition} openReports={item.status === 'DONE' ? 0 : 1} />
                   </div>
                 </th>
                 <td data-label="Phòng"><RoomLink id={item.room.id} onOpen={onOpen}>{nameWithCode(item.room.name, item.room.code)}</RoomLink></td>

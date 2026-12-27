@@ -158,7 +158,7 @@ export function RoomScreen({ roomId, onDeleted, onBookRoom }: {
               <td data-label="Số lượng" className="workspace-num">{formatNumber(item.quantity)}</td>
               <td data-label="Tình trạng">
                 <div className="badge-list">
-                  <EquipmentConditionBadge condition={item.condition} />
+                  <EquipmentConditionBadge condition={item.condition} openReports={item.openReports} />
                   {item.openReports > 0 && <span className="lab-open-reports workspace-tabular">{formatNumber(item.openReports)} phiếu đang mở</span>}
                 </div>
               </td>

@@ -30,12 +30,14 @@
 .workspace-form :where(input, select, textarea):disabled, .workspace-toolbar :where(input, select):disabled { color: var(--color-text-muted); background: var(--color-page); }
 .workspace-form input::file-selector-button { margin-right: 10px; padding: 3px 10px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-primary); background: var(--color-surface); font: inherit; font-weight: 600; }
 .workspace-toolbar input::placeholder { color: var(--color-text-muted); }
+.workspace-filter-meta .workspace-filter-toggle { display: none; order: 1; margin-inline-start: 0; }
 .workspace-search { display: block; position: relative; }
 .workspace-search svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); pointer-events: none; color: var(--color-text-muted); }
 .workspace-search input { padding-inline-start: 36px; }
 .workspace-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: var(--space-base); }
 .workspace-field-error { color: var(--color-danger); font-size: .875rem; font-weight: 500; }
 .workspace-form [aria-invalid="true"] { border-color: var(--color-danger); }
+.workspace-empty-next { padding: 0 20px 20px; }
 .workspace-hint { color: var(--color-text-muted); font-size: .875rem; }
 
 .workspace-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-tight) var(--space-base); padding: 12px 20px; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
@@ -66,6 +68,9 @@
 @media (max-width: 640px) {
   .workspace-toolbar { padding: var(--space-base) var(--space-base) 12px; }
   .workspace-filters { gap: 10px; }
+  .workspace-filters:not(.is-open) > :nth-child(n + 2) { display: none; }
+  .workspace-filter-meta { flex-wrap: wrap; }
+  .workspace-filter-meta .workspace-filter-toggle { display: inline-flex; }
   .workspace-filters select { padding-inline: 8px 4px; }
   .workspace-filters > .workspace-semester-filter { grid-column: 1 / -1; }
   .workspace-form { padding: var(--space-base); }
@@ -121,6 +126,9 @@
     align-items: start;
     gap: 4px 12px;
   }
+
+  /* A link in a block is tapped with a thumb. */
+  .workspace-stack-table tbody a { display: inline-flex; align-items: center; min-height: var(--control-height); }
 
   .workspace-stack-table td[data-label]::before {
     white-space: normal;

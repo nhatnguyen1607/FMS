@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Problems } from '../../shared/form-problems';
 import { directDeanApprovalNotice, studentResearchStateLabels, studentResearchStates } from '../../shared/student-research-words';
 import {
   canCreateConference,
@@ -20,8 +21,8 @@ import {
   conferenceFormBody,
   emptyConferenceDraft,
   emptyProjectDraft,
-  findConferenceProblem,
-  findProjectProblem,
+  checkConference,
+  checkProject,
   findProjectResultProblem,
   isConferenceDirty,
   isProjectDirty,
@@ -44,6 +45,8 @@ import {
   toggleConferenceState,
   toggleProjectGroup,
 } from './student-research-query';
+
+const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
 
 const projectId = '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e01';
 const studentA = { id: '7b0c3d52-6a1e-4f0b-9c58-0a4f5f2d1e11', code: 'MAU-SV01', name: 'Sinh viên mẫu 01' };
@@ -213,19 +216,19 @@ describe('project form and dialogs', () => {
         { ...studentB, isLeader: false },
       ],
     };
-    expect(findProjectProblem(valid, today)).toBe('');
-    expect(findProjectProblem({ ...valid, academicYear: '' }, today)).toBe('Hãy chọn năm học.');
-    expect(findProjectProblem({ ...valid, title: 'a' }, today)).toContain('Tên đề tài');
-    expect(findProjectProblem({ ...valid, dueOn: '2026-12-25' }, today)).toBe('Hạn nghiệm thu phải từ hôm nay trở đi.');
-    expect(findProjectProblem({ ...valid, members: [] }, today)).toContain('ít nhất một sinh viên');
-    expect(findProjectProblem({
+    expect(firstOf(checkProject(valid, today))).toBe('');
+    expect(firstOf(checkProject({ ...valid, academicYear: '' }, today))).toBe('Hãy chọn năm học.');
+    expect(firstOf(checkProject({ ...valid, title: 'a' }, today))).toContain('Tên đề tài');
+    expect(firstOf(checkProject({ ...valid, dueOn: '2026-12-25' }, today))).toBe('Hạn nghiệm thu phải từ hôm nay trở đi.');
+    expect(firstOf(checkProject({ ...valid, members: [] }, today))).toContain('ít nhất một sinh viên');
+    expect(firstOf(checkProject({
       ...valid,
       members: [{ ...studentA, isLeader: true }, { ...studentA, isLeader: false }],
-    }, today)).toBe('Mỗi sinh viên chỉ có một lần trong nhóm.');
-    expect(findProjectProblem({
+    }, today))).toBe('Mỗi sinh viên chỉ có một lần trong nhóm.');
+    expect(firstOf(checkProject({
       ...valid,
       members: [{ ...studentA, isLeader: false }, { ...studentB, isLeader: false }],
-    }, today)).toBe('Nhóm cần đúng một trưởng nhóm.');
+    }, today))).toBe('Nhóm cần đúng một trưởng nhóm.');
 
     expect(projectCreateBody(valid)).toEqual({
       academicYear: 2026,
@@ -298,13 +301,13 @@ describe('conference form and proceedings', () => {
     expect(isConferenceDirty(initial, initial, pdf)).toBe(true);
 
     const draft = { name: '  Hội thảo   CNTT  ', heldOn: today, place: '  Hội trường   Khu A  ' };
-    expect(findConferenceProblem(draft, today, null, 'create')).toBe('Hãy chọn một tệp PDF.');
-    expect(findConferenceProblem(draft, today, pdf, 'create')).toBe('');
-    expect(findConferenceProblem(draft, today, null, 'edit')).toBe('');
-    expect(findConferenceProblem(draft, today, new File(['x'], 'plan.txt'), 'edit')).toBe('Tệp phải là PDF.');
-    expect(findConferenceProblem({ ...draft, name: 'a' }, today, pdf, 'create')).toContain('Tên hội thảo');
-    expect(findConferenceProblem({ ...draft, heldOn: '2026-12-25' }, today, pdf, 'create')).toBe('Ngày tổ chức phải từ hôm nay trở đi.');
-    expect(findConferenceProblem({ ...draft, place: 'x' }, today, pdf, 'create')).toContain('Địa điểm');
+    expect(firstOf(checkConference(draft, today, null, 'create'))).toBe('Hãy chọn một tệp PDF.');
+    expect(firstOf(checkConference(draft, today, pdf, 'create'))).toBe('');
+    expect(firstOf(checkConference(draft, today, null, 'edit'))).toBe('');
+    expect(firstOf(checkConference(draft, today, new File(['x'], 'plan.txt'), 'edit'))).toBe('Tệp phải là PDF.');
+    expect(firstOf(checkConference({ ...draft, name: 'a' }, today, pdf, 'create'))).toContain('Tên hội thảo');
+    expect(firstOf(checkConference({ ...draft, heldOn: '2026-12-25' }, today, pdf, 'create'))).toBe('Ngày tổ chức phải từ hôm nay trở đi.');
+    expect(firstOf(checkConference({ ...draft, place: 'x' }, today, pdf, 'create'))).toContain('Địa điểm');
 
     const created = conferenceFormBody(draft, { mode: 'create', file: pdf });
     expect(created.get('name')).toBe('Hội thảo CNTT');

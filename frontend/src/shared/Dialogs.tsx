@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, Ref } from 'react';
+import { UploadProgress } from './UploadProgress';
+import { confirmLeavingUpload } from './uploads';
 
 /** Opens above the page. The browser keeps the focus inside and closes it with Escape. */
 export function Dialog({ heading, error, onClose, children }: { heading: string; error?: string; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
-  return <dialog className="workspace-dialog" ref={dialog} aria-label={heading} onClose={onClose}>
+  return <dialog className="workspace-dialog" ref={dialog} aria-label={heading} onClose={onClose}
+    onCancel={event => { if (!confirmLeavingUpload()) event.preventDefault(); }}>
     <h2>{heading}</h2>
     {children}
     {error && <p className="workspace-notice tone-danger" role="alert">{error}</p>}
@@ -24,8 +27,8 @@ export function ConfirmDialog({ heading, children, confirmLabel, danger, error, 
   </Dialog>;
 }
 
-export function FormDialog({ heading, confirmLabel, busy, error, problem, onSubmit, onClose, children }: {
-  heading: string; confirmLabel: string; busy: boolean; error: string; problem: string; onSubmit: () => void; onClose: () => void; children: ReactNode;
+export function FormDialog({ heading, confirmLabel, busy, error, problem = '', formRef, onSubmit, onClose, children }: {
+  heading: string; confirmLabel: string; busy: boolean; error: string; problem?: string; formRef?: Ref<HTMLFormElement>; onSubmit: () => void; onClose: () => void; children: ReactNode;
 }) {
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -33,12 +36,13 @@ export function FormDialog({ heading, confirmLabel, busy, error, problem, onSubm
   }
 
   return <Dialog heading={heading} error={problem ? '' : error} onClose={onClose}>
-    <form className="workspace-form" noValidate onSubmit={submit}>
+    <form className="workspace-form" ref={formRef} noValidate onSubmit={submit}>
       {children}
       {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
+      <UploadProgress />
       <div className="workspace-inline">
         <button className="workspace-button workspace-primary" type="submit" disabled={busy}>{confirmLabel}</button>
-        <button className="workspace-button" type="button" onClick={onClose}>Hủy</button>
+        <button className="workspace-button" type="button" onClick={() => { if (confirmLeavingUpload()) onClose(); }}>Hủy</button>
       </div>
     </form>
   </Dialog>;

@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { AuthorRole, Category, OutputDetail } from './research-api';
 
@@ -19,16 +21,20 @@ export function declarationOf({ output: { content, ownRole } }: OutputDetail): D
 
 const mostAuthors = 5000;
 
-/** What is wrong with the declaration, or an empty text. An output that is corrected keeps its evidence when no file is chosen. */
-export function findDeclarationProblem(declaration: Declaration, file: File | null, hasEvidence: boolean): string {
+export type DeclarationProblems = Problems<'academicYear' | 'category' | 'title' | 'role' | 'totalAuthors' | 'file'>;
+
+/** An output that is corrected keeps its evidence when no file is chosen. */
+export function checkDeclaration(declaration: Declaration, file: File | null, hasEvidence: boolean): DeclarationProblems {
   const authors = /^\d{1,4}$/.test(declaration.totalAuthors.trim()) ? Number(declaration.totalAuthors) : 0;
-  if (!declaration.academicYear) return 'Hãy chọn năm học.';
-  if (!declaration.category) return 'Hãy chọn loại công trình.';
-  if (!declaration.title.trim()) return 'Hãy nhập tên công trình.';
-  if (!declaration.role) return 'Hãy chọn vai trò tác giả của bạn.';
-  if (authors < 1 || authors > mostAuthors) return `Tổng số tác giả là số nguyên từ 1 đến ${mostAuthors}.`;
-  if (authors === 1 && declaration.role === 'CO_AUTHOR') return 'Công trình một tác giả thì bạn là tác giả chính.';
-  return file || !hasEvidence ? findPdfProblem(file) : '';
+  return listProblems({
+    academicYear: !declaration.academicYear && 'Hãy chọn năm học.',
+    category: !declaration.category && 'Hãy chọn loại công trình.',
+    title: !declaration.title.trim() && 'Hãy nhập tên công trình.',
+    role: !declaration.role && 'Hãy chọn vai trò tác giả của bạn.',
+    totalAuthors: authors < 1 || authors > mostAuthors ? `Tổng số tác giả là số nguyên từ 1 đến ${mostAuthors}.`
+      : authors === 1 && declaration.role === 'CO_AUTHOR' && 'Công trình một tác giả thì bạn là tác giả chính.',
+    file: (file !== null || !hasEvidence) && findPdfProblem(file),
+  });
 }
 
 export function declarationBody(declaration: Declaration, file: File | null, version?: string): FormData {

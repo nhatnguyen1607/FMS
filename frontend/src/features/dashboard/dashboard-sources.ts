@@ -197,7 +197,7 @@ export const alertSpecs: Record<AlertKey, {
     openHref: () => buildDashboardLink('/theses', { late: 'true', semesterId: '' }),
   },
   'broken-equipment': {
-    label: 'Thiết bị hỏng',
+    label: 'Phiếu báo hỏng chưa xong',
     tone: 'warning',
     requestPath: () => buildDashboardLink('/labs/reports', { status: 'OPEN', pageSize: '2' }),
     openHref: () => buildDashboardLink('/equipment-reports', { status: 'OPEN' }),

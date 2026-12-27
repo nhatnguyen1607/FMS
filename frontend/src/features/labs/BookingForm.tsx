@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { DateInput } from '../../shared/DateInput';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { formatNumber } from '../../shared/format-number';
 import { nameWithCode } from '../../shared/names';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { todayText } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { periods } from '../../shared/timetable';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
 import type { BookingCreateResult, BookingDetail, BookingEditResult, RoomOption } from './labs-api';
 import {
@@ -14,7 +16,7 @@ import {
   bookingDraftOf,
   bookingEditBody,
   emptyBookingDraft,
-  findBookingProblem,
+  checkBooking,
 } from './labs-forms';
 import type { BookingDraft } from './labs-forms';
 
@@ -31,7 +33,6 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
   const [draft, setDraft] = useState<BookingDraft>(() => (
     edited ? bookingDraftOf(edited) : emptyBookingDraft(today, initialRoomId)
   ));
-  const [problem, setProblem] = useState('');
   const [sent, setSent] = useState(false);
 
   const options = roomOptions.data ?? [];
@@ -39,16 +40,16 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
   const capacity = selectedRoom?.capacity ?? (edited && edited.room.id === draft.roomId ? edited.capacity : undefined);
   const optionMissing = Boolean(draft.roomId) && !selectedRoom && edited?.room.id === draft.roomId;
 
+  const { form, problems, check } = useFormProblems(checkBooking(draft, today, capacity));
+  const releaseChanges = useUnsavedForm(draft);
+
   function change(changes: Partial<BookingDraft>) {
     setDraft(old => ({ ...old, ...changes }));
-    setProblem('');
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const nextProblem = findBookingProblem(draft, today, capacity);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
     setSent(true);
     if (edited) {
       void action.run<BookingEditResult>({
@@ -56,7 +57,10 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
         method: 'PUT',
         body: bookingEditBody(draft, edited.version),
         success: 'Đã cập nhật lịch đặt phòng.',
-        onSuccess: result => onDone({ id: edited.id, warnings: result.warnings }),
+        onSuccess: result => {
+          releaseChanges();
+          onDone({ id: edited.id, warnings: result.warnings });
+        },
       });
       return;
     }
@@ -65,11 +69,18 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
       method: 'POST',
       body: bookingCreateBody(draft),
       success: 'Đã gửi lịch đặt phòng chờ duyệt.',
-      onSuccess: result => onDone({ id: result.id, warnings: result.warnings }),
+      onSuccess: result => {
+        releaseChanges();
+        onDone({ id: result.id, warnings: result.warnings });
+      },
     });
   }
 
-  return <form className="workspace-panel workspace-form lab-form" noValidate onSubmit={submit}>
+  function cancel() {
+    if (confirmLeaving()) onCancel();
+  }
+
+  return <form className="workspace-panel workspace-form lab-form" ref={form} noValidate onSubmit={submit}>
     <h2>{mode === 'edit' ? 'Sửa lịch đặt phòng' : 'Đặt phòng Lab'}</h2>
     <SourceErrors sources={[roomOptions]} />
     {!roomOptions.data && roomOptions.error === '' && <LoadingPanel />}
@@ -83,7 +94,7 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
     ) : <>
       <div className="workspace-form-grid">
         <label>Phòng Lab
-          <select value={draft.roomId} disabled={action.busy} onChange={event => change({ roomId: event.target.value })}>
+          <select value={draft.roomId} aria-invalid={isWrong(problems.roomId)} disabled={action.busy} onChange={event => change({ roomId: event.target.value })}>
             <option value="">Chọn phòng Lab</option>
             {optionMissing && edited && (
               <option value={edited.room.id}>
@@ -96,6 +107,7 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
               </option>
             ))}
           </select>
+          <FieldProblem text={problems.roomId} />
           {capacity !== undefined && <span className="workspace-hint">Sức chứa: {formatNumber(capacity)} chỗ</span>}
         </label>
         <label>Ngày sử dụng
@@ -103,19 +115,22 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
             min={today}
             value={draft.usedOn}
             disabled={action.busy}
+            problem={problems.usedOn}
             onChange={day => change({ usedOn: day })} />
         </label>
         <label>Tiết bắt đầu
-          <select value={draft.firstPeriod} disabled={action.busy} onChange={event => change({ firstPeriod: event.target.value })}>
+          <select value={draft.firstPeriod} aria-invalid={isWrong(problems.firstPeriod)} disabled={action.busy} onChange={event => change({ firstPeriod: event.target.value })}>
             <option value="">Chọn tiết</option>
             {periods.map(period => <option value={period} key={period}>Tiết {period}</option>)}
           </select>
+          <FieldProblem text={problems.firstPeriod} />
         </label>
         <label>Tiết kết thúc
-          <select value={draft.lastPeriod} disabled={action.busy} onChange={event => change({ lastPeriod: event.target.value })}>
+          <select value={draft.lastPeriod} aria-invalid={isWrong(problems.lastPeriod)} disabled={action.busy} onChange={event => change({ lastPeriod: event.target.value })}>
             <option value="">Chọn tiết</option>
             {periods.map(period => <option value={period} key={period}>Tiết {period}</option>)}
           </select>
+          <FieldProblem text={problems.lastPeriod} />
         </label>
         <label>Số người sử dụng
           <input
@@ -126,7 +141,9 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
             inputMode="numeric"
             value={draft.peopleCount}
             disabled={action.busy}
+            aria-invalid={isWrong(problems.peopleCount)}
             onChange={event => change({ peopleCount: event.target.value })} />
+          <FieldProblem text={problems.peopleCount} />
         </label>
       </div>
       <label>Mục đích sử dụng
@@ -135,15 +152,16 @@ export function BookingForm({ mode, edited, initialRoomId, action, onDone, onCan
           maxLength={500}
           value={draft.purpose}
           disabled={action.busy}
+          aria-invalid={isWrong(problems.purpose)}
           onChange={event => change({ purpose: event.target.value })} />
+        <FieldProblem text={problems.purpose} />
       </label>
-      {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-      {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+      {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
       <div className="workspace-inline">
         <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>
           {mode === 'edit' ? 'Lưu thay đổi' : 'Đặt phòng'}
         </button>
-        <button className="workspace-button" type="button" disabled={action.busy} onClick={onCancel}>Hủy</button>
+        <button className="workspace-button" type="button" disabled={action.busy} onClick={cancel}>Hủy</button>
       </div>
     </>}
   </form>;

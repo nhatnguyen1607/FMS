@@ -70,6 +70,39 @@ public sealed class LabRoomTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Reported_equipment_counts_as_broken_until_the_report_is_done()
+    {
+        using var lab = await CreateAsync(database);
+        var equipment = await lab.NewEquipmentAsync($"M-{Guid.NewGuid():N}");
+        await CheckAsync(0);
+        var report = Id(await SendAsync(lab.Author, HttpMethod.Post, Reports, new { equipmentId = equipment, description = "Không lên hình" }));
+        Id(await SendAsync(lab.Secretary, HttpMethod.Post, Reports, new { equipmentId = equipment, description = "Mất nguồn" }));
+        await CheckAsync(1);
+        await HandleAsync(report, "start", new { condition = "WORKING", version = await VersionAsync(report) });
+        await CheckAsync(1);
+        foreach (var item in (await GetAsync(lab.Secretary, $"{Reports}?roomId={lab.Room}")).GetProperty("items").EnumerateArray().ToList())
+        {
+            var id = item.GetProperty("id").GetGuid();
+            if (item.GetProperty("status").GetString() == "NEW")
+                await HandleAsync(id, "start", new { condition = "WORKING", version = await VersionAsync(id) });
+            await HandleAsync(id, "finish", new { condition = "WORKING", outcome = "Đã sửa", version = await VersionAsync(id) });
+        }
+        await CheckAsync(0);
+
+        async Task HandleAsync(Guid id, string step, object body) =>
+            Assert.Equal(Done, (await SendAsync(lab.Secretary, HttpMethod.Post, $"{Reports}/{id}/{step}", body)).Status);
+
+        async Task<string> VersionAsync(Guid id) => (await GetAsync(lab.Secretary, $"{Reports}?roomId={lab.Room}")).GetProperty("items")
+            .EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == id).GetProperty("version").GetString()!;
+
+        async Task CheckAsync(int broken)
+        {
+            Assert.Equal(broken, (await GetAsync(lab.Author, $"{Rooms}/{lab.Room}")).GetProperty("brokenCount").GetInt32());
+            Assert.Equal(broken, (await GetAsync(lab.Author, $"{Rooms}?broken=true")).GetProperty("total").GetInt32());
+        }
+    }
+
+    [Fact]
     public async Task Rooms_with_broken_equipment_can_be_listed_alone()
     {
         using var lab = await CreateAsync(database);

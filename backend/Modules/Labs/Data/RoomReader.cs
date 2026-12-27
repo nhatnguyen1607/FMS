@@ -8,17 +8,22 @@ namespace Fms.Labs.Data;
 
 internal sealed class RoomReader(NpgsqlDataSource database, LabPage lists, IClassDay days)
 {
-    private const string Broken = "EXISTS (SELECT 1 FROM lab_equipment e WHERE e.room_id=r.id AND e.condition='BROKEN')";
+    /// <summary>A damage report counts until it is done, because the condition only changes once somebody handles it.</summary>
+    private const string BrokenEquipment = """
+        FROM lab_equipment e WHERE e.room_id=r.id AND (e.condition='BROKEN'
+            OR EXISTS (SELECT 1 FROM equipment_reports p WHERE p.equipment_id=e.id AND p.status<>'DONE'))
+        """;
+    private const string Broken = $"EXISTS (SELECT 1 {BrokenEquipment})";
     private const string From = $"""
         FROM lab_rooms r JOIN faculties f ON f.id=r.faculty_id
         WHERE {LabScope.Rooms} AND (@facultyFilter IS NULL OR r.faculty_id=@facultyFilter)
             AND (@search IS NULL OR r.code ILIKE @search OR r.name ILIKE @search)
         """;
     private const string Filtered = $"(@inUse IS NULL OR r.in_use=@inUse) AND (NOT @broken OR {Broken})";
-    private const string Item = """
+    private const string Item = $"""
         r.id,r.code,r.name,r.capacity,r.in_use,f.id,f.name,
         (SELECT count(*) FROM lab_equipment e WHERE e.room_id=r.id),
-        (SELECT count(*) FROM lab_equipment e WHERE e.room_id=r.id AND e.condition='BROKEN'),
+        (SELECT count(*) {BrokenEquipment}),
         (SELECT count(*) FROM equipment_reports p JOIN lab_equipment e ON e.id=p.equipment_id
             WHERE e.room_id=r.id AND p.status<>'DONE')
         """;

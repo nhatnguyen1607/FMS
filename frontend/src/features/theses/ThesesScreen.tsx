@@ -5,6 +5,7 @@ import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
+import { OtherSemesters } from '../../shared/OtherSemesters';
 import type { Role } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { SemesterFilter } from '../../shared/SemesterFilter';
@@ -103,7 +104,10 @@ export function ThesesScreen({ initialNotice, onNoticeTaken, active, query, onQu
           <ThesesTable theses={theses.data.items} showFaculty={isAdmin} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={theses.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{describeEmptyList(active.role, semesters.data?.length === 0, hidesPartOfSemester(query))}</p>}
+        : <>
+          <p className="workspace-empty">{describeEmptyList(active.role, semesters.data?.length === 0, hidesPartOfSemester(query))}</p>
+          {query.semesterId !== '' && <OtherSemesters path={thesesPath({ ...query, semesterId: '', page: 1 })} noun={noun} onShow={() => change({ semesterId: '' })} />}
+        </>}
     </section>}
     {!theses.data && theses.error === '' && <LoadingPanel />}
   </>;

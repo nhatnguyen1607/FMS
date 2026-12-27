@@ -1,4 +1,6 @@
 import type { AdvisingEntryKind } from './advising-words';
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { AdvisingEntryDetail, StudentRef } from './advising-api';
 
@@ -59,24 +61,22 @@ export function isEntryDirty(
     || removeFile;
 }
 
-export function findEntryProblem(
+export function checkEntry(
   draft: EntryDraft,
   today: string,
   file: Pick<File, 'name' | 'size'> | null,
-): string {
-  if (!draft.classId) return 'Hãy chọn lớp sinh viên.';
-  if (!draft.heldOn) return 'Hãy chọn ngày thực hiện.';
-  if (draft.heldOn > today) return 'Ngày ghi nhận không được sau hôm nay.';
-  if (draft.kind === 'COUNSELLING' && !draft.student) return 'Hãy chọn sinh viên thuộc lớp.';
+): Problems<'classId' | 'heldOn' | 'student' | 'content' | 'followUp' | 'file'> {
   const contentLength = draft.content.trim().length;
-  if (contentLength < minContentLength || contentLength > maxContentLength) {
-    return `Nội dung phải từ ${minContentLength} đến ${maxContentLength} ký tự.`;
-  }
   const followUpLength = draft.followUp.trim().length;
-  if (followUpLength > 0 && (followUpLength < minFollowUpLength || followUpLength > maxFollowUpLength)) {
-    return `Hướng xử lý phải từ ${minFollowUpLength} đến ${maxFollowUpLength} ký tự, hoặc để trống.`;
-  }
-  return file ? findPdfProblem(file) : '';
+  return listProblems({
+    classId: !draft.classId && 'Hãy chọn lớp sinh viên.',
+    heldOn: !draft.heldOn ? 'Hãy chọn ngày thực hiện.' : draft.heldOn > today && 'Ngày ghi nhận không được sau hôm nay.',
+    student: draft.kind === 'COUNSELLING' && !draft.student && 'Hãy chọn sinh viên thuộc lớp.',
+    content: (contentLength < minContentLength || contentLength > maxContentLength) && `Nội dung phải từ ${minContentLength} đến ${maxContentLength} ký tự.`,
+    followUp: followUpLength > 0 && (followUpLength < minFollowUpLength || followUpLength > maxFollowUpLength)
+      && `Hướng xử lý phải từ ${minFollowUpLength} đến ${maxFollowUpLength} ký tự, hoặc để trống.`,
+    file: file !== null && findPdfProblem(file),
+  });
 }
 
 export function entryFormBody(

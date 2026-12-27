@@ -4,7 +4,7 @@ import { canExportSyllabuses, canSeePrograms, canSeeSyllabuses } from './curricu
 import { readCurriculumAddress } from './curriculum-address';
 import { describeCohorts, describeStep, groupByBlock } from './curriculum-api';
 import type { CourseProgram, SyllabusVersion } from './curriculum-api';
-import { draftBody, draftFrom, findDraftProblem, listOutdated, newRow, toggleLink } from './syllabus-form';
+import { checkDraft, draftBody, draftFrom, findDraftFileProblem, listOutdated, newRow, toggleLink } from './syllabus-form';
 import { emptySyllabusesQuery, syllabusesExportPath, syllabusesPath } from './syllabuses-query';
 
 const programs: CourseProgram[] = [{
@@ -74,13 +74,17 @@ describe('the draft', () => {
 
   test('finds what is missing', () => {
     const good = draftFrom(version, programs, true);
-    expect(findDraftProblem(good, pdf, 1, false)).toBe('');
-    expect(findDraftProblem(good, null, 1, false)).toContain('PDF');
-    expect(findDraftProblem(good, null, 1, true)).toBe('');
-    expect(findDraftProblem({ ...good, changeNote: ' ' }, pdf, 2, false)).toContain('nội dung thay đổi');
-    expect(findDraftProblem({ ...good, rows: [{ ...good.rows[0], content: ' ' }] }, pdf, 1, false)).toContain('CLO1 chưa có nội dung');
-    expect(findDraftProblem({ ...good, rows: [{ ...good.rows[0], code: ' ' }] }, pdf, 1, false)).toContain('cần có mã');
-    expect(findDraftProblem({ ...good, rows: good.rows.map(row => ({ ...row, code: 'clo1' })) }, pdf, 1, false)).toContain('một lần');
+    expect(checkDraft(good, 1)).toEqual({});
+    expect(findDraftFileProblem(pdf, false)).toBe('');
+    expect(findDraftFileProblem(null, false)).toContain('PDF');
+    expect(findDraftFileProblem(null, true)).toBe('');
+    expect(checkDraft({ ...good, changeNote: ' ' }, 2).changeNote).toContain('nội dung thay đổi');
+    const [first] = good.rows;
+    expect(checkDraft({ ...good, rows: [{ ...first, content: ' ' }] }, 1)[`content-${first.key}`]).toContain('CLO1 chưa có nội dung');
+    expect(checkDraft({ ...good, rows: [{ ...first, code: ' ' }] }, 1)[`code-${first.key}`]).toContain('cần có mã');
+    const sameCodes = good.rows.map(row => ({ ...row, code: 'clo1' }));
+    expect(checkDraft({ ...good, rows: sameCodes }, 1)).toEqual({ [`code-${sameCodes[1].key}`]: 'Mỗi mã CLO chỉ được dùng một lần.' });
+    expect(Object.keys(checkDraft({ changeNote: '', rows: [{ ...first, code: '', content: '' }] }, 2))).toHaveLength(3);
   });
 
   test('is sent as one form without the keys of the rows', () => {

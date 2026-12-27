@@ -2,14 +2,16 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { DateInput } from '../../shared/DateInput';
 import { ConfirmDialog } from '../../shared/Dialogs';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { Icon } from '../../shared/Icons';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatDay, formatTime, todayText } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { portfolioLabels } from '../../shared/session';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import { useAction } from '../../shared/use-action';
-import { emptyDelegationDraft, findDelegationProblem } from './delegation-form';
+import { checkDelegation, emptyDelegationDraft } from './delegation-form';
 import { delegationCovers, noViceDeanNotice } from './eoffice-api';
 import type { DelegationCover, DelegationItem, DelegationsResponse, ViceDeanCandidate } from './eoffice-api';
 import { DelegationStateBadge } from './EOfficeParts';
@@ -132,14 +134,13 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
 }) {
   const today = todayText();
   const [draft, setDraft] = useState(() => emptyDelegationDraft(today));
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkDelegation(draft, today));
+  const releaseChanges = useUnsavedForm(draft);
   const [sent, setSent] = useState(false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const nextProblem = findDelegationProblem(draft, today);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
     setSent(true);
     void action.run({
       path: '/delegations',
@@ -151,18 +152,26 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
         covers: draft.covers,
       },
       success: 'Đã tạo ủy quyền.',
-      onSuccess: onDone,
+      onSuccess: () => {
+        releaseChanges();
+        onDone();
+      },
     });
   }
 
-  return <form className="workspace-panel workspace-form eoffice-form" noValidate onSubmit={submit}>
+  function cancel() {
+    if (confirmLeaving()) onCancel();
+  }
+
+  return <form className="workspace-panel workspace-form eoffice-form" ref={form} noValidate onSubmit={submit}>
     <h2>Ủy quyền cho Phó Trưởng khoa</h2>
     <div className="workspace-form-grid">
       <label>{roleLabels.ViceDean}
         <select
           value={draft.viceDeanId}
+          aria-invalid={isWrong(problems.viceDeanId)}
           disabled={action.busy}
-          onChange={event => { setDraft(old => ({ ...old, viceDeanId: event.target.value })); setProblem(''); }}>
+          onChange={event => setDraft(old => ({ ...old, viceDeanId: event.target.value }))}>
           <option value="">Chọn {roleLabels.ViceDean}</option>
           {candidates.map(candidate => (
             <option value={candidate.id} key={candidate.id}>
@@ -170,6 +179,7 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
             </option>
           ))}
         </select>
+        <FieldProblem text={problems.viceDeanId} />
       </label>
       <label>Việc được ủy quyền
         <select
@@ -184,25 +194,26 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
           min={today}
           value={draft.startsOn}
           disabled={action.busy}
-          onChange={day => { setDraft(old => ({ ...old, startsOn: day })); setProblem(''); }} />
+          problem={problems.startsOn}
+          onChange={day => setDraft(old => ({ ...old, startsOn: day }))} />
       </label>
       <label>Đến ngày
         <DateInput
           min={draft.startsOn || today}
           value={draft.endsOn}
           disabled={action.busy}
-          onChange={day => { setDraft(old => ({ ...old, endsOn: day })); setProblem(''); }} />
+          problem={problems.endsOn}
+          onChange={day => setDraft(old => ({ ...old, endsOn: day }))} />
       </label>
     </div>
     {draft.covers === 'ALL' && <p className="workspace-hint">
       Trong thời gian này, Phó Trưởng khoa chọn được vai trò Trưởng khoa ở đầu trang để duyệt phân công, hội đồng, đề cương, nghiên cứu, hệ số và đơn từ.
       Riêng ủy quyền và chốt năm học vẫn chỉ bạn làm được.
     </p>}
-    {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-    {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>Ủy quyền</button>
-      <button className="workspace-button" type="button" disabled={action.busy} onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" disabled={action.busy} onClick={cancel}>Hủy</button>
     </div>
   </form>;
 }

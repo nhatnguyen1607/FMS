@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fileAddress } from '../../shared/api';
+import { DecisionBar } from '../../shared/DecisionBar';
 import { describeMissing } from '../../shared/faculty-numbers';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
@@ -12,6 +13,8 @@ import type { OutputStep } from './OutputDialogs';
 import { authorRoles, categories, doiAddress } from './research-api';
 import type { OutputDetail } from './research-api';
 import { Hours, OutputStatusBadge } from './ResearchParts';
+
+const returnLabel = 'Trả lại để bổ sung';
 
 export function OutputScreen({ outputId, onLeft }: { outputId: string; onLeft: () => void }) {
   const detail = useServerData<OutputDetail>(`/research-outputs/${outputId}`);
@@ -49,18 +52,20 @@ export function OutputScreen({ outputId, onLeft }: { outputId: string; onLeft: (
 }
 
 function OutputSteps({ detail: { can }, busy, onStep }: { detail: OutputDetail; busy: boolean; onStep: (step: OutputStep) => void }) {
+  const decision = can.approve ? 'approve' : can.verify ? 'verify' : null;
   const steps: { step: OutputStep; label: string; look: string }[] = [
-    { step: 'verify', label: 'Xác nhận minh chứng', look: ' workspace-primary' },
-    { step: 'approve', label: 'Duyệt', look: ' workspace-primary' },
-    { step: 'return', label: 'Trả lại để bổ sung', look: ' workspace-danger' },
+    { step: 'return', label: returnLabel, look: ' workspace-danger' },
     { step: 'edit', label: 'Sửa kê khai', look: '' },
     { step: 'leave', label: 'Rút tên khỏi công trình', look: ' workspace-danger' },
   ];
-  const allowed = steps.filter(({ step }) => can[step]);
-  if (allowed.length === 0) return null;
-  return <div className="record-steps" role="group" aria-label="Xử lý công trình">
-    {allowed.map(({ step, label, look }) => <button className={`workspace-button${look}`} type="button" key={step} disabled={busy} onClick={() => onStep(step)}>{label}</button>)}
-  </div>;
+  const others = steps.filter(({ step }) => can[step] && !(decision && step === 'return'));
+  return <>
+    {decision && <DecisionBar label="Xử lý công trình" busy={busy} rejectLabel={returnLabel} approveLabel={decision === 'approve' ? 'Duyệt' : 'Xác nhận minh chứng'}
+      onReject={() => onStep('return')} onApprove={() => onStep(decision)} />}
+    {others.length > 0 && <div className="record-steps" role="group" aria-label="Việc khác với công trình">
+      {others.map(({ step, label, look }) => <button className={`workspace-button${look}`} type="button" key={step} disabled={busy} onClick={() => onStep(step)}>{label}</button>)}
+    </div>}
+  </>;
 }
 
 function OutputHead({ detail: { output, fileName, review } }: { detail: OutputDetail }) {
