@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { formatTime } from '../../shared/semesters';
 import { buildDashboardLink, readDashboardAddress } from './dashboard-address';
 import { lacksAllHours } from './dashboard-sources';
 import type { DashboardWorkloadDepartment } from './dashboard-sources';
-import { formatWaitingDuration, summarizeNames } from './dashboard-words';
+import { describeSchoolDataLoad, formatWaitingDuration, summarizeNames } from './dashboard-words';
 import { sortByWaiting } from './pending-rows';
 
 describe('dashboard address helpers', () => {
@@ -54,4 +55,37 @@ test('says once that no hours can be counted, and only while that is true everyw
   expect(lacksAllHours({ departments: [place(null, null)], faculty: place(null, null) })).toBe(true);
   expect(lacksAllHours({ departments: [place(null, null), place(null, 40)], faculty: null })).toBe(false);
   expect(lacksAllHours({ departments: [], faculty: null })).toBe(false);
+});
+
+describe('describeSchoolDataLoad', () => {
+  const at = '2026-12-26T17:00:00Z';
+
+  test('reports when no load has happened yet', () => {
+    expect(describeSchoolDataLoad([])).toEqual({
+      value: 'Chưa nạp',
+      detail: 'Chưa có lần nạp dữ liệu nào từ các phòng',
+      tone: 'info',
+    });
+  });
+
+  test('reports a refused load with problem count and danger tone', () => {
+    expect(describeSchoolDataLoad([{ at, person: 'Nguyễn Văn A', received: null, problemCount: 12 }])).toEqual({
+      value: 'Bị từ chối',
+      detail: `${formatTime(at)} · Có 12 lỗi, chưa lưu dòng nào`,
+      tone: 'danger',
+    });
+  });
+
+  test('reports a received load at startup and by a person', () => {
+    expect(describeSchoolDataLoad([{ at, person: null, received: { students: 1200, faculties: 2 }, problemCount: 0 }])).toEqual({
+      value: 'Đã nạp',
+      detail: `${formatTime(at)} · 1.202 dòng · Khi FMS khởi động`,
+      tone: 'info',
+    });
+    expect(describeSchoolDataLoad([{ at, person: 'Nguyễn Văn A', received: { students: 5 }, problemCount: 0 }])).toEqual({
+      value: 'Đã nạp',
+      detail: `${formatTime(at)} · 5 dòng · Nguyễn Văn A`,
+      tone: 'info',
+    });
+  });
 });

@@ -204,7 +204,8 @@ export function readView(pathname: string, historyState: unknown, search = ''): 
   const advising = readAdvisingAddress(path, query);
   if (advising) return advising;
   if (path === '/administration' || path === '/administration/') {
-    return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab };
+    // A link names the tab in the address. After that the history keeps it.
+    return { area: 'administration', tab: (historyState as { tab?: unknown } | null)?.tab ?? new URLSearchParams(query).get('tab') };
   }
   const dashboardView = readDashboardAddress(path);
   if (dashboardView) return dashboardView;

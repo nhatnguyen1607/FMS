@@ -90,7 +90,7 @@ describe('dashboardBlocksFor', () => {
 
   test('Secretary sees indexed papers, warned students, pending work, and operational alerts', () => {
     expect(dashboardBlocksFor({ role: 'Secretary', portfolio: null })).toEqual({
-      cards: ['indexed-papers', 'warned-students', 'pending-approvals'],
+      cards: ['indexed-papers', 'warned-students'],
       chart: false,
       alerts: ['high-failure', 'overdue-requests', 'late-theses', 'broken-equipment'],
       pending: ['outputs', 'student-projects', 'lab-bookings'],
@@ -114,10 +114,10 @@ describe('dashboardBlocksFor', () => {
     });
   });
 
-  test('Admin IT only sees the rooms with broken equipment', () => {
+  test('Admin IT sees system summary cards and rooms with broken equipment', () => {
     const blocks = dashboardBlocksFor({ role: 'Admin', portfolio: null });
     expect(blocks).toEqual({
-      cards: [],
+      cards: ['unassigned-users', 'missing-people', 'broken-rooms', 'school-data-load'],
       chart: false,
       alerts: ['rooms-with-broken-equipment'],
       pending: [],

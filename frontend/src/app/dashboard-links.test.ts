@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { emptyPeopleQuery } from '../features/auth/administration/people-query';
 import { emptyClassesQuery, emptyGradesQuery, emptyResultsQuery } from '../features/advising/advising-query';
 import { emptySyllabusesQuery } from '../features/curriculum/syllabuses-query';
 import { dashboardAddressesFor } from '../features/dashboard/dashboard-sources';
@@ -45,6 +46,7 @@ const emptyQueries: Record<string, AddressQuery> = {
   conferences: emptyConferencesQuery,
   'lab-bookings': emptyBookingsQuery,
   labs: emptyRoomsQuery,
+  administration: emptyPeopleQuery,
 };
 
 describe('dashboard links', () => {
@@ -60,13 +62,15 @@ describe('dashboard links', () => {
       const resolved = resolveView(active, requested);
 
       expect(resolved.area, `${href} for ${active.role}/${active.portfolio}`).toBe(requested.area);
-      if (search !== '') {
+      if (resolved.area === 'administration') expect(resolved.tab, href).toBe(new URLSearchParams(search).get('tab'));
+      if (search !== '' && !(resolved.area === 'administration' && resolved.tab !== 'people')) {
         expect(keepsAddressFilters(resolved), `${href} keeps filters`).toBe(true);
         const template = emptyQueries[resolved.area];
         expect(template, `missing query template for ${resolved.area}`).toBeDefined();
         const parsed = readAddressQuery(search, template);
         const params = new URLSearchParams(search);
         for (const [key, value] of params.entries()) {
+          if (resolved.area === 'administration' && key === 'tab') continue;
           expect(parsed[key], `${href} param ${key}`).toBe(value);
         }
       }

@@ -131,6 +131,12 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('Lecturer'), history)).toEqual({ area: 'dashboard' });
   });
 
+  test('reads the administration tab from a link until the history has one', () => {
+    expect(readView('/administration', null, '?tab=people&status=MISSING')).toEqual({ area: 'administration', tab: 'people' });
+    expect(readView('/administration', { tab: 'departments' }, '?tab=people')).toEqual({ area: 'administration', tab: 'departments' });
+    expect(resolveView(activeAs('Admin'), readView('/administration', null, '?tab=unknown'))).toEqual({ area: 'administration', tab: 'faculties' });
+  });
+
   test('reads the administration tab from the history', () => {
     expect(readView('/administration', { tab: 'people' })).toEqual({ area: 'administration', tab: 'people' });
   });

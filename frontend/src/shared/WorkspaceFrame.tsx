@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from './Icons';
 import { userInitials } from './user-initials';
@@ -48,15 +48,39 @@ export function WorkspaceNavGroup({ label, open, isCurrent, onToggle, children }
   </div>;
 }
 
+function firstMenuItem(container: HTMLElement | null): HTMLElement | null {
+  if (!container) return null;
+  for (const element of container.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')) {
+    if (!element.closest('[hidden]')) return element;
+  }
+  return null;
+}
+
 /** A phone hides the areas behind one button, so that the page starts on the first screen. Wider screens always show them. */
 function WorkspaceNavigation({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const areasId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    firstMenuItem(nav.current)?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpen(false);
+      menuButton.current?.focus();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   return <nav aria-label={label}>
-    <button className="workspace-menu-button" type="button" aria-expanded={open} aria-controls={areasId} onClick={() => setOpen(!open)}>
+    <button ref={menuButton} className="workspace-menu-button" type="button" aria-expanded={open} aria-controls={areasId} onClick={() => setOpen(!open)}>
       <Icon name={open ? 'cross' : 'menu'} size={18} />Menu
     </button>
-    <div className={`workspace-nav ${open ? '' : 'is-closed'}`} id={areasId} onClick={() => setOpen(false)}>{children}</div>
+    <div ref={nav} className={`workspace-nav ${open ? '' : 'is-closed'}`} id={areasId} onClick={() => setOpen(false)}>{children}</div>
   </nav>;
 }
 

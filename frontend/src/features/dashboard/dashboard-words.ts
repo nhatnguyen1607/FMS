@@ -1,6 +1,8 @@
 import { formatNumber } from '../../shared/format-number';
 import { roleLabels } from '../../shared/roles';
+import { formatTime } from '../../shared/semesters';
 import type { Assignment } from '../../shared/session';
+import type { DashboardDelivery } from './dashboard-sources';
 
 export const dashboardHeading = 'Tổng quan';
 export const overdueBadgeLabel = 'Quá 48 giờ';
@@ -41,4 +43,26 @@ export function summarizeNames(names: readonly string[], total: number): string 
   if (shown.length === 0) return '';
   const remaining = total - shown.length;
   return remaining > 0 ? `${shown.join(', ')} và ${formatNumber(remaining)} mục khác` : shown.join(', ');
+}
+
+export function describeSchoolDataLoad(items: readonly DashboardDelivery[]): { value: string; detail: string; tone: 'info' | 'danger' } {
+  const last = items[0];
+  if (!last) {
+    return { value: 'Chưa nạp', detail: 'Chưa có lần nạp dữ liệu nào từ các phòng', tone: 'info' };
+  }
+  const time = formatTime(last.at);
+  if (!last.received) {
+    return {
+      value: 'Bị từ chối',
+      detail: `${time} · Có ${formatNumber(last.problemCount)} lỗi, chưa lưu dòng nào`,
+      tone: 'danger',
+    };
+  }
+  const rows = Object.values(last.received).reduce((sum, count) => sum + count, 0);
+  const actor = last.person ?? 'Khi FMS khởi động';
+  return {
+    value: 'Đã nạp',
+    detail: `${time} · ${formatNumber(rows)} dòng · ${actor}`,
+    tone: 'info',
+  };
 }

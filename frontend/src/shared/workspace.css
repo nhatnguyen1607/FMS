@@ -128,7 +128,7 @@
   /* The items of the open group take a row of their own below the groups. */
   .workspace-nav-group { display: contents; }
   .workspace-nav-items { display: flex; flex-wrap: wrap; order: 1; width: 100%; padding: 6px 0 0; border-top: 1px solid color-mix(in srgb, var(--color-tint) 21%, transparent); }
-  .workspace-nav button { width: auto; min-height: 42px; padding: 7px 10px; white-space: nowrap; }
+  .workspace-nav button { width: auto; min-height: 44px; padding: 7px 10px; white-space: nowrap; }
   .workspace-main { padding-top: 20px; }
 }
 

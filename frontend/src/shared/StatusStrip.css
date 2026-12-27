@@ -9,6 +9,9 @@
 .status-strip li:first-child button::before { left: 20px; }
 .status-strip li:last-child button::before { right: calc(100% - 26px); }
 .status-strip li button::after { content: ''; position: absolute; top: 10px; left: 20px; width: 12px; height: 12px; border: 2px solid var(--color-primary); border-radius: 50%; background: var(--color-surface); }
+.status-strip li:only-child button { padding-top: 14px; }
+.status-strip li:only-child button::before,
+.status-strip li:only-child button::after { content: none; }
 .status-strip li strong { font-size: 1.625rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--color-primary); }
 .status-strip button[aria-pressed="true"] { background: var(--color-info-surface); }
 .status-strip li button[aria-pressed="true"]::after { background: var(--color-primary); }
@@ -35,5 +38,6 @@
   .status-strip li:first-child button::before { top: 50%; }
   .status-strip li:last-child button::before { bottom: 50%; }
   .status-strip li button::after { top: calc(50% - 6px); }
+  .status-strip li:only-child button { padding: 6px 20px; }
   .status-alerts button { padding: 8px 14px 8px 16px; }
 }

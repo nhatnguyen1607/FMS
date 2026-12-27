@@ -110,6 +110,19 @@ export type DashboardReportItem = { id: string; equipment: { code: string; name:
 export type DashboardRoomItem = { id: string; code: string; name: string };
 export type DashboardOwnTeaching = { sections: WeekScheduleSection[] };
 
+export type DashboardDelivery = {
+  at: string;
+  person: string | null;
+  /** Null when the load was refused. */
+  received: Record<string, number> | null;
+  problemCount: number;
+};
+
+export type DashboardSchoolDataPage = {
+  items: DashboardDelivery[];
+  missingPeople: number;
+};
+
 export type SourceContext = {
   active: ActiveRole;
   /** Empty until the semesters are known. */
@@ -164,6 +177,30 @@ export const cardMeta: Record<CardKey, { label: string; tone: StatTone; icon: Ic
     tone: 'warning',
     icon: 'document',
     openHref: () => buildDashboardLink('/my-requests', { status: 'PENDING' }),
+  },
+  'unassigned-users': {
+    label: 'Chờ cấp quyền',
+    tone: 'warning',
+    icon: 'shield',
+    openHref: () => buildDashboardLink('/administration', { tab: 'people', role: 'unassigned' }),
+  },
+  'missing-people': {
+    label: 'Không còn trong nhân sự',
+    tone: 'danger',
+    icon: 'people',
+    openHref: () => buildDashboardLink('/administration', { tab: 'people', status: 'MISSING' }),
+  },
+  'broken-rooms': {
+    label: 'Phòng có thiết bị hỏng',
+    tone: 'warning',
+    icon: 'alert',
+    openHref: () => buildDashboardLink('/labs', { broken: 'true' }),
+  },
+  'school-data-load': {
+    label: 'Nạp dữ liệu các phòng',
+    tone: 'info',
+    icon: 'layers',
+    openHref: () => buildDashboardLink('/administration', { tab: 'school-data' }),
   },
 };
 
