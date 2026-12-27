@@ -12,6 +12,11 @@ export function isSamePath(pathname: string, targetPath: string): boolean {
   return normalizePath(pathname) === normalizePath(targetPath);
 }
 
+/** Matches a path and, when provided, the history state tab for screens that share one address. */
+export function matchesAddress(pathname: string, targetPath: string, state: unknown, tab?: string): boolean {
+  return isSamePath(pathname, targetPath) && (tab === undefined || (state as { tab?: unknown } | null)?.tab === tab);
+}
+
 export function readAddressQuery<Query extends AddressQuery>(search: string, emptyQuery: Query): Query {
   const params = new URLSearchParams(search);
   const next: Record<string, QueryValue> = { ...emptyQuery };
@@ -53,8 +58,14 @@ function queriesEqual<Query extends AddressQuery>(a: Query, b: Query, emptyQuery
   return Object.keys(emptyQuery).every(key => a[key] === b[key]);
 }
 
-export function useAddressQuery<Query extends AddressQuery>(path: string, emptyQuery: Query): [Query, Dispatch<SetStateAction<Query>>] {
-  const active = isSamePath(window.location.pathname, path);
+export function useAddressQuery<Query extends AddressQuery>(
+  path: string,
+  emptyQuery: Query,
+  activeTab?: { current: string; target: string },
+): [Query, Dispatch<SetStateAction<Query>>] {
+  const enabled = activeTab === undefined || activeTab.current === activeTab.target;
+  const targetTab = activeTab?.target;
+  const active = enabled && isSamePath(window.location.pathname, path);
   const search = active ? window.location.search : '';
   const [query, setQuery] = useState<Query>(() => (active ? readAddressQuery(search, emptyQuery) : emptyQuery));
   const [wasActive, setWasActive] = useState(active);
@@ -77,13 +88,13 @@ export function useAddressQuery<Query extends AddressQuery>(path: string, emptyQ
 
   useEffect(() => {
     const onPopState = () => {
-      if (!isSamePath(window.location.pathname, path)) return;
+      if (!matchesAddress(window.location.pathname, path, window.history.state, targetTab)) return;
       const next = readAddressQuery(window.location.search, emptyQuery);
       setQuery(current => (queriesEqual(current, next, emptyQuery) ? current : next));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [path, emptyQuery]);
+  }, [path, emptyQuery, targetTab]);
 
   return [query, setQuery];
 }

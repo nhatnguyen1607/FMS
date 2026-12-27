@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isSamePath, readAddressQuery, writeAddressQuery } from './address-query';
+import { isSamePath, matchesAddress, readAddressQuery, writeAddressQuery } from './address-query';
 
 const emptyThesisLike = {
   search: '',
@@ -17,6 +17,16 @@ describe('isSamePath', () => {
     expect(isSamePath('/', '/')).toBe(true);
     expect(isSamePath('/theses/123', '/theses')).toBe(false);
     expect(isSamePath('/theses-other', '/theses')).toBe(false);
+  });
+});
+
+describe('matchesAddress', () => {
+  test('requires the history tab to match when a tab is specified', () => {
+    expect(matchesAddress('/administration', '/administration', { tab: 'people' }, 'people')).toBe(true);
+    expect(matchesAddress('/administration', '/administration', { tab: 'faculties' }, 'people')).toBe(false);
+    expect(matchesAddress('/administration', '/administration', null, 'people')).toBe(false);
+    expect(matchesAddress('/theses', '/administration', { tab: 'people' }, 'people')).toBe(false);
+    expect(matchesAddress('/theses', '/theses', null)).toBe(true);
   });
 });
 

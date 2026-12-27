@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ConfirmDialog } from '../../shared/Dialogs';
 import { missingValue } from '../../shared/ProfileParts';
 import type { ProfileChange } from './LecturerProfileScreen';
 import type { LecturerProfile, Qualification } from './lecturers-api';
@@ -11,14 +12,17 @@ import { QualificationForm } from './QualificationForm';
 
 const newEntry = 'new';
 
-export function QualificationsSection({ group, lecturer, busy, onSave }: {
+export function QualificationsSection({ group, lecturer, busy, error = '', onSave }: {
   group: QualificationGroup;
   lecturer: LecturerProfile;
   busy: boolean;
+  error?: string;
   onSave: (change: ProfileChange) => void;
 }) {
   const { heading, icon, noun, titleLabel, detailLabel, newKind, empty } = qualificationGroups[group];
   const [openForm, setOpenForm] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Qualification | null>(null);
+  const [deleteSent, setDeleteSent] = useState(false);
   const section = useRef<HTMLElement>(null);
   const entries = lecturer.qualifications.filter(({ kind }) => groupOf(kind) === group);
   const actionsDisabled = busy || openForm !== null;
@@ -36,9 +40,14 @@ export function QualificationsSection({ group, lecturer, busy, onSave }: {
     onSave({ path: `/qualifications/${id}`, method: 'PUT', body: qualificationRequest(values), success: `Đã cập nhật ${noun}.`, onSuccess: close });
   }
 
-  function remove({ id, title, issuer, issuedYear }: Qualification) {
-    if (!window.confirm(`Xóa ${noun} "${title}" (${issuer}, ${issuedYear}) của ${lecturer.name}?`)) return;
-    onSave({ path: `/qualifications/${id}`, method: 'DELETE', success: `Đã xóa ${noun} "${title}".`, onSuccess: () => section.current?.focus() });
+  function confirmRemove({ id, title }: Qualification) {
+    setDeleteSent(true);
+    onSave({
+      path: `/qualifications/${id}`,
+      method: 'DELETE',
+      success: `Đã xóa ${noun} "${title}".`,
+      onSuccess: () => { setDeleting(null); section.current?.focus(); },
+    });
   }
 
   return <ProfileSection ref={section} heading={heading} icon={icon} count={entries.length}
@@ -75,11 +84,21 @@ export function QualificationsSection({ group, lecturer, busy, onSave }: {
                 <button className="workspace-button workspace-edit" type="button" disabled={actionsDisabled}
                   aria-label={`Sửa ${entry.title}, ${entry.issuedYear}`} onClick={() => setOpenForm(entry.id)}>Sửa</button>
                 <button className="workspace-button workspace-danger" type="button" disabled={actionsDisabled}
-                  aria-label={`Xóa ${entry.title}, ${entry.issuedYear}`} onClick={() => remove(entry)}>Xóa</button>
+                  aria-label={`Xóa ${entry.title}, ${entry.issuedYear}`} onClick={() => { setDeleteSent(false); setDeleting(entry); }}>Xóa</button>
               </div>
             </td>}
           </tr>)}</tbody>
       </table>
     </div>}
+    {deleting && <ConfirmDialog
+      heading={`Xóa ${noun}`}
+      confirmLabel="Xóa"
+      danger
+      busy={busy}
+      error={deleteSent ? error : ''}
+      onConfirm={() => confirmRemove(deleting)}
+      onClose={() => setDeleting(null)}>
+      <p>Xóa {noun} &quot;{deleting.title}&quot; ({deleting.issuer}, {deleting.issuedYear}) của {lecturer.name}?</p>
+    </ConfirmDialog>}
   </ProfileSection>;
 }

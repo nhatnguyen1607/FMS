@@ -20,8 +20,8 @@ export function pushPage(tab: string | null, address: string) {
   window.history.pushState({ tab, position }, '', address);
 }
 
-export function replacePage(address: string) {
-  window.history.replaceState({ tab: null, position }, '', address);
+export function replacePage(address: string, tab: string | null = null) {
+  window.history.replaceState({ tab, position }, '', address);
 }
 
 /** Call when the browser moved and the app follows. A page without a number is new, such as a jump to an anchor. */

@@ -22,8 +22,10 @@ import {
   emptyConferenceDraft,
   emptyProjectDraft,
   checkConference,
+  checkCorrection,
+  checkPdfField,
   checkProject,
-  findProjectResultProblem,
+  checkProjectResult,
   isConferenceDirty,
   isProjectDirty,
   proceedingsFormBody,
@@ -33,7 +35,6 @@ import {
   projectReportBody,
   projectResultBody,
   correctionBody,
-  findCorrectionProblem,
   removeProjectMember,
 } from './student-research-forms';
 import {
@@ -267,10 +268,16 @@ describe('project form and dialogs', () => {
     expect(report.get('file')).toBe(pdf);
     expect(report.get('version')).toBe('v3');
 
-    expect(findProjectResultProblem('', pdf)).toBe('Hãy chọn kết quả nghiệm thu.');
-    expect(findProjectResultProblem('PASSED', null)).toBe('Hãy chọn một tệp PDF.');
-    expect(findProjectResultProblem('FAILED', new File(['x'], 'note.docx'))).toBe('Tệp phải là PDF.');
-    expect(findProjectResultProblem('PASSED', pdf)).toBe('');
+    expect(checkProjectResult('', pdf)).toEqual({ result: 'Hãy chọn kết quả nghiệm thu.' });
+    expect(checkProjectResult('PASSED', null)).toEqual({ file: 'Hãy chọn một tệp PDF.' });
+    expect(checkProjectResult('FAILED', new File(['x'], 'note.docx'))).toEqual({ file: 'Tệp phải là PDF.' });
+    expect(checkPdfField(null)).toEqual({ file: 'Hãy chọn một tệp PDF.' });
+    expect(checkPdfField(pdf)).toEqual({});
+    expect(checkProjectResult('', null)).toEqual({
+      result: 'Hãy chọn kết quả nghiệm thu.',
+      file: 'Hãy chọn một tệp PDF.',
+    });
+    expect(checkProjectResult('PASSED', pdf)).toEqual({});
 
     const result = projectResultBody('PASSED', pdf, 'v4');
     expect(result.get('result')).toBe('PASSED');
@@ -281,10 +288,18 @@ describe('project form and dialogs', () => {
   test('a correction needs a change and a reason, and the minutes are optional', () => {
     const minutes = new File(['%PDF-'], 'bien-ban.pdf', { type: 'application/pdf' });
     const draft = { result: 'FAILED', reason: ' Ghi nhầm ', file: null } as const;
-    expect(findCorrectionProblem({ ...draft, result: 'PASSED' }, 'PASSED')).toContain('đổi kết quả');
-    expect(findCorrectionProblem({ ...draft, reason: ' a ' }, 'PASSED')).toContain('lý do');
-    expect(findCorrectionProblem(draft, 'PASSED')).toBe('');
-    expect(findCorrectionProblem({ ...draft, result: 'PASSED', file: minutes }, 'PASSED')).toBe('');
+    expect(checkCorrection({ ...draft, result: 'PASSED' }, 'PASSED')).toEqual({ change: 'Hãy đổi kết quả hoặc chọn biên bản mới.' });
+    expect(checkCorrection({ ...draft, reason: ' a ' }, 'PASSED')).toEqual({ reason: 'Hãy nhập lý do sửa kết quả.' });
+    expect(checkCorrection({ ...draft, result: 'PASSED', file: minutes }, 'PASSED')).toEqual({});
+    expect(checkCorrection({ result: 'PASSED', reason: ' a ', file: new File(['x'], 'bad.txt') }, 'PASSED')).toEqual({
+      reason: 'Hãy nhập lý do sửa kết quả.',
+      file: 'Tệp phải là PDF.',
+    });
+    expect(checkCorrection({ result: 'PASSED', reason: ' a ', file: null }, 'PASSED')).toEqual({
+      change: 'Hãy đổi kết quả hoặc chọn biên bản mới.',
+      reason: 'Hãy nhập lý do sửa kết quả.',
+    });
+    expect(checkCorrection(draft, 'PASSED')).toEqual({});
     const body = correctionBody(draft, 'v5');
     expect([body.get('result'), body.get('reason'), body.get('version'), body.has('file')]).toEqual(['FAILED', 'Ghi nhầm', 'v5', false]);
     expect(correctionBody({ ...draft, file: minutes }, 'v5').get('file')).toBeInstanceOf(File);

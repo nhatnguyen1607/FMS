@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useAddressQuery } from '../../../shared/address-query';
 import { roleLabels } from '../../../shared/roles';
 import type { Session } from '../../../shared/session';
 import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../../shared/WorkspaceFrame';
@@ -46,8 +46,8 @@ export function AdministrationPage({ session, tab, navigation, navigationLabel, 
   onOpenTab: (tab: AdminTab) => void;
   onOwnRightsChange: () => Promise<void>;
 }) {
-  // Kept here so the filters are still set after a look at another catalogue.
-  const [peopleQuery, setPeopleQuery] = useState(emptyPeopleQuery);
+  // Kept in the address so reload, back, forward and other tabs keep the filters.
+  const [peopleQuery, setPeopleQuery] = useAddressQuery('/administration', emptyPeopleQuery, { current: tab, target: 'people' });
   const { role, facultyName } = session.activeAssignment;
   const { name, heading, subtitle } = describeTab(tab, session);
 

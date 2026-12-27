@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { keepLoadedData, startRequest } from './server-data';
+import { keepLoadedData, readServerData, startRequest } from './server-data';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,4 +44,11 @@ test('a failed reload keeps the loaded data, a failed new path does not', () => 
   expect(keepLoadedData(loaded, '/lecturers/1', failure)).toEqual({ data: 'profile', error: failure.error });
   expect(keepLoadedData(loaded, '/lecturers/2', failure)).toEqual(failure);
   expect(keepLoadedData(loaded, '/lecturers/1', { data: 'newer', error: '' })).toEqual({ data: 'newer', error: '' });
+});
+
+test('returns no data when path is null and keeps previous data between two paths', () => {
+  const state = { key: '0:/a', data: 'old', error: 'err' };
+  expect(readServerData(null, state, '0:null')).toEqual({ data: null, error: '', loading: false });
+  expect(readServerData('/b', state, '0:/b')).toEqual({ data: 'old', error: '', loading: true });
+  expect(readServerData('/a', state, '0:/a')).toEqual({ data: 'old', error: 'err', loading: false });
 });

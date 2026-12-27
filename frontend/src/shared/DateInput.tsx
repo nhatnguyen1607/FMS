@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { readTypedDay, shapeTypedDay } from './date-input';
+import { findTypedDayProblem, readTypedDay, shapeTypedDay } from './date-input';
 import { FieldProblem, isWrong } from './form-problems';
 import { Icon } from './Icons';
 import { formatDay } from './semesters';
@@ -18,8 +18,9 @@ export function DateInput({ value, min, max, disabled, problem, onChange }: {
   const picker = useRef<HTMLInputElement>(null);
   // The form may set or clear the day itself.
   const shown = readTypedDay(text) === value ? text : value && formatDay(value);
-  const isIncomplete = shown !== '' && value === '';
-  const isHalfTyped = left && isIncomplete;
+  const typedProblem = findTypedDayProblem(shown);
+  const isIncomplete = typedProblem !== '';
+  const shownProblem = left ? typedProblem : '';
 
   // Saving now would drop what the person typed, so the form waits for a complete day.
   useEffect(() => {
@@ -45,13 +46,13 @@ export function DateInput({ value, min, max, disabled, problem, onChange }: {
   return <>
     <span className="date-input">
       <input ref={field} type="text" inputMode="numeric" autoComplete="off" placeholder="ngày/tháng/năm" value={shown} disabled={disabled}
-        aria-invalid={isHalfTyped || isWrong(problem)} onChange={event => change(event.target.value)} onBlur={() => setLeft(true)} />
+        aria-invalid={Boolean(shownProblem) || isWrong(problem)} onChange={event => change(event.target.value)} onBlur={() => setLeft(true)} />
       {/* The calendar only repeats what the field does, so the keyboard and screen readers pass it. */}
       <button className="date-input-open" type="button" tabIndex={-1} aria-hidden="true" disabled={disabled}
         onClick={() => picker.current?.showPicker()}><Icon name="calendar" size={18} /></button>
       <input className="date-input-picker" ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={value} min={min} max={max}
         disabled={disabled} onChange={event => change(event.target.value && formatDay(event.target.value))} />
     </span>
-    {isHalfTyped ? <span className="workspace-field-error" role="alert">Hãy nhập đủ ngày/tháng/năm, ví dụ 02/01/2027.</span> : <FieldProblem text={problem} />}
+    {shownProblem ? <span className="workspace-field-error" role="alert">{shownProblem}</span> : <FieldProblem text={problem} />}
   </>;
 }

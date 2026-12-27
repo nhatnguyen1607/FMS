@@ -56,3 +56,34 @@ export async function downloadExcel(path: string, fallbackName: string, signal: 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return fileName;
 }
+
+type ExportView = {
+  setExporting: (busy: boolean) => void;
+  setError: (error: string) => void;
+};
+
+/** Runs one Excel export at a time and ignores errors caused by aborting the request. */
+export async function runExport(
+  active: { current: AbortController | null },
+  path: string,
+  fallbackName: string,
+  view: ExportView,
+): Promise<boolean> {
+  if (active.current) return false;
+  const controller = new AbortController();
+  active.current = controller;
+  view.setExporting(true);
+  view.setError('');
+  try {
+    await downloadExcel(path, fallbackName, controller.signal);
+    return true;
+  } catch (reason) {
+    if (!controller.signal.aborted) {
+      view.setError(reason instanceof Error ? reason.message : 'Không thể xuất tệp Excel. Vui lòng thử lại.');
+    }
+    return false;
+  } finally {
+    if (active.current === controller) active.current = null;
+    view.setExporting(false);
+  }
+}

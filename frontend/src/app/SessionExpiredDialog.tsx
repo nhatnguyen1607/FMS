@@ -16,7 +16,7 @@ export function SessionExpiredDialog({ onResume, onClose }: { onResume: () => Pr
     if (!await onResume()) setError('Bạn chưa đăng nhập lại. Hãy đăng nhập ở thẻ mới rồi quay lại đây.');
   }
 
-  return <Dialog heading="Phiên đăng nhập đã hết hạn" error={error} onClose={onClose}>
+  return <Dialog heading="Phiên đăng nhập đã hết hạn" error={error} canLeave={() => true} onClose={onClose}>
     <p>Hãy đăng nhập lại ở thẻ mới rồi quay về trang này. Nội dung bạn đang nhập vẫn còn, sau đó bấm lại thao tác vừa rồi.</p>
     <div className="workspace-inline">
       <a className="workspace-button workspace-primary" href="/login" target="_blank" rel="noopener">Đăng nhập lại</a>

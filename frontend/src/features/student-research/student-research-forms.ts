@@ -116,9 +116,18 @@ export function projectReportBody(file: File, version: string): FormData {
   return form;
 }
 
-export function findProjectResultProblem(result: '' | ProjectResult, file: Pick<File, 'name' | 'size'> | null): string {
-  if (result !== 'PASSED' && result !== 'FAILED') return 'Hãy chọn kết quả nghiệm thu.';
-  return findPdfProblem(file);
+export function checkPdfField(file: Pick<File, 'name' | 'size'> | null): Problems<'file'> {
+  return listProblems({ file: findPdfProblem(file) });
+}
+
+export function checkProjectResult(
+  result: '' | ProjectResult,
+  file: Pick<File, 'name' | 'size'> | null,
+): Problems<'result' | 'file'> {
+  return listProblems({
+    result: result !== 'PASSED' && result !== 'FAILED' && 'Hãy chọn kết quả nghiệm thu.',
+    file: findPdfProblem(file),
+  });
 }
 
 export function projectResultBody(result: ProjectResult, file: File, version: string): FormData {
@@ -131,10 +140,15 @@ export function projectResultBody(result: ProjectResult, file: File, version: st
 
 export type CorrectionDraft = { result: ProjectResult; reason: string; file: File | null };
 
-export function findCorrectionProblem({ result, reason, file }: CorrectionDraft, recorded: ProjectResult): string {
-  if (result === recorded && file === null) return 'Hãy đổi kết quả hoặc chọn biên bản mới.';
-  if (reason.trim().length < 2) return 'Hãy nhập lý do sửa kết quả.';
-  return file === null ? '' : findPdfProblem(file);
+export function checkCorrection(
+  { result, reason, file }: CorrectionDraft,
+  recorded: ProjectResult,
+): Problems<'change' | 'reason' | 'file'> {
+  return listProblems({
+    change: result === recorded && file === null && 'Hãy đổi kết quả hoặc chọn biên bản mới.',
+    reason: reason.trim().length < 2 && 'Hãy nhập lý do sửa kết quả.',
+    file: file !== null && findPdfProblem(file),
+  });
 }
 
 export function correctionBody({ result, reason, file }: CorrectionDraft, version: string): FormData {

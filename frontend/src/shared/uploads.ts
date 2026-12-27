@@ -45,7 +45,13 @@ export function sendUpload(path: string, method: string, headers: Record<string,
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.upload.onprogress = ({ loaded, total }) => report({ percent: total > 0 ? Math.floor(loaded / total * 100) : 0, isSent: false });
     request.upload.onload = () => report({ percent: 100, isSent: true });
-    request.onload = () => resolve(new Response(request.status === 204 ? null : request.responseText, { status: request.status }));
+    request.onload = () => {
+      try {
+        resolve(new Response(request.status === 204 ? null : request.responseText, { status: request.status }));
+      } catch {
+        reject(new TypeError('The upload lost its connection'));
+      }
+    };
     request.onerror = () => reject(new TypeError('The upload lost its connection'));
     request.onabort = () => reject(new Error(cancelledMessage));
     request.onloadend = () => {

@@ -277,8 +277,9 @@ export function keepsAddressFilters(view: View): boolean {
     case 'student-results':
     case 'advising-notes':
       return view.id === null;
-    case 'dashboard':
     case 'administration':
+      return view.tab === 'people';
+    case 'dashboard':
     case 'account':
     case 'my-teaching':
     case 'programs':

@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { fileAddress } from '../../shared/api';
 import { FormDialog } from '../../shared/Dialogs';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { Icon } from '../../shared/Icons';
-import { findPdfProblem } from '../../shared/pdf-file';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatDay } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
+import { useUnsavedForm } from '../../shared/unsaved-changes';
 import { useAction } from '../../shared/use-action';
 import { ConferenceForm } from './ConferenceForm';
 import type { ConferenceDetail } from './student-research-api';
-import { proceedingsFormBody } from './student-research-forms';
+import { checkPdfField, proceedingsFormBody } from './student-research-forms';
 import {
   ApprovalProgress,
   OwnTurnBadge,
@@ -173,20 +174,22 @@ function ProceedingsDialog({ detail, action, onDone, onClose }: {
 }) {
   const replacing = detail.proceedingsFile !== null;
   const [file, setFile] = useState<File | null>(null);
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkPdfField(file));
+  const releaseChanges = useUnsavedForm(file?.name ?? '');
   const [sent, setSent] = useState(false);
 
   function submit() {
-    const nextProblem = findPdfProblem(file);
-    setProblem(nextProblem);
-    if (nextProblem || !file) return;
+    if (!check() || !file) return;
     setSent(true);
     void action.run({
       path: `/conferences/${detail.id}/proceedings`,
       method: 'POST',
       body: proceedingsFormBody(file, detail.version),
       success: replacing ? 'Đã thay kỷ yếu hội thảo.' : 'Đã tải kỷ yếu hội thảo lên.',
-      onSuccess: onDone,
+      onSuccess: () => {
+        releaseChanges();
+        onDone();
+      },
     });
   }
 
@@ -195,7 +198,7 @@ function ProceedingsDialog({ detail, action, onDone, onClose }: {
     confirmLabel={action.busy ? 'Đang tải…' : replacing ? 'Thay kỷ yếu' : 'Tải kỷ yếu lên'}
     busy={action.busy}
     error={sent ? action.error : ''}
-    problem={problem}
+    formRef={form}
     onSubmit={submit}
     onClose={onClose}>
     <p>Hội thảo: <strong>{detail.name}</strong></p>
@@ -204,10 +207,9 @@ function ProceedingsDialog({ detail, action, onDone, onClose }: {
         type="file"
         accept="application/pdf,.pdf"
         disabled={action.busy}
-        onChange={event => {
-          setFile(event.target.files?.[0] ?? null);
-          setProblem('');
-        }} />
+        aria-invalid={isWrong(problems.file)}
+        onChange={event => setFile(event.target.files?.[0] ?? null)} />
+      <FieldProblem text={problems.file} />
     </label>
   </FormDialog>;
 }
