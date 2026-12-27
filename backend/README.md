@@ -233,7 +233,7 @@ Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
 
-FMS không giới hạn dung lượng tệp PDF. Mỗi tệp được ClamAV quét mã độc trước khi lưu, qua dịch vụ `clamd` ở `VirusScan:Host` và `VirusScan:Port` (mặc định 3310). API trả về 400 khi tệp có mã độc, 413 khi tệp quá lớn để quét hết, 503 khi không gọi được dịch vụ quét, và không lưu tệp trong cả ba trường hợp. Trên máy lập trình, profile `Fms.Api` đặt `VirusScan:Skip` để chạy không cần ClamAV. Môi trường khác bỏ qua giá trị này. Cách cài trên máy chủ nằm trong [hướng dẫn vận hành](../deploy/README.md#3-quét-mã-độc-tệp-tải-lên).
+FMS nhận tối đa 2 GB theo khả năng quét của ClamAV, cộng 1 MB cho các trường khác và phần phân cách của biểu mẫu. Nếu `Content-Length` vượt mức này, FMS trả về 413 trước khi đọc nội dung. Khi không có thông tin dung lượng, FMS dừng đọc ở cùng mức giới hạn. Mỗi tệp được ClamAV quét mã độc trước khi lưu, qua dịch vụ `clamd` ở `VirusScan:Host` và `VirusScan:Port` (mặc định 3310). API trả về 400 khi tệp có mã độc, 413 khi tệp quá lớn để quét hết, 503 khi không gọi được dịch vụ quét, và không lưu tệp trong cả ba trường hợp. Trên máy lập trình, profile `Fms.Api` đặt `VirusScan:Skip` để chạy không cần ClamAV. Môi trường khác bỏ qua giá trị này. Cách cài trên máy chủ nằm trong [hướng dẫn vận hành](../deploy/README.md#3-quét-mã-độc-tệp-tải-lên).
 
 ## Cố vấn học tập
 

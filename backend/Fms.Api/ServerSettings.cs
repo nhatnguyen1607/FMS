@@ -28,7 +28,7 @@ internal static class ServerSettings
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
             foreach (var address in addresses) options.KnownProxies.Add(address);
-            options.ForwardLimit = null;
+            options.ForwardLimit = Math.Max(1, addresses.Length);
         });
     }
 

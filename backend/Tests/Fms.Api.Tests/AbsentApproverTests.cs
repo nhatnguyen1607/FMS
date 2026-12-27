@@ -8,6 +8,18 @@ namespace Fms.Api.Tests;
 public sealed class AbsentApproverTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task A_tab_can_write_with_a_live_delegation_only()
+    {
+        using var scenario = await CreateAsync(database);
+        var acting = await DelegateAsync(scenario, "ALL");
+        scenario.Vice.DefaultRequestHeaders.Add("X-FMS-Assignment", acting.ToString());
+        const string readAll = "/api/v1/notifications/read-all";
+        Assert.Equal(HttpStatusCode.NoContent, await DatabaseFixture.WriteAsync(scenario.Vice, HttpMethod.Post, readAll));
+        Assert.Equal(Done, (await WriteAsync(scenario.Dean, $"{Delegations}/{acting}/end")).Status);
+        Assert.Equal(HttpStatusCode.Conflict, await DatabaseFixture.WriteAsync(scenario.Vice, HttpMethod.Post, readAll));
+    }
+
+    [Fact]
     public async Task The_dean_decides_for_a_head_only_after_48_hours_and_approves_both_steps_at_once()
     {
         using var scenario = await CreateAsync(database);

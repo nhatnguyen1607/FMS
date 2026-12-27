@@ -79,6 +79,12 @@ internal static partial class ExcelWorkbook
         _ => 0,
     };
 
+    private static string ColumnName(int index)
+    {
+        var letter = (char)('A' + index % 26);
+        return index < 26 ? letter.ToString() : ColumnName(index / 26 - 1) + letter;
+    }
+
     private static void WriteRow(XmlWriter xml, int number, object?[] cells, bool header)
     {
         xml.WriteStartElement("row", Spreadsheet);
@@ -89,7 +95,7 @@ internal static partial class ExcelWorkbook
             var value = cells[index];
             if (value is null) continue;
             xml.WriteStartElement("c", Spreadsheet);
-            xml.WriteAttributeString("r", $"{(char)('A' + index)}{row}");
+            xml.WriteAttributeString("r", $"{ColumnName(index)}{row}");
             if (header) xml.WriteAttributeString("s", "1");
             switch (value)
             {

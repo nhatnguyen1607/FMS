@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Fms.Files.Data;
 using Fms.Files.Interfaces;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
@@ -13,6 +14,21 @@ namespace Fms.Api.Tests;
 public sealed class VirusScanTests(DatabaseFixture database)
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Oversized_forms_are_refused_before_the_first_read()
+    {
+        var http = new DefaultHttpContext();
+        var limit = Assert.IsType<long>(new PdfUpload.AnySize().MaxRequestBodySize);
+        Assert.InRange(limit, 2L << 30, (2L << 30) + (1 << 20));
+        http.Request.ContentType = "multipart/form-data; boundary=test";
+        http.Request.ContentLength = limit + 1;
+        using var body = new MemoryStream([1]);
+        http.Request.Body = body;
+        var result = await PdfUpload.WithFileAsync(http, _ => throw new InvalidOperationException(), Cancel);
+        Assert.Equal(413, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        Assert.Equal(0, body.Position);
+    }
 
     [Theory]
     [InlineData("nothing special", ScanResult.Clean)]

@@ -85,6 +85,7 @@ app.UseForwardedHeaders();
 app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseAuthentication();
+app.UseTabAssignment();
 app.UseAuthorization();
 app.UseRateLimiter();
 

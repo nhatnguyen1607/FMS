@@ -65,11 +65,18 @@ public sealed class AccessHistoryTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(scenario.Head, $"{Requests}/{id}/file"));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(scenario.ForeignDean, $"{Requests}/{id}/file"));
 
-        var row = Assert.Single(await FindAsync(title, "files"));
+        var person = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", scenario.HeadId);
+        var row = Assert.Single(await FindAsync(person, "files"));
         Assert.Equal(("file.downloaded", scenario.HeadId, file), (Action(row), row.GetProperty("person").GetProperty("id").GetGuid(), row.GetProperty("recordId").GetGuid()));
-        Assert.EndsWith("(PDF, 1 KB)", row.GetProperty("recordName").GetString(), StringComparison.Ordinal);
-        Assert.StartsWith(title, row.GetProperty("names").GetProperty(id.ToString()).GetString(), StringComparison.Ordinal);
-        Assert.Contains("file.downloaded", (await FindAsync(title, "all")).Select(Action));
+        Assert.Equal("PDF, 1 KB", row.GetProperty("recordName").GetString());
+        Assert.Equal("requests", row.GetProperty("newValue").GetProperty("recordType").GetString());
+        Assert.Empty(row.GetProperty("names").EnumerateObject());
+        Assert.DoesNotContain(".pdf", row.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        var name = await database.ReadAsync<string>("SELECT file_name FROM files WHERE id=@id", file);
+        Assert.Empty(await FindAsync(name, "files"));
+        Assert.Empty(await FindAsync(title, "files"));
+        Assert.DoesNotContain("file.downloaded", (await FindAsync(title, "all")).Select(Action));
+        Assert.Contains("file.downloaded", (await FindAsync(person, "all")).Select(Action));
         Assert.DoesNotContain("file.downloaded", (await FindAsync(title, null)).Select(Action));
     }
 
@@ -80,9 +87,12 @@ public sealed class AccessHistoryTests(DatabaseFixture database)
         var id = await scenario.CreateRequestAsync(Form(), pdf: ThesisScenario.Pdf());
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(scenario.Author, $"{Requests}/{id}/file"));
         var code = (await scenario.ReadAsync(id)).GetProperty("code").GetString()!;
-        var row = Assert.Single(await FindAsync(code, "files"));
+        Assert.Empty(await FindAsync(code, "files"));
+        var person = await database.ReadAsync<string>("SELECT full_name FROM users WHERE id=@id", scenario.AuthorId);
+        var row = Assert.Single(await FindAsync(person, "files"));
         Assert.Equal(JsonValueKind.Null, row.GetProperty("recordName").ValueKind);
-        Assert.Equal($"Đơn chưa gửi ({code})", row.GetProperty("names").GetProperty(id.ToString()).GetString());
+        Assert.Empty(row.GetProperty("names").EnumerateObject());
+        Assert.Equal("requests", row.GetProperty("newValue").GetProperty("recordType").GetString());
     }
 
     [Fact]

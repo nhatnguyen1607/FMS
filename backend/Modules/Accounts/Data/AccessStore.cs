@@ -7,7 +7,7 @@ using static Fms.Accounts.Data.AccountSql;
 
 namespace Fms.Accounts.Data;
 
-internal enum GrantResult { Granted, Missing, DepartmentOutsideFaculty, AlreadyGranted }
+internal enum GrantResult { Granted, Forbidden, Missing, DepartmentOutsideFaculty, AlreadyGranted }
 internal enum AccessChange { Done, Missing, Forbidden }
 
 internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit, IEnumerable<IRoleRevocation> revocations)
@@ -18,6 +18,7 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit, IE
     {
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        if (!await IsStillAdminAsync(connection, transaction, actor, ct)) return GrantResult.Forbidden;
         try
         {
             if (await FindGrantTargetAsync(connection, transaction, userId, grant, ct) is not { } target)

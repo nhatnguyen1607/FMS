@@ -60,6 +60,7 @@ internal static class AccessAdministration
             return await store.GrantAsync(id, grant, GetActor(http), ct) switch
             {
                 GrantResult.Granted => Results.NoContent(),
+                GrantResult.Forbidden => Forbidden(),
                 GrantResult.DepartmentOutsideFaculty => Error(400, "Bộ môn không thuộc Khoa đã chọn."),
                 GrantResult.Missing => Error(404, "Không tìm thấy tài khoản hoặc Khoa."),
                 _ => Error(409, "Quyền này đã được cấp."),

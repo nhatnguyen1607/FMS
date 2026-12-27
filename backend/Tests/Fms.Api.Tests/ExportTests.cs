@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
+using System.Xml.Linq;
+using Fms.Shared.Infrastructure;
 using static Fms.Api.Tests.ThesisScenario;
 
 namespace Fms.Api.Tests;
@@ -10,6 +13,19 @@ public sealed class ExportTests(DatabaseFixture database)
     private const string Lecturers = "/api/v1/lecturers";
     private const string Workloads = "/api/v1/workloads";
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Column_letters_continue_after_Z_and_ZZ()
+    {
+        var headers = Enumerable.Repeat("Cột", 703).ToArray();
+        using var stream = new MemoryStream(ExcelWorkbook.Write("Sheet", headers, []));
+        using var archive = new ZipArchive(stream);
+        using var part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var sheet = XDocument.Load(part);
+        var cells = sheet.Descendants(sheet.Root!.Name.Namespace + "c").Select(cell => (string?)cell.Attribute("r")).ToArray();
+        Assert.Equal(["Z1", "AA1", "AB1"], cells[25..28]);
+        Assert.Equal(["ZZ1", "AAA1"], cells[701..]);
+    }
 
     [Theory]
     [InlineData(Lecturers, "?search=no-matching-lecturers", "Dean", "Secretary")]
