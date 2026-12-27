@@ -6,6 +6,8 @@ Accounts owns the public tables `users`, `assignments` and `audit_logs`. The aud
 - A Vice Dean has one portfolio: training, research or facilities. The facilities portfolio approves laboratory bookings (document 04).
 - A Dean only reads the people of their faculty, excluding administrators.
 - `PeopleReceiver` saves the staff code, email, name and department that the school sent. New people get no role. Roles, status and people who are no longer sent stay. An email that belongs to another staff code is refused.
+- `users.last_received_at` is the last delivery that named the person. `AccountSql.NoLongerReceived` finds who has rights but is missing from the newest one. FMS only shows them; an Admin decides, because the file may be incomplete.
+- `DeliveryLog` keeps what came of every load of the data of the offices in `audit_logs` (`school_data`). `Fms.Api` does the loading through `ISchoolDataReceiver`.
 - For a Lecturer, the department in a grant is where the person works and is stored in `users.department_id`. For a DepartmentHead it fills that column only when it is empty. The next data of the school replaces it.
 - Admin changes that block a person or revoke an assignment take the lock in `AccessStore.IsStillAdminAsync`, which then checks the caller again. Any new change that can take rights from an Admin must do the same, so the school always keeps an active Admin.
 - `Auth:FirstAdminEmail` gives Admin to one person at startup while nobody has it, and unblocks them. Never print or log the value.

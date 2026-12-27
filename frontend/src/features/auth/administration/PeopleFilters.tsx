@@ -2,7 +2,7 @@ import { hasActiveFilters } from '../../../shared/list-query';
 import { DepartmentFilter, FacultyFilter, FilterBar, SearchFilter } from '../../../shared/ListFilters';
 import { roleLabels, roleOrder } from '../../../shared/roles';
 import type { Session } from '../../../shared/session';
-import { statusLabels } from './administration-api';
+import { missingLabel, statusLabels } from './administration-api';
 import type { Department, Faculty } from './administration-api';
 import type { PeopleFilterValues, PeopleQuery } from './people-query';
 
@@ -35,6 +35,7 @@ export function PeopleFilters({ session, faculties, departments, query, searchTe
       <select value={query.status} onChange={event => onChange({ status: event.target.value as PeopleFilterValues['status'] })}>
         <option value="">Tất cả trạng thái</option>
         {Object.entries(statusLabels).map(([status, label]) => <option value={status} key={status}>{label}</option>)}
+        <option value="MISSING">{missingLabel}</option>
       </select>
     </label>
   </FilterBar>;

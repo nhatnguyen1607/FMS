@@ -7,9 +7,10 @@ import { DepartmentsScreen } from './DepartmentsScreen';
 import { FacultiesScreen } from './FacultiesScreen';
 import { emptyPeopleQuery } from './people-query';
 import { PeopleScreen } from './PeopleScreen';
+import { SchoolDataScreen } from './SchoolDataScreen';
 import './administration.css';
 
-export type AdminTab = 'faculties' | 'departments' | 'people';
+export type AdminTab = 'faculties' | 'departments' | 'school-data' | 'people';
 
 function describeTab(tab: AdminTab, session: Session): { name: string; heading: string; subtitle: string } {
   const facultyName = session.activeAssignment.role === 'Admin' ? null : (session.activeAssignment.facultyName ?? 'Khoa');
@@ -23,6 +24,9 @@ function describeTab(tab: AdminTab, session: Session): { name: string; heading: 
       subtitle: `Các Bộ môn ${facultyName ? `thuộc ${facultyName}` : 'trong từng Khoa'}, theo dữ liệu của nhà trường`,
     };
   }
+  if (tab === 'school-data') {
+    return { name: 'Dữ liệu các phòng', heading: 'Dữ liệu các phòng', subtitle: 'Nạp lại dữ liệu do các phòng của trường gửi và xem kết quả từng lần' };
+  }
   return {
     name: 'Người dùng và quyền',
     heading: 'Người dùng và quyền',
@@ -30,7 +34,7 @@ function describeTab(tab: AdminTab, session: Session): { name: string; heading: 
   };
 }
 
-export function AdministrationPage({ session, tab, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOwnRightsChange }: {
+export function AdministrationPage({ session, tab, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOpenTab, onOwnRightsChange }: {
   session: Session;
   tab: AdminTab;
   navigation: ReactNode;
@@ -39,12 +43,18 @@ export function AdministrationPage({ session, tab, navigation, navigationLabel, 
   exitDisabled: boolean;
   sessionError: string;
   accountControls?: ReactNode;
+  onOpenTab: (tab: AdminTab) => void;
   onOwnRightsChange: () => Promise<void>;
 }) {
   // Kept here so the filters are still set after a look at another catalogue.
   const [peopleQuery, setPeopleQuery] = useState(emptyPeopleQuery);
   const { role, facultyName } = session.activeAssignment;
   const { name, heading, subtitle } = describeTab(tab, session);
+
+  function showMissingPeople() {
+    setPeopleQuery({ ...emptyPeopleQuery, status: 'MISSING' });
+    onOpenTab('people');
+  }
 
   return <WorkspaceFrame
     className="administration"
@@ -67,6 +77,7 @@ export function AdministrationPage({ session, tab, navigation, navigationLabel, 
       {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
       {tab === 'faculties' && <FacultiesScreen />}
       {tab === 'departments' && <DepartmentsScreen session={session} />}
+      {tab === 'school-data' && <SchoolDataScreen onShowMissingPeople={showMissingPeople} />}
       {tab === 'people' && <PeopleScreen session={session} query={peopleQuery} onQueryChange={setPeopleQuery} onOwnRightsChange={onOwnRightsChange} />}
     </main>
   </WorkspaceFrame>;

@@ -76,6 +76,7 @@ export const landing: RequestedView = { area: 'dashboard' };
 const dashboard: MenuItem = { screen: 'dashboard', label: 'Tổng quan', icon: 'dashboard' };
 const faculties: MenuItem = { screen: 'faculties', label: 'Khoa', icon: 'building' };
 const departments: MenuItem = { screen: 'departments', label: 'Bộ môn', icon: 'branches' };
+const schoolData: MenuItem = { screen: 'school-data', label: 'Dữ liệu các phòng', icon: 'layers' };
 const people: MenuItem = { screen: 'people', label: 'Người dùng và quyền', icon: 'shield' };
 const history: MenuItem = { screen: 'history', label: 'Lịch sử thao tác', icon: 'history' };
 const lecturers: MenuItem = { screen: 'lecturers', label: roleLabels.Lecturer, icon: 'people' };
@@ -109,7 +110,7 @@ const notifications: MenuItem = { screen: 'notifications', label: 'Thông báo',
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
 const adminTabs: Partial<Record<Role, AdminTab[]>> = {
-  Admin: ['faculties', 'departments', 'people'],
+  Admin: ['faculties', 'departments', 'school-data', 'people'],
   Dean: ['departments', 'people'],
 };
 
@@ -118,7 +119,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
   const isAllowed = ({ screen }: MenuItem) => adminTabs[role]?.some(tab => tab === screen) ?? false;
   const groups: MenuGroup[] = [
     { label: 'Tổng quan', items: [dashboard] },
-    { label: 'Danh mục', items: [faculties, departments].filter(isAllowed) },
+    { label: 'Danh mục', items: [faculties, departments, schoolData].filter(isAllowed) },
     {
       label: 'Giảng dạy', items: [
         ...(canSeePlans(activeAssignment) ? [plans, courses] : []), ...(canSeePrograms(activeAssignment) ? [programs] : []),

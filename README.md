@@ -129,15 +129,7 @@ dotnet publish .\backend\Fms.Api\Fms.Api.csproj -c Release -o .\backend\Fms.Api\
 
 Để xem thử bản build frontend, giữ backend chạy và dùng `npm.cmd --prefix .\frontend run preview -- --port 4173 --strictPort`, rồi mở [http://localhost:4173/login](http://localhost:4173/login).
 
-Khi triển khai, phục vụ `frontend/dist/` và API qua cùng một origin HTTPS. Reverse proxy chuyển tiếp `/api/*` về ASP.NET Core và chuyển các route frontend như `/login` hoặc `/administration` về `index.html`. Đặt `AllowedHosts` cho tên miền triển khai, cấu hình forwarded headers từ reverse proxy tin cậy để callback SSO giữ đúng scheme và host, rồi cung cấp cấu hình kết nối qua môi trường máy chủ. Profile `Development` dùng cho chạy cục bộ.
-
-Ví dụ lệnh chạy API đã publish phía sau reverse proxy trên cùng máy:
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Production'
-$env:AllowedHosts = 'fms.ten-mien-cua-ban.vn'
-dotnet .\backend\Fms.Api\bin\publish\Fms.Api.dll --urls http://127.0.0.1:5080
-```
+Cách cài trên máy chủ của trường, cấu hình HTTPS, sao lưu, khôi phục và nâng cấp nằm trong [hướng dẫn vận hành](deploy/README.md).
 
 ## 5. Quy định màu và chữ
 
@@ -177,6 +169,7 @@ Dùng các biến trong [tokens.css](frontend/src/styles/tokens.css) khi viết 
 | `backend/Fms.Api/` | Khởi động, cấu hình và nối các module. |
 | `backend/Modules/` | Mỗi module một thư mục: Khoa và Bộ môn, Tài khoản và quyền. |
 | `backend/Fms.Shared/` | Migration và phần dùng chung. |
+| `deploy/` | Hướng dẫn vận hành và cấu hình mẫu cho web server. |
 | `compose.yaml` | Dịch vụ PostgreSQL cho môi trường phát triển. |
 | `outputs/` | Tài liệu và tệp xuất cục bộ, đã được Git bỏ qua. |
 

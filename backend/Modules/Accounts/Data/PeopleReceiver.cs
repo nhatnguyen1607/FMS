@@ -16,6 +16,9 @@ internal sealed class PeopleReceiver(IAuditLog audit)
         var problems = new List<string>();
         foreach (var lecturer in delivery.Data.Lecturers) await SaveAsync(delivery, lecturer, problems, ct);
         SchoolDataException.ThrowIfAny(problems);
+        await using var mark = delivery.CreateCommand("UPDATE users SET last_received_at=now() WHERE staff_code=ANY(@codes)");
+        mark.Parameters.AddWithValue("codes", delivery.Data.Lecturers.Select(lecturer => lecturer.StaffCode).ToArray());
+        await mark.ExecuteNonQueryAsync(ct);
     }
 
     private async Task SaveAsync(SchoolDelivery delivery, SchoolLecturer lecturer, List<string> problems, CancellationToken ct)

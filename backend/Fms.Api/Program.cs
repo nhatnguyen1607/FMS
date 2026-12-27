@@ -16,7 +16,6 @@ using Fms.Theses;
 using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Fms.Api;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
@@ -28,8 +27,9 @@ if (builder.Environment.IsDevelopment())
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true)
         .AddUserSecrets<Program>(optional: true).AddEnvironmentVariables();
     if (args.Length > 0) builder.Configuration.AddCommandLine(args);
-    builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 }
+builder.AddTrustedProxy();
+builder.AddSessionKeys();
 builder.Services.AddProblemDetails();
 // Development would otherwise answer 500 to a body that cannot be read.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
@@ -48,8 +48,10 @@ var postgres = builder.Configuration.GetConnectionString("Fms");
 var hasDatabase = !string.IsNullOrWhiteSpace(postgres);
 if (hasDatabase)
 {
-    builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(postgres!));
+    builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(ServerSettings.LimitConnections(postgres!)));
     builder.Services.AddSingleton<ISchoolDataSource, SchoolDataFiles>();
+    builder.Services.AddSingleton<SchoolDataReceiver>();
+    builder.Services.AddSingleton<ISchoolDataReceiver>(services => services.GetRequiredService<SchoolDataReceiver>());
     builder.Services.AddSingleton<RecordNameLookup>();
     builder.Services.AddFaculties();
     builder.Services.AddLecturers();
@@ -74,10 +76,13 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
         typeof(NotificationsModule).Assembly, typeof(TeachingModule).Assembly, typeof(ThesesModule).Assembly,
         typeof(ResearchModule).Assembly, typeof(SyllabusesModule).Assembly,
         typeof(EOfficeModule).Assembly, typeof(LabsModule).Assembly, typeof(AdvisingModule).Assembly);
-    await SchoolDataReceiver.ReceiveAsync(app.Services, app.Logger, app.Lifetime.ApplicationStopping);
+    await app.Services.GetRequiredService<SchoolDataReceiver>().ReceiveAtStartAsync();
     await AccountsModule.EnsureFirstAdminAsync(app.Services);
     await AccountsModule.SeedSamplesAsync(app.Services);
 }
+app.WarnAboutMissingSettings();
+app.UseForwardedHeaders();
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();

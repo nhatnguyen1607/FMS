@@ -14,7 +14,7 @@ internal sealed class UserDirectory(NpgsqlDataSource database)
         WHERE (@scope IS NULL OR ({VisibleToDean}))
         AND (@search IS NULL OR strpos(lower(u.full_name),lower(@search))>0
             OR strpos(lower(u.email),lower(@search))>0 OR strpos(lower(u.staff_code),lower(@search))>0)
-        AND (@status IS NULL OR u.status=@status)
+        AND (@status IS NULL OR u.status=@status OR (@status='{UserFilter.Missing}' AND {NoLongerReceived}))
         AND (@department IS NULL OR workplace.id=@department OR EXISTS (
             SELECT 1 FROM assignments held WHERE held.user_id=u.id AND held.department_id=@department
                 AND (@scope IS NULL OR held.faculty_id=@scope)))
@@ -37,6 +37,7 @@ internal sealed class UserDirectory(NpgsqlDataSource database)
             SELECT count(*)::int {MatchingUsers};
             SELECT u.id,u.full_name,u.email,u.staff_code,u.status,u.department_id,
                 EXISTS (SELECT 1 FROM assignments other WHERE other.user_id=u.id AND @scope IS NOT NULL AND other.faculty_id<>@scope),
+                {NoLongerReceived},
                 {AssignmentColumns}
             FROM (SELECT u.* {MatchingUsers} ORDER BY u.full_name,u.id LIMIT @size OFFSET @skip) u
             LEFT JOIN assignments a ON a.user_id=u.id AND (@scope IS NULL OR a.faculty_id=@scope)
@@ -62,8 +63,8 @@ internal sealed class UserDirectory(NpgsqlDataSource database)
             var id = reader.GetGuid(0);
             if (page.Items.Count == 0 || page.Items[^1].Id != id)
                 page.Items.Add(new(id, reader.GetString(1), ReadNullable<string>(reader, 2), ReadNullable<string>(reader, 3),
-                    reader.GetString(4), ReadNullable<Guid?>(reader, 5), reader.GetBoolean(6), []));
-            if (!reader.IsDBNull(7)) page.Items[^1].Assignments.Add(ReadAssignment(reader, 7));
+                    reader.GetString(4), ReadNullable<Guid?>(reader, 5), reader.GetBoolean(6), reader.GetBoolean(7), []));
+            if (!reader.IsDBNull(8)) page.Items[^1].Assignments.Add(ReadAssignment(reader, 8));
         }
         return page;
     }

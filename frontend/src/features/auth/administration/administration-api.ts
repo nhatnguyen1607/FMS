@@ -9,6 +9,9 @@ export const statusLabels = {
   BLOCKED: 'Đã khóa',
 } as const;
 
+/** People who still have rights although the personnel office no longer names them. */
+export const missingLabel = 'Đã rời danh sách';
+
 export type AccountStatus = keyof typeof statusLabels;
 
 export type Account = {
@@ -19,6 +22,7 @@ export type Account = {
   status: AccountStatus;
   departmentId: string | null;
   assignedElsewhere: boolean;
+  noLongerReceived: boolean;
   assignments: Assignment[];
 };
 

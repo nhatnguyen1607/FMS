@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Fms.Catalog;
 using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
@@ -106,7 +109,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
             """;
         Assert.Equal("1 B1 C1,C2 G1 TS s1@example.com,S2 1 0", await ReadAsync<string>(temporary, state));
 
-        const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL";
+        const string history = "SELECT string_agg(action,',' ORDER BY action) FROM audit_logs WHERE user_id IS NULL AND record_type<>'school_data'";
         var recorded = await ReadAsync<string>(temporary, history);
         Assert.Equal("course.received,course.received,department.received,faculty.received,lecturer.titles_received,major.received,program.courses_received,program.outcomes_received,program.received,semester.received,student.received,student.received,user.received,workload.quota_received", recorded);
         await StartAsync(temporary);
@@ -156,7 +159,7 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         await StartAsync(temporary);
         Assert.Equal(0L, await ReadAsync<long>(temporary, """
             SELECT (SELECT count(*) FROM departments)+(SELECT count(*) FROM semesters)+(SELECT count(*) FROM courses)
-                +(SELECT count(*) FROM users)+(SELECT count(*) FROM received_sections)+(SELECT count(*) FROM audit_logs)
+                +(SELECT count(*) FROM users)+(SELECT count(*) FROM received_sections)+(SELECT count(*) FROM audit_logs WHERE record_type<>'school_data')
             """));
     }
 
@@ -218,6 +221,52 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
             SELECT CASE WHEN (SELECT count(*) FROM received_sections)>0 AND (SELECT count(*) FROM departments WHERE name='Bộ môn mẫu')=1
                 AND (SELECT count(*) FROM assignments)>=7 AND NOT EXISTS (SELECT 1 FROM users WHERE email NOT LIKE '%@example.com') THEN 't' ELSE 'f' END
             """));
+    }
+
+    [Fact]
+    public async Task An_admin_loads_again_and_sees_the_mistakes_and_who_left()
+    {
+        const string columns = "staff_code,email,full_name,department_code,academic_rank,degree\n";
+        await using var temporary = await CreateDatabaseAsync();
+        WriteAll();
+        Write("lecturers.csv", columns + "G1,a@example.com,Người Một,B1,,TS\nG2,b@example.com,Người Hai,B1,,\nG3,c@example.com,Người Ba,B1,,");
+        await using var api = new ApiFactory(temporary.ConnectionString, schoolDataFolder: folder.FullName);
+        _ = api.Services;
+        await RunAsync(temporary, """
+            INSERT INTO users (email,full_name) VALUES ('admin@example.com','Người Quản Trị'),('dean@example.com','Người Trưởng Khoa');
+            INSERT INTO assignments (user_id,role) SELECT id,'Admin' FROM users WHERE email='admin@example.com';
+            INSERT INTO assignments (user_id,role,faculty_id) SELECT u.id,'Dean',f.id FROM users u,faculties f WHERE u.email='dean@example.com' AND f.code='K1';
+            INSERT INTO assignments (user_id,role,faculty_id) SELECT u.id,'Lecturer',f.id FROM users u,faculties f WHERE u.staff_code IN ('G1','G2') AND f.code='K1';
+            """);
+        const string person = "SELECT id FROM users WHERE email=";
+        using var admin = api.CreateSignedInBrowser(await ReadAsync<Guid>(temporary, person + "'admin@example.com'"));
+        using var dean = api.CreateSignedInBrowser(await ReadAsync<Guid>(temporary, person + "'dean@example.com'"));
+        const string path = "/api/v1/school-data";
+        Assert.Equal(HttpStatusCode.Forbidden, (await dean.GetAsync(path, Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(dean, HttpMethod.Post, path + "/receive"));
+        Assert.Equal(0, (await GetAsync(admin, path)).GetProperty("missingPeople").GetInt32());
+
+        Write("lecturers.csv", columns + "G1,a@example.com,Người Một,B9,,TS");
+        Assert.Equal(HttpStatusCode.OK, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, path + "/receive"));
+        var last = (await GetAsync(admin, path)).GetProperty("items")[0];
+        Assert.Equal(("Người Quản Trị", 1), (last.GetProperty("person").GetString(), last.GetProperty("problemCount").GetInt32()));
+        Assert.Contains("lecturers.csv dòng 2", last.GetProperty("problems")[0].GetString());
+        Assert.Equal(JsonValueKind.Null, last.GetProperty("received").ValueKind);
+
+        // G2 and G3 left. Only G2 still has rights.
+        Write("lecturers.csv", columns + "G1,a@example.com,Người Một,B1,,TS");
+        Assert.Equal(HttpStatusCode.OK, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, path + "/receive"));
+        var page = await GetAsync(admin, path);
+        Assert.Equal((3, 1), (page.GetProperty("items").GetArrayLength(), page.GetProperty("missingPeople").GetInt32()));
+        Assert.Equal(1, page.GetProperty("items")[0].GetProperty("received").GetProperty("lecturers").GetInt32());
+        var missing = Assert.Single((await GetAsync(admin, "/api/v1/users?status=MISSING")).GetProperty("items").EnumerateArray());
+        Assert.Equal(("G2", true), (missing.GetProperty("staffCode").GetString(), missing.GetProperty("noLongerReceived").GetBoolean()));
+
+        foreach (var file in folder.GetFiles()) file.Delete();
+        Assert.Equal(HttpStatusCode.Conflict, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, path + "/receive"));
+        Assert.Equal(1, (await GetAsync(admin, path)).GetProperty("missingPeople").GetInt32());
+
+        static Task<JsonElement> GetAsync(HttpClient browser, string address) => browser.GetFromJsonAsync<JsonElement>(address, Cancel);
     }
 
     [Fact]

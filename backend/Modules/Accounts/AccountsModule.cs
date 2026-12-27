@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Fms.Accounts;
 
@@ -24,6 +25,7 @@ public static class AccountsModule
             services.AddSingleton<AuditReader>();
             services.AddSingleton<AuditNames>();
             services.AddSingleton<PeopleReceiver>();
+            services.AddSingleton<DeliveryLog>();
         }
     }
 
@@ -34,11 +36,17 @@ public static class AccountsModule
         {
             routes.MapAdministration();
             routes.MapAuditLogs();
+            routes.MapSchoolData();
         }
     }
 
     public static Task ReceiveAsync(IServiceProvider services, SchoolDelivery delivery, CancellationToken ct) =>
         services.GetRequiredService<PeopleReceiver>().ReceiveAsync(delivery, ct);
+
+    /// <summary>Writes what came of a load into the action history.</summary>
+    public static Task RecordDeliveryAsync(IServiceProvider services, NpgsqlConnection connection, NpgsqlTransaction transaction, Actor actor,
+        SchoolDataOutcome outcome, CancellationToken ct) =>
+        services.GetRequiredService<DeliveryLog>().RecordAsync(connection, transaction, actor, outcome, ct);
 
     /// <summary>Gives Admin to the person named by <c>Auth:FirstAdminEmail</c> while the database has no Admin.</summary>
     public static Task EnsureFirstAdminAsync(IServiceProvider services) => FirstAdmin.EnsureAsync(services);

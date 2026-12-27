@@ -1,0 +1,22 @@
+/** The kinds of data that the offices of the school send, in the order FMS takes them in. */
+export const schoolDataLabels: Record<string, string> = {
+  faculties: 'Khoa',
+  departments: 'Bộ môn',
+  semesters: 'Học kỳ',
+  majors: 'Ngành học',
+  courses: 'Học phần',
+  programs: 'Chương trình đào tạo',
+  programCourses: 'Học phần trong chương trình',
+  programOutcomes: 'Chuẩn đầu ra',
+  lecturers: 'Giảng viên',
+  students: 'Sinh viên',
+  studentStatuses: 'Tình trạng sinh viên',
+  sections: 'Lớp học phần',
+  quotas: 'Định mức giờ',
+  studentClasses: 'Lớp sinh viên',
+  classStudents: 'Sinh viên trong lớp',
+  classAdvisers: 'Cố vấn học tập',
+  courseResults: 'Kết quả học phần',
+  studentSemesters: 'Tổng kết học kỳ',
+  scholarships: 'Học bổng',
+};
