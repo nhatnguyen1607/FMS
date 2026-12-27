@@ -1,33 +1,36 @@
 import { describe, expect, test } from 'vitest';
+import type { Problems } from '../../shared/form-problems';
 import { nameNumber } from '../../shared/faculty-numbers';
-import { declarationBody, emptyDeclaration, findDeclarationProblem } from './declaration-form';
+import { declarationBody, emptyDeclaration, checkDeclaration } from './declaration-form';
 import type { Declaration } from './declaration-form';
 import { canDecideOutputs, canDeclare, canExportOutputs, canSeeOutputs } from './research-access';
 import { doiAddress } from './research-api';
 import { emptyOutputsQuery, outputsExportPath, outputsPath } from './research-query';
+
+const firstOf = (problems: Problems): string => Object.values(problems)[0] ?? '';
 
 const pdf = new File(['%PDF-'], 'a.pdf');
 const complete: Declaration = { academicYear: '2026', category: 'SCOPUS', title: ' Tên ', doiOrCode: '', issnIsbn: '', role: 'CO_AUTHOR', totalAuthors: '3' };
 
 describe('declaration', () => {
   test('is complete with the required fields and a file', () => {
-    expect(findDeclarationProblem(complete, pdf, false)).toBe('');
-    expect(findDeclarationProblem(emptyDeclaration('2026'), pdf, false)).toContain('loại công trình');
-    expect(findDeclarationProblem({ ...complete, title: '  ' }, pdf, false)).toContain('tên công trình');
+    expect(firstOf(checkDeclaration(complete, pdf, false))).toBe('');
+    expect(firstOf(checkDeclaration(emptyDeclaration('2026'), pdf, false))).toContain('loại công trình');
+    expect(firstOf(checkDeclaration({ ...complete, title: '  ' }, pdf, false))).toContain('tên công trình');
   });
 
   test('needs a file only when there is no evidence yet', () => {
-    expect(findDeclarationProblem(complete, null, false)).toContain('PDF');
-    expect(findDeclarationProblem(complete, null, true)).toBe('');
-    expect(findDeclarationProblem(complete, new File(['x'], 'a.docx'), true)).toContain('PDF');
+    expect(firstOf(checkDeclaration(complete, null, false))).toContain('PDF');
+    expect(firstOf(checkDeclaration(complete, null, true))).toBe('');
+    expect(firstOf(checkDeclaration(complete, new File(['x'], 'a.docx'), true))).toContain('PDF');
   });
 
   test.each(['', '0', '-1', '2,5', '5001'])('refuses %j authors', totalAuthors => {
-    expect(findDeclarationProblem({ ...complete, totalAuthors }, pdf, false)).toContain('Tổng số tác giả');
+    expect(firstOf(checkDeclaration({ ...complete, totalAuthors }, pdf, false))).toContain('Tổng số tác giả');
   });
 
   test('has a lead author when there is one author', () => {
-    expect(findDeclarationProblem({ ...complete, totalAuthors: '1' }, pdf, false)).toContain('tác giả chính');
+    expect(firstOf(checkDeclaration({ ...complete, totalAuthors: '1' }, pdf, false))).toContain('tác giả chính');
   });
 
   test('sends trimmed fields, and the version only for a correction', () => {

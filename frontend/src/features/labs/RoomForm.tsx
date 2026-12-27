@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { useServerData } from '../../shared/server-data';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
 import type { NamedRef, RoomDetail } from './labs-api';
 import {
   emptyRoomDraft,
-  findRoomProblem,
   roomCreateBody,
   roomDraftOf,
   roomEditBody,
+  checkRoom,
 } from './labs-forms';
 import type { RoomDraft } from './labs-forms';
 
@@ -22,37 +24,43 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
   const isCreate = mode === 'create';
   const faculties = useServerData<NamedRef[]>(isCreate ? '/faculties' : null);
   const [draft, setDraft] = useState<RoomDraft>(() => (edited ? roomDraftOf(edited) : emptyRoomDraft()));
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkRoom(draft, mode));
+  const releaseChanges = useUnsavedForm(draft);
   const [sent, setSent] = useState(false);
 
   function change(changes: Partial<RoomDraft>) {
     setDraft(old => ({ ...old, ...changes }));
-    setProblem('');
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const nextProblem = findRoomProblem(draft, mode);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
     setSent(true);
     void action.run({
       path: edited ? `/labs/rooms/${edited.id}` : '/labs/rooms',
       method: edited ? 'PUT' : 'POST',
       body: edited ? roomEditBody(draft, edited.version) : roomCreateBody(draft),
       success: edited ? 'Đã cập nhật thông tin phòng Lab.' : 'Đã thêm phòng Lab.',
-      onSuccess: onDone,
+      onSuccess: () => {
+        releaseChanges();
+        onDone();
+      },
     });
   }
 
-  return <form className="workspace-panel workspace-form lab-form" noValidate onSubmit={submit}>
+  function cancel() {
+    if (confirmLeaving()) onCancel();
+  }
+
+  return <form className="workspace-panel workspace-form lab-form" ref={form} noValidate onSubmit={submit}>
     <h2>{isCreate ? 'Thêm phòng Lab' : 'Sửa thông tin phòng Lab'}</h2>
     <div className="workspace-form-grid">
       {isCreate ? <label>Khoa
-        <select value={draft.facultyId} disabled={action.busy} onChange={event => change({ facultyId: event.target.value })}>
+        <select value={draft.facultyId} aria-invalid={isWrong(problems.facultyId)} disabled={action.busy} onChange={event => change({ facultyId: event.target.value })}>
           <option value="">Chọn Khoa</option>
           {(faculties.data ?? []).map(faculty => <option value={faculty.id} key={faculty.id}>{faculty.name}</option>)}
         </select>
+        <FieldProblem text={problems.facultyId} />
       </label> : <label>Khoa
         <input type="text" value={edited?.faculty.name ?? ''} disabled />
       </label>}
@@ -62,7 +70,9 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
           maxLength={50}
           value={draft.code}
           disabled={!isCreate || action.busy}
+          aria-invalid={isWrong(problems.code)}
           onChange={event => change({ code: event.target.value })} />
+        <FieldProblem text={problems.code} />
       </label>
       <label>Tên phòng
         <input
@@ -70,7 +80,9 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
           maxLength={150}
           value={draft.name}
           disabled={action.busy}
+          aria-invalid={isWrong(problems.name)}
           onChange={event => change({ name: event.target.value })} />
+        <FieldProblem text={problems.name} />
       </label>
       <label>Sức chứa (chỗ)
         <input
@@ -80,7 +92,9 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
           inputMode="numeric"
           value={draft.capacity}
           disabled={action.busy}
+          aria-invalid={isWrong(problems.capacity)}
           onChange={event => change({ capacity: event.target.value })} />
+        <FieldProblem text={problems.capacity} />
       </label>
     </div>
     {!isCreate && <p className="workspace-hint">Mã phòng và Khoa không thể thay đổi sau khi tạo vì thời khóa biểu tra cứu phòng theo mã.</p>}
@@ -93,13 +107,12 @@ export function RoomForm({ mode, edited, action, onDone, onCancel }: {
       <span>Đang dùng</span>
     </label>
     {faculties.error && <p className="workspace-notice tone-danger" role="alert">{faculties.error}</p>}
-    {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-    {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>
         {isCreate ? 'Thêm phòng' : 'Lưu thay đổi'}
       </button>
-      <button className="workspace-button" type="button" disabled={action.busy} onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" disabled={action.busy} onClick={cancel}>Hủy</button>
     </div>
   </form>;
 }

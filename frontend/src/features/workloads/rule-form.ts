@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { formatNumber } from '../../shared/format-number';
 import { nameNumber, researchCategories, researchHoursPrefix } from '../../shared/faculty-numbers';
 import type { FacultyRule, RuleValue } from './workloads-api';
@@ -64,33 +66,41 @@ export function parseNumber(text: string): number | null {
 /** Emptying numbers that were saved is a change, an untouched empty form is not. */
 export const hasNothingToSave = (saved: readonly FacultyRule[], rules: readonly RuleInput[]): boolean => saved.length === 0 && rules.length === 0;
 
-/** The numbers to send, or what is wrong. An empty field means that the number is not decided. */
-export function readRules({ values, sizes }: RuleForm): { rules: RuleInput[]; problem: string } {
-  const refuse = (problem: string) => ({ rules: [], problem });
+/** The place of a problem of the size tier at this position, as opposed to the code of a number. */
+export const tierField = (index: number, part: keyof SizeTier) => `${sizeCode}-${index}-${part}`;
+
+/** The numbers to send and what is wrong by the code of the number. An empty field means that the number is not decided. */
+export function readRules({ values, sizes }: RuleForm): { rules: RuleInput[]; problems: Problems } {
+  const checks: Record<string, string | false> = {};
   const rules: RuleInput[] = [];
   for (const field of fields.filter(({ code }) => code !== sizeCode)) {
     const text = values[field.code]?.trim() ?? '';
     if (text === '') continue;
     const value = parseAllowed(text, field);
-    if (value === null) return refuse(describeBounds(field));
-    rules.push({ code: field.code, value });
+    if (value === null) checks[field.code] = describeBounds(field);
+    else rules.push({ code: field.code, value });
   }
   const weights = rules.filter(({ code }) => weightCodes.includes(code));
   // Whole hundredths, because decimals such as 33,3 do not add up exactly.
   const total = weights.reduce((sum, { value }) => sum + Math.round(value * 100), 0);
-  if (weights.length > 0 && (weights.length < weightCodes.length || total !== 10000)) return refuse('Hãy nhập đủ ba trọng số điểm khóa luận, tổng đúng 100%.');
-
-  if (sizes.every(({ value }) => value.trim() === '')) return { rules, problem: '' };
-  const field = fields.find(({ code }) => code === sizeCode)!;
-  for (const [index, size] of sizes.entries()) {
-    const min = /^\d{1,4}$/.test(size.from.trim()) ? Number(size.from) : null;
-    const value = parseAllowed(size.value, field);
-    if (value === null) return refuse(describeBounds(field));
-    if (min === null || min > 1000 || (index === 0 ? min !== 0 : min <= Number(sizes[index - 1].from)))
-      return refuse('Mỗi bậc sĩ số phải bắt đầu từ một số nguyên lớn hơn bậc trước, tối đa 1.000 sinh viên.');
-    rules.push({ code: sizeCode, min, value });
+  if (!weightCodes.some(code => checks[code]) && weights.length > 0 && (weights.length < weightCodes.length || total !== 10000)) {
+    const place = weightCodes.find(code => !weights.some(weight => weight.code === code)) ?? weightCodes[0];
+    checks[place] = 'Hãy nhập đủ ba trọng số điểm khóa luận, tổng đúng 100%.';
   }
-  return { rules, problem: '' };
+
+  if (sizes.some(({ value }) => value.trim() !== '')) {
+    const field = fields.find(({ code }) => code === sizeCode)!;
+    for (const [index, size] of sizes.entries()) {
+      const min = /^\d{1,4}$/.test(size.from.trim()) ? Number(size.from) : null;
+      const value = parseAllowed(size.value, field);
+      if (value === null) checks[tierField(index, 'value')] = describeBounds(field);
+      if (min === null || min > 1000 || (index === 0 ? min !== 0 : min <= Number(sizes[index - 1].from)))
+        checks[tierField(index, 'from')] = 'Mỗi bậc sĩ số phải bắt đầu từ một số nguyên lớn hơn bậc trước, tối đa 1.000 sinh viên.';
+      else if (value !== null) rules.push({ code: sizeCode, min, value });
+    }
+  }
+  const problems = listProblems(checks);
+  return { rules: Object.keys(problems).length > 0 ? [] : rules, problems };
 }
 
 function parseAllowed(text: string, { smallest, largest, whole }: RuleField): number | null {

@@ -19,7 +19,9 @@ export function RoomStateBadge({ inUse }: { inUse: boolean }) {
   return <StatusBadge tone={tone}>{label}</StatusBadge>;
 }
 
-export function EquipmentConditionBadge({ condition }: { condition: EquipmentCondition }) {
+/** Equipment that somebody reported is not shown as working before the report is done. */
+export function EquipmentConditionBadge({ condition, openReports = 0 }: { condition: EquipmentCondition; openReports?: number }) {
+  if (condition === 'WORKING' && openReports > 0) return <StatusBadge tone="warning">Đang được báo hỏng</StatusBadge>;
   const { label, tone } = equipmentConditions[condition];
   return <StatusBadge tone={tone}>{label}</StatusBadge>;
 }

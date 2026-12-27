@@ -13,6 +13,7 @@ export function StudentPicker<T extends StudentItem>({
   path,
   emptyText,
   disabled = false,
+  problem,
   onPick,
   renderSelectedExtra,
   renderOptionExtra,
@@ -21,6 +22,7 @@ export function StudentPicker<T extends StudentItem>({
   path: (search: string) => string;
   emptyText: string;
   disabled?: boolean;
+  problem?: string;
   onPick: (student: T | null) => void;
   renderSelectedExtra?: (student: T) => ReactNode;
   renderOptionExtra?: (student: T) => ReactNode;
@@ -31,19 +33,21 @@ export function StudentPicker<T extends StudentItem>({
       <button className="workspace-button" type="button" disabled={disabled} onClick={() => onPick(null)}>Chọn sinh viên khác</button>
     </div>;
   }
-  return <StudentSearch path={path} emptyText={emptyText} disabled={disabled} onPick={onPick} renderOptionExtra={renderOptionExtra} />;
+  return <StudentSearch path={path} emptyText={emptyText} disabled={disabled} problem={problem} onPick={onPick} renderOptionExtra={renderOptionExtra} />;
 }
 
 function StudentSearch<T extends StudentItem>({
   path,
   emptyText,
   disabled,
+  problem,
   onPick,
   renderOptionExtra,
 }: {
   path: (search: string) => string;
   emptyText: string;
   disabled: boolean;
+  problem: string | undefined;
   onPick: (student: T) => void;
   renderOptionExtra?: (student: T) => ReactNode;
 }) {
@@ -52,7 +56,7 @@ function StudentSearch<T extends StudentItem>({
   const students = useServerData<T[]>(path(search));
 
   return <div className="student-picker">
-    <SearchFilter label="Sinh viên" placeholder="Tên hoặc mã sinh viên" value={text} onChange={setText} />
+    <SearchFilter label="Sinh viên" placeholder="Tên hoặc mã sinh viên" value={text} problem={problem} onChange={setText} />
     <SourceErrors sources={[students]} />
     {!students.data && students.loading && <LoadingPanel />}
     {students.data?.length === 0 && <p className="workspace-hint">{emptyText}</p>}

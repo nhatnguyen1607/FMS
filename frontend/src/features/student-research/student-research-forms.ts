@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { findPdfProblem } from '../../shared/pdf-file';
 import type { ProjectResult } from '../../shared/student-research-words';
 import type { StudentItem } from '../../shared/StudentPicker';
@@ -77,23 +79,21 @@ export function chooseProjectLeader(members: readonly ProjectMemberDraft[], stud
   return members.map(member => ({ ...member, isLeader: member.id === studentId }));
 }
 
-export function findProjectProblem(draft: ProjectDraft, today: string): string {
-  if (!/^\d{4}$/.test(draft.academicYear)) return 'Hãy chọn năm học.';
+function checkMembers(members: readonly ProjectMemberDraft[]): string {
+  if (members.length < 1) return 'Hãy thêm ít nhất một sinh viên vào nhóm.';
+  if (members.length > maxMembers) return `Nhóm tối đa ${maxMembers} sinh viên.`;
+  if (new Set(members.map(member => member.id)).size !== members.length) return 'Mỗi sinh viên chỉ có một lần trong nhóm.';
+  return members.filter(member => member.isLeader).length === 1 ? '' : 'Nhóm cần đúng một trưởng nhóm.';
+}
+
+export function checkProject(draft: ProjectDraft, today: string): Problems<keyof ProjectDraft> {
   const titleLength = collapseSpaces(draft.title).length;
-  if (titleLength < minTitleLength || titleLength > maxTitleLength) {
-    return `Tên đề tài phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`;
-  }
-  if (!draft.dueOn) return 'Hãy chọn hạn nghiệm thu.';
-  if (draft.dueOn < today) return 'Hạn nghiệm thu phải từ hôm nay trở đi.';
-  if (draft.members.length < 1) return 'Hãy thêm ít nhất một sinh viên vào nhóm.';
-  if (draft.members.length > maxMembers) return `Nhóm tối đa ${maxMembers} sinh viên.`;
-  if (new Set(draft.members.map(member => member.id)).size !== draft.members.length) {
-    return 'Mỗi sinh viên chỉ có một lần trong nhóm.';
-  }
-  if (draft.members.filter(member => member.isLeader).length !== 1) {
-    return 'Nhóm cần đúng một trưởng nhóm.';
-  }
-  return '';
+  return listProblems({
+    academicYear: !/^\d{4}$/.test(draft.academicYear) && 'Hãy chọn năm học.',
+    title: (titleLength < minTitleLength || titleLength > maxTitleLength) && `Tên đề tài phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`,
+    dueOn: !draft.dueOn ? 'Hãy chọn hạn nghiệm thu.' : draft.dueOn < today && 'Hạn nghiệm thu phải từ hôm nay trở đi.',
+    members: checkMembers(draft.members),
+  });
 }
 
 export function projectCreateBody(draft: ProjectDraft) {
@@ -171,23 +171,20 @@ export function isConferenceDirty(
     || file !== null;
 }
 
-export function findConferenceProblem(
+export function checkConference(
   draft: ConferenceDraft,
   today: string,
   file: Pick<File, 'name' | 'size'> | null,
   mode: 'create' | 'edit',
-): string {
+): Problems<keyof ConferenceDraft | 'file'> {
   const nameLength = collapseSpaces(draft.name).length;
-  if (nameLength < minTitleLength || nameLength > maxTitleLength) {
-    return `Tên hội thảo phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`;
-  }
-  if (!draft.heldOn) return 'Hãy chọn ngày tổ chức.';
-  if (draft.heldOn < today) return 'Ngày tổ chức phải từ hôm nay trở đi.';
   const placeLength = collapseSpaces(draft.place).length;
-  if (placeLength < minPlaceLength || placeLength > maxPlaceLength) {
-    return `Địa điểm phải từ ${minPlaceLength} đến ${maxPlaceLength} ký tự.`;
-  }
-  return mode === 'create' || file !== null ? findPdfProblem(file) : '';
+  return listProblems({
+    name: (nameLength < minTitleLength || nameLength > maxTitleLength) && `Tên hội thảo phải từ ${minTitleLength} đến ${maxTitleLength} ký tự.`,
+    heldOn: !draft.heldOn ? 'Hãy chọn ngày tổ chức.' : draft.heldOn < today && 'Ngày tổ chức phải từ hôm nay trở đi.',
+    place: (placeLength < minPlaceLength || placeLength > maxPlaceLength) && `Địa điểm phải từ ${minPlaceLength} đến ${maxPlaceLength} ký tự.`,
+    file: (mode === 'create' || file !== null) && findPdfProblem(file),
+  });
 }
 
 export function conferenceFormBody(

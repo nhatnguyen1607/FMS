@@ -6,6 +6,7 @@ import { changeFilters } from '../../shared/list-query';
 import type { Page } from '../../shared/list-query';
 import { DepartmentFilter, FilterBar } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
+import { OtherSemesters } from '../../shared/OtherSemesters';
 import { reviewStatuses } from '../../shared/review-statuses';
 import type { ReviewStatus } from '../../shared/review-statuses';
 import { ReviewStatusBadge } from '../../shared/ReviewStatus';
@@ -87,9 +88,12 @@ export function CouncilsScreen({ active, query, onQueryChange, onOpen }: {
           <CouncilsTable councils={councils.data.items} showSemester={semesterId === ''} onOpen={onOpen} />
           <Pager data={councils.data} page={query.page} noun={noun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{hidesPartOfSemester(query) ? 'Không có hội đồng nào khớp bộ lọc.'
-          : isHead ? 'Học kỳ này chưa có hội đồng. Chọn Lập hội đồng khi đã có khóa luận đạt kiểm tra đạo văn.'
-          : 'Học kỳ này chưa có hội đồng. Trưởng Bộ môn lập hội đồng khi có khóa luận đạt kiểm tra đạo văn.'}</p>}
+        : <>
+          <p className="workspace-empty">{hidesPartOfSemester(query) ? 'Không có hội đồng nào khớp bộ lọc.'
+            : isHead ? 'Học kỳ này chưa có hội đồng. Chọn Lập hội đồng khi đã có khóa luận đạt kiểm tra đạo văn.'
+            : 'Học kỳ này chưa có hội đồng. Trưởng Bộ môn lập hội đồng khi có khóa luận đạt kiểm tra đạo văn.'}</p>
+          {query.semesterId !== '' && <OtherSemesters path={councilsPath({ ...query, semesterId: '', page: 1 })} noun={noun} onShow={() => change({ semesterId: '' })} />}
+        </>}
     </section>}
     {!councils.data && councils.error === '' && <LoadingPanel />}
   </>;

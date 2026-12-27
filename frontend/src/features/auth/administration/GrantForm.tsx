@@ -5,6 +5,7 @@ import type { Role } from '../../../shared/roles';
 import { useServerData } from '../../../shared/server-data';
 import { portfolioLabels } from '../../../shared/session';
 import type { Portfolio } from '../../../shared/session';
+import { confirmLeaving, useUnsavedForm } from '../../../shared/unsaved-changes';
 import type { Account, AccountPage, Department, Faculty } from './administration-api';
 import { buildGrantRequest, findHolders, holdersPath, isGrantComplete, ownDepartmentIn } from './grant-request';
 import type { GrantChoice } from './grant-request';
@@ -21,6 +22,7 @@ export function GrantForm({ account, faculties, departments, busy, onSubmit, onC
     const facultyId = departments.find(department => department.id === account.departmentId)?.facultyId ?? '';
     return { role: 'Lecturer', facultyId, departmentId: ownDepartmentIn(facultyId, account, departments), portfolio: 'training' };
   });
+  useUnsavedForm(choice);
   const { role, facultyId } = choice;
   const people = useServerData<AccountPage>(holdersPath(choice));
   const holders = findHolders(people.data?.items ?? [], account.id, choice);
@@ -64,7 +66,7 @@ export function GrantForm({ account, faculties, departments, busy, onSubmit, onC
     </p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy || !isGrantComplete(choice)}>Cấp quyền</button>
-      <button className="workspace-button" type="button" onClick={onClose} disabled={busy}>Đóng</button>
+      <button className="workspace-button" type="button" onClick={() => { if (confirmLeaving()) onClose(); }} disabled={busy}>Đóng</button>
     </div>
   </form>;
 }

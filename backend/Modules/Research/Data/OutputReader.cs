@@ -17,14 +17,19 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         CASE {ResearchSql.Status} WHEN '{OutputStatus.Pending}' THEN o.updated_at WHEN '{OutputStatus.Verified}' THEN o.verified_at END
         """;
 
+    /// <summary>The person has to check or approve this output now. Nobody decides about their own.</summary>
+    private static readonly string MayDecide = $"""
+        (f.id=@scope_faculty AND NOT {ResearchSql.IsAuthor("author.lecturer_id=@me")}
+            AND ((@verify AND {ResearchSql.Status}='{OutputStatus.Pending}') OR (@approve AND {ResearchSql.Status}='{OutputStatus.Verified}')))
+        """;
+
     private static readonly string Matching = $"""
         FROM research_outputs o JOIN users declarer ON declarer.id=o.declared_by
         LEFT JOIN faculties f ON f.id={ResearchSql.OutputFaculty}
         WHERE {ResearchSql.InScope} AND (NOT @mine OR {ResearchSql.IsAuthor("author.lecturer_id=@me")})
         AND (@year IS NULL OR o.academic_year=@year) AND (@category IS NULL OR o.category=@category
             OR (@category='INDEXED' AND o.category IN ('ISI_Q12','ISI_Q34','SCOPUS')))
-        AND (NOT @waiting OR (f.id=@scope_faculty AND NOT {ResearchSql.IsAuthor("author.lecturer_id=@me")}
-            AND ((@verify AND {ResearchSql.Status}='{OutputStatus.Pending}') OR (@approve AND {ResearchSql.Status}='{OutputStatus.Verified}'))))
+        AND (NOT @waiting OR {MayDecide})
         AND (@faculty IS NULL OR {ResearchSql.IsAuthor($"{HomeFaculty.Of("author.lecturer_id")}=@faculty")})
         AND (@department IS NULL OR {ResearchSql.IsAuthor(ResearchSql.BelongsTo("author.lecturer_id", "@department"))})
         AND (@search IS NULL OR o.title ILIKE @search OR o.doi_or_code ILIKE @search
@@ -47,7 +52,7 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
         await using var command = new NpgsqlCommand($"""
             SELECT {string.Join(',', OutputStatus.All.Select(status => $"count(*) FILTER (WHERE {ResearchSql.Status}='{status}')::int"))} {Matching};
             SELECT count(*)::int {listed};
-            SELECT {SummaryColumns} {listed}
+            SELECT {SummaryColumns},coalesce({MayDecide},false) {listed}
             ORDER BY CASE WHEN @waiting THEN {WaitingSince} END,o.academic_year DESC,o.created_at DESC,o.id LIMIT @size OFFSET @skip
             """, connection);
         ResearchSql.AddScope(command, scope);
@@ -75,7 +80,7 @@ internal sealed class OutputReader(NpgsqlDataSource database, ITeachingStandards
             await reader.ReadAsync(ct);
             total = reader.GetInt32(0);
             await reader.NextResultAsync(ct);
-            while (await reader.ReadAsync(ct)) outputs.Add(ReadSummary(reader));
+            while (await reader.ReadAsync(ct)) outputs.Add(ReadSummary(reader) with { MayDecide = reader.GetBoolean(SummaryWidth) });
         }
         return new(filter.OnlyOwn ? await AddOwnHoursAsync(connection, outputs, scope, ct) : outputs, total, filter.Page, filter.PageSize, counts);
     }

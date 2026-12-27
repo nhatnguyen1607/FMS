@@ -47,7 +47,9 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
                     var since = item.GetProperty("waitingSince");
                     Assert.Equal(item.GetProperty("status").GetString() is "PENDING" or "VERIFIED",
                         since.ValueKind == System.Text.Json.JsonValueKind.String);
-                    if (can.GetProperty("verify").GetBoolean() || can.GetProperty("approve").GetBoolean())
+                    var decides = can.GetProperty("verify").GetBoolean() || can.GetProperty("approve").GetBoolean();
+                    Assert.Equal(decides, item.GetProperty("mayDecide").GetBoolean());
+                    if (decides)
                         expected.Add((id, since.GetDateTimeOffset()));
                 }
                 var waiting = await GetAsync(browser, path + "&waiting=true");

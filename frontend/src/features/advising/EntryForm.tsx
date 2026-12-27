@@ -3,14 +3,16 @@ import type { FormEvent } from 'react';
 import { advisingEntryKindLabels } from './advising-words';
 import type { AdvisingEntryKind } from './advising-words';
 import { DateInput } from '../../shared/DateInput';
+import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { nameWithCode } from '../../shared/names';
 import { todayText } from '../../shared/semesters';
 import { StudentPicker } from '../../shared/StudentPicker';
 import { confirmLeaving, useUnsavedChanges } from '../../shared/unsaved-changes';
+import { UploadProgress } from '../../shared/UploadProgress';
 import type { useAction } from '../../shared/use-action';
 import { formatFileSize } from './advising-api';
 import type { AdvisingEntryDetail, ClassRef, EntryCreateResult, StudentRef } from './advising-api';
-import { emptyEntryDraft, entryDraftOf, entryFormBody, findEntryProblem, isEntryDirty } from './advising-form';
+import { checkEntry, emptyEntryDraft, entryDraftOf, entryFormBody, isEntryDirty } from './advising-form';
 import type { EntryDraft } from './advising-form';
 
 export function EntryForm({
@@ -44,7 +46,7 @@ export function EntryForm({
   const [draft, setDraft] = useState<EntryDraft>(initialDraft);
   const [file, setFile] = useState<File | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(checkEntry(draft, today, file));
   const [sent, setSent] = useState(false);
   const releaseChanges = useUnsavedChanges(isEntryDirty(initialDraft, draft, file, removeFile));
 
@@ -53,12 +55,10 @@ export function EntryForm({
 
   function change(changes: Partial<EntryDraft>) {
     setDraft(old => ({ ...old, ...changes }));
-    setProblem('');
   }
 
   function changeClass(classId: string) {
     setDraft(old => ({ ...old, classId, student: null }));
-    setProblem('');
   }
 
   function changeKind(kind: AdvisingEntryKind) {
@@ -67,14 +67,11 @@ export function EntryForm({
       kind,
       student: kind === 'COUNSELLING' ? old.student : null,
     }));
-    setProblem('');
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const nextProblem = findEntryProblem(draft, today, file);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
 
     const body = entryFormBody(draft, {
       mode,
@@ -116,7 +113,7 @@ export function EntryForm({
     ? `Biên bản PDF mới, bỏ trống để giữ ${edited.file.name} (${formatFileSize(edited.file.size)})`
     : 'Biên bản PDF (không bắt buộc)';
 
-  return <form className="workspace-panel workspace-form advising-form" noValidate onSubmit={submit}>
+  return <form className="workspace-panel workspace-form advising-form" ref={form} noValidate onSubmit={submit}>
     <h2>{heading}</h2>
 
     <div className="workspace-form-grid">
@@ -127,12 +124,13 @@ export function EntryForm({
         </div>
       ) : (
         <label>Lớp sinh viên
-          <select value={draft.classId} disabled={action.busy} onChange={event => changeClass(event.target.value)}>
+          <select value={draft.classId} aria-invalid={isWrong(problems.classId)} disabled={action.busy} onChange={event => changeClass(event.target.value)}>
             <option value="">Chọn lớp sinh viên</option>
             {classOptions.map(item => (
               <option value={item.id} key={item.id}>Lớp {item.code}</option>
             ))}
           </select>
+          <FieldProblem text={problems.classId} />
         </label>
       )}
 
@@ -155,6 +153,7 @@ export function EntryForm({
           max={today}
           value={draft.heldOn}
           disabled={action.busy}
+          problem={problems.heldOn}
           onChange={day => change({ heldOn: day })} />
       </label>
     </div>
@@ -172,6 +171,7 @@ export function EntryForm({
           path={search => `/advising/classes/${draft.classId}/students?${new URLSearchParams({ search })}`}
           emptyText="Không có sinh viên phù hợp trong lớp này."
           disabled={action.busy}
+          problem={problems.student}
           onPick={student => change({ student })} />
       ) : (
         <p className="workspace-hint">Hãy chọn lớp sinh viên trước khi chọn sinh viên cần tư vấn.</p>
@@ -184,7 +184,9 @@ export function EntryForm({
         maxLength={5000}
         value={draft.content}
         disabled={action.busy}
+        aria-invalid={isWrong(problems.content)}
         onChange={event => change({ content: event.target.value })} />
+      <FieldProblem text={problems.content} />
     </label>
 
     <label>Hướng xử lý (không bắt buộc)
@@ -193,7 +195,9 @@ export function EntryForm({
         maxLength={2000}
         value={draft.followUp}
         disabled={action.busy}
+        aria-invalid={isWrong(problems.followUp)}
         onChange={event => change({ followUp: event.target.value })} />
+      <FieldProblem text={problems.followUp} />
     </label>
 
     <label>{fileLabel}
@@ -205,8 +209,9 @@ export function EntryForm({
           const nextFile = event.target.files?.[0] ?? null;
           setFile(nextFile);
           if (nextFile) setRemoveFile(false);
-          setProblem('');
-        }} />
+        }}
+        aria-invalid={isWrong(problems.file)} />
+      <FieldProblem text={problems.file} />
     </label>
 
     {edited?.file && !file && (
@@ -220,9 +225,9 @@ export function EntryForm({
       </label>
     )}
 
-    {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-    {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
 
+    <UploadProgress />
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy}>
         {mode === 'edit' ? 'Lưu thay đổi' : 'Lưu ghi nhận'}

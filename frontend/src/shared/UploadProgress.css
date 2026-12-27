@@ -1,0 +1,4 @@
+.upload-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-tight) 12px; }
+.upload-progress progress { grid-column: 1; width: 100%; height: 8px; accent-color: var(--color-primary); }
+.upload-progress p { grid-column: 1; color: var(--color-text); font-variant-numeric: tabular-nums; }
+.upload-progress button { grid-column: 2; grid-row: 1 / span 2; }

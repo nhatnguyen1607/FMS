@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { DateInput } from '../../shared/DateInput';
+import { FieldProblem, GroupProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { nameWithCode } from '../../shared/names';
 import { SourceErrors } from '../../shared/ScreenMessages';
 import { academicYearName, academicYears, currentSemester, todayText } from '../../shared/semesters';
@@ -13,9 +14,9 @@ import type { useAction } from '../../shared/use-action';
 import type { CreateResult, StudentProjectDetail } from './student-research-api';
 import {
   addProjectMember,
+  checkProject,
   chooseProjectLeader,
   emptyProjectDraft,
-  findProjectProblem,
   isProjectDirty,
   projectCreateBody,
   projectDraftOf,
@@ -37,7 +38,7 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
     edited ? projectDraftOf(edited) : emptyProjectDraft()
   ));
   const [draft, setDraft] = useState<ProjectDraft>(initialDraft);
-  const [problem, setProblem] = useState('');
+  const [refusedMember, setRefusedMember] = useState('');
   const [sent, setSent] = useState(false);
 
   const semesterYears = academicYears(semesters.data ?? []);
@@ -48,24 +49,26 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
     edited?.academicYear ?? currentSemester(semesters.data ?? [], today)?.academicYear ?? years[0] ?? '',
   );
   const effectiveYear = draft.academicYear || defaultYear;
+  const normalized: ProjectDraft = { ...draft, academicYear: effectiveYear };
+  const { form, problems, check } = useFormProblems(checkProject(normalized, today));
   const releaseChanges = useUnsavedChanges(isProjectDirty(initialDraft, draft, defaultYear));
   const pickedIds = new Set(draft.members.map(member => member.id));
   const withoutYears = mode === 'create' && semesters.data !== null && years.length === 0;
 
   function change(changes: Partial<ProjectDraft>) {
     setDraft(old => ({ ...old, ...changes }));
-    setProblem('');
+    setRefusedMember('');
   }
 
   function pickStudent(student: StudentItem | null) {
     if (!student) return;
     if (draft.members.length >= 20 && !pickedIds.has(student.id)) {
-      setProblem('Nhóm tối đa 20 sinh viên.');
+      setRefusedMember('Nhóm tối đa 20 sinh viên.');
       return;
     }
     const result = addProjectMember(draft.members, student);
     if (result.duplicate) {
-      setProblem('Mỗi sinh viên chỉ có một lần trong nhóm.');
+      setRefusedMember('Mỗi sinh viên chỉ có một lần trong nhóm.');
       return;
     }
     change({ members: result.members });
@@ -73,10 +76,7 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const normalized: ProjectDraft = { ...draft, academicYear: effectiveYear };
-    const nextProblem = findProjectProblem(normalized, today);
-    setProblem(nextProblem);
-    if (nextProblem) return;
+    if (!check()) return;
 
     setSent(true);
     if (edited) {
@@ -108,7 +108,7 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
     if (confirmLeaving()) onCancel();
   }
 
-  return <form className="workspace-panel workspace-form sr-form" noValidate onSubmit={submit}>
+  return <form className="workspace-panel workspace-form sr-form" ref={form} noValidate onSubmit={submit}>
     <h2>{mode === 'edit' ? 'Sửa đề tài' : 'Đăng ký đề tài'}</h2>
     <SourceErrors sources={[semesters]} />
     {withoutYears && (
@@ -119,17 +119,20 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
       <label>Năm học
         <select
           value={effectiveYear}
+          aria-invalid={isWrong(problems.academicYear)}
           disabled={action.busy || years.length === 0}
           onChange={event => change({ academicYear: event.target.value })}>
           {years.length === 0 && <option value="">Chưa có năm học</option>}
           {years.map(year => <option value={String(year)} key={year}>{academicYearName(year)}</option>)}
         </select>
+        <FieldProblem text={problems.academicYear} />
       </label>
       <label>Hạn nghiệm thu
         <DateInput
           min={today}
           value={draft.dueOn}
           disabled={action.busy}
+          problem={problems.dueOn}
           onChange={day => change({ dueOn: day })} />
       </label>
     </div>
@@ -141,7 +144,9 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
         value={draft.title}
         disabled={action.busy}
         placeholder="Nhập tên đề tài sinh viên nghiên cứu"
+        aria-invalid={isWrong(problems.title)}
         onChange={event => change({ title: event.target.value })} />
+      <FieldProblem text={problems.title} />
     </label>
 
     <div className="sr-members-group">
@@ -189,10 +194,10 @@ export function ProjectForm({ mode, edited, action, onDone, onCancel }: {
         disabled={action.busy}
         renderOptionExtra={student => pickedIds.has(student.id) ? <span className="workspace-muted">Đã thêm</span> : null}
         onPick={pickStudent} />
+      <GroupProblem text={refusedMember || problems.members} />
     </div>
 
-    {problem && <p className="workspace-field-error" role="alert">{problem}</p>}
-    {sent && !problem && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
 
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={action.busy || withoutYears}>

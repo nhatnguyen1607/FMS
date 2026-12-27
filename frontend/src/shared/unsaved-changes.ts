@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { confirmLeavingUpload, readUpload } from './uploads';
 
 export const unsavedChangesMessage = 'Nội dung đang soạn chưa được lưu. Bạn có muốn rời đi không?';
 
@@ -19,8 +20,9 @@ export function registerUnsavedChanges(): () => void {
   };
 }
 
-/** Asks only when a form has text that is not saved. */
+/** Asks only when a form has text that is not saved or a file is on its way, and then asks once. */
 export function confirmLeaving(): boolean {
+  if (readUpload()) return confirmLeavingUpload();
   return unsavedForms.size === 0 || window.confirm(unsavedChangesMessage);
 }
 
@@ -33,4 +35,11 @@ export function useUnsavedChanges(dirty: boolean): () => void {
     return () => release.current();
   }, [dirty]);
   return useCallback(() => release.current(), []);
+}
+
+/** Guards a form from its first change on. `values` is everything that the person can type or choose, a file by its name. */
+export function useUnsavedForm(values: unknown): () => void {
+  const text = JSON.stringify(values);
+  const [untouched] = useState(text);
+  return useUnsavedChanges(text !== untouched);
 }

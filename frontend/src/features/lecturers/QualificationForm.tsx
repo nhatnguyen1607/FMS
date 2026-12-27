@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import { certificateKindLabels } from './lecturers-api';
 import type { CertificateKind } from './lecturers-api';
 import { checkQualification, textMaxLength } from './qualification-form';
@@ -17,6 +18,7 @@ export function QualificationForm({ group, initialValues, submitLabel, busy, onS
 }) {
   const { noun, titleLabel, detailLabel } = qualificationGroups[group];
   const [values, setValues] = useState(initialValues);
+  useUnsavedForm(values);
   const [errors, setErrors] = useState<QualificationErrors>({});
 
   function change(changes: Partial<QualificationValues>) {
@@ -55,7 +57,7 @@ export function QualificationForm({ group, initialValues, submitLabel, busy, onS
     </div>
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy}>{submitLabel}</button>
-      <button className="workspace-button" type="button" disabled={busy} onClick={onCancel}>Hủy</button>
+      <button className="workspace-button" type="button" disabled={busy} onClick={() => { if (confirmLeaving()) onCancel(); }}>Hủy</button>
     </div>
   </form>;
 }

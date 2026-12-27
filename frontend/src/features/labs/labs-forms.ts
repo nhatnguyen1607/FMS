@@ -1,3 +1,5 @@
+import { listProblems } from '../../shared/form-problems';
+import type { Problems } from '../../shared/form-problems';
 import { periods } from '../../shared/timetable';
 import type { BookingDetail, EquipmentCondition, EquipmentItem, RoomDetail } from './labs-api';
 
@@ -14,6 +16,11 @@ function readPositiveInteger(text: string): number | null {
   if (!/^\d+$/.test(trimmed)) return null;
   const value = Number(trimmed);
   return Number.isSafeInteger(value) && value >= 1 ? value : null;
+}
+
+function hasLength(text: string, shortest: number, longest: number): boolean {
+  const { length } = text.trim();
+  return length >= shortest && length <= longest;
 }
 
 export type RoomDraft = {
@@ -38,18 +45,13 @@ export function roomDraftOf(room: Pick<RoomDetail, 'faculty' | 'code' | 'name' |
   };
 }
 
-export function findRoomProblem(draft: RoomDraft, mode: 'create' | 'edit'): string {
-  if (mode === 'create') {
-    if (!draft.facultyId) return 'Hãy chọn Khoa.';
-    const codeLength = draft.code.trim().length;
-    if (codeLength < 1 || codeLength > maxCodeLength) return `Mã phòng phải từ 1 đến ${maxCodeLength} ký tự.`;
-  }
-  const nameLength = draft.name.trim().length;
-  if (nameLength < minNameLength || nameLength > maxNameLength) {
-    return `Tên phòng phải từ ${minNameLength} đến ${maxNameLength} ký tự.`;
-  }
-  if (readPositiveInteger(draft.capacity) === null) return 'Sức chứa phải là số nguyên lớn hơn 0.';
-  return '';
+export function checkRoom(draft: RoomDraft, mode: 'create' | 'edit'): Problems<'facultyId' | 'code' | 'name' | 'capacity'> {
+  return listProblems({
+    facultyId: mode === 'create' && !draft.facultyId && 'Hãy chọn Khoa.',
+    code: mode === 'create' && !hasLength(draft.code, 1, maxCodeLength) && `Mã phòng phải từ 1 đến ${maxCodeLength} ký tự.`,
+    name: !hasLength(draft.name, minNameLength, maxNameLength) && `Tên phòng phải từ ${minNameLength} đến ${maxNameLength} ký tự.`,
+    capacity: readPositiveInteger(draft.capacity) === null && 'Sức chứa phải là số nguyên lớn hơn 0.',
+  });
 }
 
 export function roomCreateBody(draft: RoomDraft) {
@@ -91,15 +93,12 @@ export function equipmentDraftOf(item: Pick<EquipmentItem, 'code' | 'name' | 'qu
   };
 }
 
-export function findEquipmentProblem(draft: EquipmentDraft): string {
-  const codeLength = draft.code.trim().length;
-  if (codeLength < 1 || codeLength > maxCodeLength) return `Mã thiết bị phải từ 1 đến ${maxCodeLength} ký tự.`;
-  const nameLength = draft.name.trim().length;
-  if (nameLength < minNameLength || nameLength > maxNameLength) {
-    return `Tên thiết bị phải từ ${minNameLength} đến ${maxNameLength} ký tự.`;
-  }
-  if (readPositiveInteger(draft.quantity) === null) return 'Số lượng phải là số nguyên lớn hơn 0.';
-  return '';
+export function checkEquipment(draft: EquipmentDraft): Problems<'code' | 'name' | 'quantity'> {
+  return listProblems({
+    code: !hasLength(draft.code, 1, maxCodeLength) && `Mã thiết bị phải từ 1 đến ${maxCodeLength} ký tự.`,
+    name: !hasLength(draft.name, minNameLength, maxNameLength) && `Tên thiết bị phải từ ${minNameLength} đến ${maxNameLength} ký tự.`,
+    quantity: readPositiveInteger(draft.quantity) === null && 'Số lượng phải là số nguyên lớn hơn 0.',
+  });
 }
 
 export function equipmentCreateBody(draft: EquipmentDraft) {
@@ -149,22 +148,22 @@ export function bookingDraftOf(detail: Pick<BookingDetail, 'room' | 'usedOn' | '
   };
 }
 
-export function findBookingProblem(draft: BookingDraft, today: string, roomCapacity?: number): string {
-  if (!draft.roomId) return 'Hãy chọn phòng Lab.';
-  if (!draft.usedOn) return 'Hãy chọn ngày sử dụng.';
-  if (draft.usedOn < today) return 'Ngày sử dụng phải từ hôm nay trở đi.';
+export function checkBooking(
+  draft: BookingDraft, today: string, roomCapacity?: number,
+): Problems<'roomId' | 'usedOn' | 'firstPeriod' | 'lastPeriod' | 'peopleCount' | 'purpose'> {
   const firstPeriod = Number(draft.firstPeriod);
   const lastPeriod = Number(draft.lastPeriod);
-  if (!periods.includes(firstPeriod) || !periods.includes(lastPeriod)) return 'Tiết học phải từ 1 đến 20.';
-  if (lastPeriod < firstPeriod) return 'Tiết kết thúc không được trước tiết bắt đầu.';
   const peopleCount = readPositiveInteger(draft.peopleCount);
-  if (peopleCount === null) return 'Số người phải là số nguyên lớn hơn 0.';
-  if (roomCapacity !== undefined && peopleCount > roomCapacity) return `Phòng chỉ có ${roomCapacity} chỗ.`;
-  const purposeLength = draft.purpose.trim().length;
-  if (purposeLength < minPurposeLength || purposeLength > maxPurposeLength) {
-    return `Mục đích phải từ ${minPurposeLength} đến ${maxPurposeLength} ký tự.`;
-  }
-  return '';
+  const wrongPeriod = 'Tiết học phải từ 1 đến 20.';
+  return listProblems({
+    roomId: !draft.roomId && 'Hãy chọn phòng Lab.',
+    usedOn: !draft.usedOn ? 'Hãy chọn ngày sử dụng.' : draft.usedOn < today && 'Ngày sử dụng phải từ hôm nay trở đi.',
+    firstPeriod: !periods.includes(firstPeriod) && wrongPeriod,
+    lastPeriod: !periods.includes(lastPeriod) ? wrongPeriod : lastPeriod < firstPeriod && 'Tiết kết thúc không được trước tiết bắt đầu.',
+    peopleCount: peopleCount === null ? 'Số người phải là số nguyên lớn hơn 0.'
+      : roomCapacity !== undefined && peopleCount > roomCapacity && `Phòng chỉ có ${roomCapacity} chỗ.`,
+    purpose: !hasLength(draft.purpose, minPurposeLength, maxPurposeLength) && `Mục đích phải từ ${minPurposeLength} đến ${maxPurposeLength} ký tự.`,
+  });
 }
 
 export function bookingCreateBody(draft: BookingDraft) {

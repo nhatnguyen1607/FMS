@@ -94,7 +94,7 @@ export function DashboardCards({ data, onOpen }: { data: DashboardData; onOpen: 
     'my-workload': () => show('my-workload', data.myWorkload, ({ numbers, missingHours, missing }) => {
       const { teachingHours, thesisHours, teachingQuota, reductionHours } = numbers;
       if (missingHours === null || teachingHours === null || thesisHours === null || teachingQuota === null || reductionHours === null)
-        return { value: notConfigured, detail: join([yearLabel, missing.length > 0 && `Còn thiếu: ${describeMissing(missing)}`, hoursOwnerNote]) };
+        return { value: notConfigured, detail: join([yearLabel, missing.length > 0 ? `Còn thiếu: ${describeMissing(missing)}` : hoursOwnerNote]) };
       return {
         value: formatNumber(teachingHours + thesisHours), unit: `/ ${formatNumber(teachingQuota - reductionHours)} giờ`,
         detail: join([yearLabel, missingHours > 0 ? `Còn thiếu ${formatNumber(missingHours)} giờ` : 'Đã đủ giờ giảng dạy']),

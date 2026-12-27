@@ -6,6 +6,7 @@ import { Icon } from '../../shared/Icons';
 import { changeFilters } from '../../shared/list-query';
 import { DepartmentFilter, FilterBar } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
+import { OtherSemesters } from '../../shared/OtherSemesters';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { SemesterFilter } from '../../shared/SemesterFilter';
@@ -84,11 +85,14 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
           <PlansTable plans={plans.data.items} onOpen={onOpen} />
           <Pager data={plans.data} page={query.page} noun={plansNoun} onPageChange={showPage} />
         </>
-        : <p className="workspace-empty">{semesters.data?.length === 0
-          ? 'Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.'
-          : active.role === 'Secretary'
-          ? 'Chưa có bản phân công nào khớp bộ lọc. Chọn Mở kỳ phân công để tạo bản nháp cho mỗi Bộ môn từ dữ liệu lớp của Phòng Đào tạo.'
-          : 'Chưa có bản phân công nào khớp bộ lọc. Giáo vụ Khoa mở kỳ phân công trước khi các Bộ môn gán giảng viên.'}</p>}
+        : <>
+          <p className="workspace-empty">{semesters.data?.length === 0
+            ? 'Chưa nhận được dữ liệu học kỳ từ Phòng Đào tạo.'
+            : active.role === 'Secretary'
+            ? 'Chưa có bản phân công nào khớp bộ lọc. Chọn Mở kỳ phân công để tạo bản nháp cho mỗi Bộ môn từ dữ liệu lớp của Phòng Đào tạo.'
+            : 'Chưa có bản phân công nào khớp bộ lọc. Giáo vụ Khoa mở kỳ phân công trước khi các Bộ môn gán giảng viên.'}</p>
+          {query.semesterId !== '' && <OtherSemesters path={plansPath({ ...query, semesterId: '', page: 1 }, undefined)} noun={plansNoun} onShow={() => change({ semesterId: '' })} />}
+        </>}
     </section>}
     {!plans.data && plans.error === '' && <LoadingPanel />}
   </>;

@@ -191,6 +191,6 @@ export type ReportPage = Page<ReportItem> & { counts: ReportCounts };
 
 export function describeEquipmentSummary(equipmentCount: number, brokenCount: number): string {
   if (equipmentCount === 0) return 'Chưa có';
-  if (brokenCount > 0) return `${formatNumber(equipmentCount)} thiết bị (${formatNumber(brokenCount)} đang hỏng)`;
+  if (brokenCount > 0) return `${formatNumber(equipmentCount)} thiết bị (${formatNumber(brokenCount)} đang hỏng hoặc được báo hỏng)`;
   return `${formatNumber(equipmentCount)} thiết bị`;
 }
