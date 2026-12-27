@@ -27,7 +27,7 @@ internal static class SyllabusSql
     /// </summary>
     private const string OfferedPrograms = """
         (SELECT DISTINCT ON (offered.major_id) offered.id FROM programs offered JOIN program_courses planned ON planned.program_id=offered.id
-            WHERE planned.course_id=c.id ORDER BY offered.major_id,offered.first_cohort DESC)
+            WHERE planned.course_id=c.id ORDER BY offered.major_id,offered.first_cohort DESC,offered.id DESC)
         """;
 
     /// <summary>The outcome is called o.</summary>

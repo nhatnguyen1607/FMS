@@ -108,13 +108,16 @@ internal sealed class SyllabusReader(NpgsqlDataSource database, IFileStore files
         }, ct);
     }
 
-    private static async Task<ILookup<Guid, CourseOutcome>> ReadOutcomesAsync(NpgsqlConnection connection, Guid courseId, CancellationToken ct)
+    internal static async Task<ILookup<Guid, CourseOutcome>> ReadOutcomesAsync(NpgsqlConnection connection, Guid courseId,
+        CancellationToken ct, Guid? syllabusId = null)
     {
         await using var command = new NpgsqlCommand("""
             SELECT s.id,own.code,own.content,ARRAY(SELECT link.program_outcome_id FROM outcome_links link WHERE link.course_outcome_id=own.id)
-            FROM syllabuses s JOIN course_outcomes own ON own.syllabus_id=s.id WHERE s.course_id=@course ORDER BY own.position
+            FROM syllabuses s JOIN course_outcomes own ON own.syllabus_id=s.id
+            WHERE s.course_id=@course AND (@syllabus IS NULL OR s.id=@syllabus) ORDER BY own.position
             """, connection);
         command.Parameters.AddWithValue("course", courseId);
+        Sql.AddId(command, "syllabus", syllabusId);
         var rows = await Sql.ReadAllAsync(command, reader => (Syllabus: reader.GetGuid(0),
             Outcome: new CourseOutcome(reader.GetString(1), reader.GetString(2), reader.GetFieldValue<Guid[]>(3))), ct);
         return rows.ToLookup(row => row.Syllabus, row => row.Outcome);

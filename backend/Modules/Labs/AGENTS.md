@@ -29,6 +29,8 @@ These roles read their faculty's rooms, equipment and schedule. Admin IT keeps t
 
 ## Business rules
 
+- Reducing capacity must leave enough seats for every pending or approved booking from today onward. Report the number affected and the largest group.
+
 - Waiting bookings sort by creation time. Report filter `OPEN` groups new and in-progress reports, oldest first.
 
 - Room codes ignore case and spaces. Equipment codes ignore case. A room keeps its code and faculty. A room with equipment or bookings cannot be deleted.

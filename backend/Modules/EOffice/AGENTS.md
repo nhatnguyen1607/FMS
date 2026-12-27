@@ -31,6 +31,8 @@ Requests approved online: leave, travel, class changes, internship letters and p
 
 ## Business rules
 
+- An edit while waiting notifies the author and current step recipients including delegates, once each except the editor.
+
 - With `overdue=true`, sort by the time the current step started, oldest first, within the existing scope.
 
 - A referral letter is for an internship, so students who were expelled or have graduated get no new one and none is submitted or edited for them. FMS chose this; the school has not described it. Letters already sent stay readable and can be decided.

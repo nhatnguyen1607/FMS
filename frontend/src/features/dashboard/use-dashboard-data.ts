@@ -11,7 +11,7 @@ import type {
   DashboardClassesPage,
   DashboardConferenceItem,
   DashboardCouncilItem,
-  DashboardGradesPage,
+  DashboardHighFailureAlerts,
   DashboardOutputItem,
   DashboardOwnTeaching,
   DashboardOwnWorkload,
@@ -85,7 +85,7 @@ export function useDashboardData(active: Assignment) {
     blocks.week && semesterId ? `/my-teaching?semesterId=${encodeURIComponent(semesterId)}` : null,
   );
 
-  const highFailure = useServerData<DashboardGradesPage>(
+  const highFailure = useServerData<DashboardHighFailureAlerts>(
     hasAlert('high-failure') ? alertSpecs['high-failure'].requestPath(ctx) : null,
   );
   const overdueRequests = useServerData<Page<DashboardRequestItem>>(

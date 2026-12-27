@@ -21,6 +21,8 @@ Dean, Vice Dean for training and Secretary read their faculty. Department Heads 
 
 ## Business rules
 
+- Grade alerts use each visible department's latest semester with results before filtering high failure rates. Return two by default, at most ten, with the number of semesters they come from.
+
 - The class filter `warned=true` sorts by warning count, highest first. High failure lists sort by the unrounded rate.
 
 - The school sends adviser periods, results and warnings. FMS takes the full list of periods for each class included in the delivery and updates results and summaries by their keys.

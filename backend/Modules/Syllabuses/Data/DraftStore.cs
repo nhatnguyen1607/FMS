@@ -52,7 +52,10 @@ internal sealed class DraftStore(SyllabusChanges changes, IFileStore files)
         {
             var refusal = await changes.RunAsync(id, version, scope, actor, SyllabusRules.CheckEdit, async (change, syllabus) =>
             {
-                if (await CheckContentAsync(change, syllabus.CourseId, await ReadVersionNoAsync(change, id), content) is { } problem) return problem;
+                var previous = await ReadPreviousAsync(change, id);
+                if (await CheckContentAsync(change, syllabus.CourseId, previous.Version, content) is { } problem) return problem;
+                var outcomes = await SyllabusReader.ReadOutcomesAsync(change.Connection, syllabus.CourseId, ct, id);
+                var oldContent = new SyllabusContent(previous.Note, outcomes[id].ToList());
                 if (document is not null) file = await files.SaveAsync(change.Connection, change.Transaction, document, change.ActorId, ct);
                 await using var command = change.CreateCommand("""
                     UPDATE syllabuses SET change_note=@note, file_id=coalesce(@file,file_id) WHERE id=@id;
@@ -63,7 +66,8 @@ internal sealed class DraftStore(SyllabusChanges changes, IFileStore files)
                 Sql.AddId(command, "file", file?.Id);
                 await command.ExecuteNonQueryAsync(ct);
                 await AddOutcomesAsync(change, id, content.Outcomes);
-                await change.RecordAsync("syllabus.edited", SyllabusChanges.Table, id, null, new { content, fileId = file?.Id });
+                await change.RecordAsync("syllabus.edited", SyllabusChanges.Table, id,
+                    new { content = oldContent, previous.FileId }, new { content, fileId = file?.Id ?? previous.FileId });
                 return null;
             }, ct);
             if (refusal is null) file?.Keep();
@@ -106,11 +110,13 @@ internal sealed class DraftStore(SyllabusChanges changes, IFileStore files)
         return found.Count == 0 ? null : found[0];
     }
 
-    private static async Task<int> ReadVersionNoAsync(Change change, Guid id)
+    private static async Task<(int Version, string? Note, Guid FileId)> ReadPreviousAsync(Change change, Guid id)
     {
-        await using var command = change.CreateCommand("SELECT version_no FROM syllabuses WHERE id=@id");
+        await using var command = change.CreateCommand("SELECT version_no,change_note,file_id FROM syllabuses WHERE id=@id");
         command.Parameters.AddWithValue("id", id);
-        return (int)(await command.ExecuteScalarAsync(change.Ct))!;
+        await using var reader = await command.ExecuteReaderAsync(change.Ct);
+        await reader.ReadAsync(change.Ct);
+        return (reader.GetInt32(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetGuid(2));
     }
 
     private static async Task<Refusal?> CheckContentAsync(Change change, Guid courseId, int versionNo, SyllabusContent content)

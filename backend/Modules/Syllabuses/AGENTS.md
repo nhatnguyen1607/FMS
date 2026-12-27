@@ -29,6 +29,8 @@ Versions of the detailed syllabus of a course, its outcomes (CLO) and the matrix
 
 ## Business rules
 
+- Break ties on first cohort by greatest programme id. Edit history keeps both notes, outcomes with links and file ids, including an unchanged file.
+
 - Review lists sort by the time the open version reached its current step. Other states have no `waitingSince`.
 
 - The status goes `DRAFT`, `HEAD_REVIEW`, `VICE_DEAN_REVIEW`, `DEAN_REVIEW`, `APPROVED`. `RETURNED` needs a reason, and the version starts again at the department head.

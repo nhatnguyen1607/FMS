@@ -7,11 +7,14 @@ import { BlockErrors, findFailed, isStillLoading } from './block-state';
 import type { AlertKey } from './dashboard-access';
 import { alertSpecs } from './dashboard-sources';
 import { emptyAlertsText, summarizeNames } from './dashboard-words';
+import { highFailureAlertView } from './high-failure-alert';
+import type { HighFailureAlertView } from './high-failure-alert';
 import type { DashboardData } from './use-dashboard-data';
 
-const nameReaders: Record<AlertKey, (alerts: DashboardData['alerts']) => string[] | undefined> = {
+type SimpleAlertKey = Exclude<AlertKey, 'high-failure'>;
+
+const nameReaders: Record<SimpleAlertKey, (alerts: DashboardData['alerts']) => string[] | undefined> = {
   overloaded: alerts => alerts.overloaded.data?.items.map(({ person }) => person.name),
-  'high-failure': alerts => alerts['high-failure'].data?.items.map(({ course }) => nameWithCode(course.name, course.code)),
   'overdue-requests': alerts => alerts['overdue-requests'].data?.items.map(({ title, author }) => `${title} (${author.name})`),
   'overdue-plans': alerts => alerts['overdue-plans'].data?.items.map(({ plan }) => plan.departmentName),
   'overdue-councils': alerts => alerts['overdue-councils'].data?.items.map(({ name }) => name),
@@ -22,10 +25,37 @@ const nameReaders: Record<AlertKey, (alerts: DashboardData['alerts']) => string[
 };
 
 /** Each reader sees the latest semester with results in their own scope, so the semester is named. */
-function semesterOf(kind: AlertKey, alerts: DashboardData['alerts']): string {
-  if (kind !== 'high-failure' && kind !== 'advised-warned') return '';
+function semesterOf(kind: SimpleAlertKey, alerts: DashboardData['alerts']): string {
+  if (kind !== 'advised-warned') return '';
   const semester = alerts[kind].data?.semester;
   return semester ? `${semesterName(semester.code)} · ` : '';
+}
+
+function HighFailureAlertItem({ label, tone, alert, onOpen }: {
+  label: string;
+  tone: 'danger' | 'warning';
+  alert: HighFailureAlertView;
+  onOpen: (href: string) => void;
+}) {
+  return <div className={`dashboard-alert-item tone-${tone} dashboard-alert-card`}>
+    <AppLink className="dashboard-alert-head dashboard-alert-all" href={alert.allHref} onFollow={() => onOpen(alert.allHref)}>
+      <strong className="workspace-tabular">{formatNumber(alert.total)}</strong>
+      <span className="dashboard-alert-title">{label}</span>
+      {tone === 'danger' && <StatusBadge tone="danger">Khẩn</StatusBadge>}
+    </AppLink>
+    {alert.courses.length > 0 && <ul className="dashboard-alert-courses">
+      {alert.courses.map(({ key, label: courseLabel, semesterLabel, href }) => (
+        <li key={key}>
+          <AppLink className="record-link dashboard-alert-course" href={href} onFollow={() => onOpen(href)}>
+            {courseLabel}
+            <span className="dashboard-alert-semester"> · {semesterLabel}</span>
+          </AppLink>
+        </li>
+      ))}
+    </ul>}
+    {alert.remainingText && <span className="dashboard-alert-names">{alert.remainingText}</span>}
+    {alert.semesterHint && <span className="dashboard-alert-names">{alert.semesterHint}</span>}
+  </div>;
 }
 
 export function AlertsBlock({ data, onOpen }: { data: DashboardData; onOpen: (href: string) => void }) {
@@ -42,6 +72,11 @@ export function AlertsBlock({ data, onOpen }: { data: DashboardData; onOpen: (hr
     <BlockErrors failed={failed} />
     {entries.length > 0 && <ul className="dashboard-alert-list">
       {entries.map(({ kind, label, tone, total, openHref }) => {
+        if (kind === 'high-failure') {
+          const view = highFailureAlertView(alerts['high-failure'].data);
+          if (!view) return null;
+          return <li key={kind}><HighFailureAlertItem label={label} tone={tone} alert={view} onOpen={onOpen} /></li>;
+        }
         const href = openHref(ctx);
         const names = `${semesterOf(kind, alerts)}${summarizeNames(nameReaders[kind](alerts) ?? [], total)}`;
         return <li key={kind}>
