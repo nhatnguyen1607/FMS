@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { roleLabels, roleOrder } from '../../../shared/roles';
 import type { Role } from '../../../shared/roles';
+import { useServerData } from '../../../shared/server-data';
 import { portfolioLabels } from '../../../shared/session';
 import type { Portfolio } from '../../../shared/session';
-import type { Account, Department, Faculty } from './administration-api';
-import { buildGrantRequest, isGrantComplete, ownDepartmentIn } from './grant-request';
+import type { Account, AccountPage, Department, Faculty } from './administration-api';
+import { buildGrantRequest, findHolders, holdersPath, isGrantComplete, ownDepartmentIn } from './grant-request';
 import type { GrantChoice } from './grant-request';
 
 export function GrantForm({ account, faculties, departments, busy, onSubmit, onClose }: {
@@ -21,6 +22,8 @@ export function GrantForm({ account, faculties, departments, busy, onSubmit, onC
     return { role: 'Lecturer', facultyId, departmentId: ownDepartmentIn(facultyId, account, departments), portfolio: 'training' };
   });
   const { role, facultyId } = choice;
+  const people = useServerData<AccountPage>(holdersPath(choice));
+  const holders = findHolders(people.data?.items ?? [], account.id, choice);
 
   function change(changes: Partial<GrantChoice>) {
     setChoice(current => ({ ...current, ...changes }));
@@ -56,6 +59,9 @@ export function GrantForm({ account, faculties, departments, busy, onSubmit, onC
         </select>
       </label>}
     </div>
+    {holders.length > 0 && <p className="workspace-notice tone-warning" role="status">
+      Vị trí này đang có {holders.join(', ')}. Nếu bạn cấp thêm, tất cả cùng có quyền duyệt. Khi thay người, hãy thu hồi quyền của người cũ trước.
+    </p>}
     <div className="workspace-inline">
       <button className="workspace-button workspace-primary" type="submit" disabled={busy || !isGrantComplete(choice)}>Cấp quyền</button>
       <button className="workspace-button" type="button" onClick={onClose} disabled={busy}>Đóng</button>

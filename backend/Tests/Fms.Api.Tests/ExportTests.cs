@@ -199,12 +199,12 @@ public sealed class ExportTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Export_accepts_5000_rows_and_refuses_5001()
+    public async Task Export_accepts_20000_rows_and_refuses_one_more()
     {
         var scenario = await SyllabusScenario.CreateAsync(database);
         await using var command = database.Source.CreateCommand("""
             INSERT INTO courses (department_id,code,name,credits)
-            SELECT @department,@code || '-' || number,'Học phần giới hạn',3 FROM generate_series(1,5001) number
+            SELECT @department,@code || '-' || number,'Học phần giới hạn',3 FROM generate_series(1,20001) number
             """);
         command.Parameters.AddWithValue("department", scenario.Department);
         command.Parameters.AddWithValue("code", Guid.NewGuid().ToString("N"));
@@ -212,10 +212,10 @@ public sealed class ExportTests(DatabaseFixture database)
         var export = $"{SyllabusScenario.SyllabusesPath}/export?departmentId={scenario.Department}&status=NONE&search={Uri.EscapeDataString("Học phần giới hạn")}";
         using var oversized = await scenario.Secretary.GetAsync(export, Cancel);
         Assert.Equal(HttpStatusCode.Conflict, oversized.StatusCode);
-        Assert.Contains("Có hơn 5.000 dòng.", await oversized.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
-        command.CommandText = "DELETE FROM courses WHERE code=@code || '-5001'";
+        Assert.Contains("Có hơn 20.000 dòng.", await oversized.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+        command.CommandText = "DELETE FROM courses WHERE code=@code || '-20001'";
         await command.ExecuteNonQueryAsync(Cancel);
-        Assert.Equal(5001, (await ExportWorkbook.OpenAsync(scenario.Secretary, export, "de-cuong.xlsx", "Đề cương", 7)).Rows.Length);
+        Assert.Equal(20001, (await ExportWorkbook.OpenAsync(scenario.Secretary, export, "de-cuong.xlsx", "Đề cương", 7)).Rows.Length);
     }
 
     private void RequireDatabase() => Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to check the export permissions.");

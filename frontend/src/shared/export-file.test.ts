@@ -30,10 +30,10 @@ describe('parseDownloadName', () => {
 describe('downloadExcel', () => {
   test('throws the server detail message when export fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      Response.json({ detail: 'Có hơn 5.000 dòng. Hãy lọc bớt rồi xuất lại.' }, { status: 409 }),
+      Response.json({ detail: 'Có hơn 20.000 dòng. Hãy lọc bớt rồi xuất lại.' }, { status: 409 }),
     ));
     await expect(downloadExcel('/lecturers/export', 'giang-vien.xlsx', new AbortController().signal))
-      .rejects.toThrow('Có hơn 5.000 dòng. Hãy lọc bớt rồi xuất lại.');
+      .rejects.toThrow('Có hơn 20.000 dòng. Hãy lọc bớt rồi xuất lại.');
   });
 
   test('saves the file under the server filename when export succeeds', async () => {

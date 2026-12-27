@@ -40,7 +40,8 @@ import type { Role } from '../shared/roles';
 import type { ActiveRole } from '../shared/session';
 
 export type Screen = 'dashboard' | AdminTab | TeachingView['area'] | ThesisView['area'] | ResearchView['area'] | StudentResearchView['area'] | WorkloadsView['area'] | CurriculumView['area'] | EOfficeView['area'] | LabsView['area'] | AdvisingView['area'] | 'lecturers' | 'my-profile' | 'notifications' | 'history' | 'account';
-export type MenuItem = { screen: Screen; label: string; icon: IconName };
+/** `own` is the screen of the person's own records, when the page of the unit leads to it. */
+export type MenuItem = { screen: Screen; label: string; icon: IconName; own?: Screen };
 export type MenuGroup = { label: string; items: MenuItem[] };
 
 type Person = { id: string; activeAssignment: ActiveRole; assignments: readonly { role: Role }[] };
@@ -106,13 +107,27 @@ const studentResults: MenuItem = { screen: 'student-results', label: 'Kết qu�
 const scholarships: MenuItem = { screen: 'scholarships', label: 'Học bổng', icon: 'certificate' };
 const grades: MenuItem = { screen: 'grades', label: 'Phổ điểm', icon: 'layers' };
 const advisingNotes: MenuItem = { screen: 'advising-notes', label: 'Sổ tay cố vấn', icon: 'book' };
-const notifications: MenuItem = { screen: 'notifications', label: 'Thông báo', icon: 'bell' };
 const account: MenuItem = { screen: 'account', label: 'Thông tin tài khoản', icon: 'person' };
 
 const adminTabs: Partial<Record<Role, AdminTab[]>> = {
   Admin: ['faculties', 'departments', 'school-data', 'people'],
   Dean: ['departments', 'people'],
 };
+
+/** The same records seen for the unit and for oneself share one place in the menu. The page switches between the two. */
+function mergeOwn(unit: MenuItem | false, own: MenuItem | false): MenuItem[] {
+  if (unit && own) return [{ ...unit, own: own.screen }];
+  return [unit, own].filter(item => item !== false);
+}
+
+/** Whether the page of this screen offers both the records of the unit and those of the person. */
+export function hasScopeTabs(screen: Screen, menu: readonly MenuGroup[]): boolean {
+  return menu.some(({ items }) => items.some(item => item.own !== undefined && isShownBy(item, screen)));
+}
+
+export function isShownBy(item: MenuItem, screen: Screen | null): boolean {
+  return screen !== null && (item.screen === screen || item.own === screen);
+}
 
 export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] {
   const { role } = activeAssignment;
@@ -127,12 +142,11 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
       ],
     },
     { label: 'Khóa luận', items: canSeeTheses(activeAssignment) ? [theses, councils] : [] },
-    { label: 'Nghiên cứu', items: [...(canSeeOutputs(activeAssignment) ? [outputs] : []), ...(canDeclare(activeAssignment) ? [myResearch] : []), studentProjects, conferences] },
-    { label: 'Định mức giờ', items: [...(canSeeWorkloads(role) ? [workloads] : []), facultyRules, ...(hasOwnWorkload(role) ? [myWorkload] : [])] },
+    { label: 'Nghiên cứu', items: [...mergeOwn(canSeeOutputs(activeAssignment) && outputs, canDeclare(activeAssignment) && myResearch), studentProjects, conferences] },
+    { label: 'Định mức giờ', items: [...mergeOwn(canSeeWorkloads(role) && workloads, hasOwnWorkload(role) && myWorkload), facultyRules] },
     {
       label: 'E-Office', items: [
-        ...(canSeeRequests(activeAssignment) ? [requests] : []),
-        ...(canSeeOwnRequests(activeAssignment) ? [myRequests] : []),
+        ...mergeOwn(canSeeRequests(activeAssignment) && requests, canSeeOwnRequests(activeAssignment) && myRequests),
         ...(canManageDelegations(activeAssignment) ? [delegations] : []),
       ],
     },
@@ -148,7 +162,7 @@ export function menuFor({ activeAssignment, assignments }: Person): MenuGroup[] 
     },
     { label: 'Nhân sự', items: [...(canListLecturers(role) ? [lecturers] : []), ...(hasLecturerProfile(assignments) ? [myProfile] : [])] },
     { label: 'Người dùng', items: [...[people].filter(isAllowed), ...(canSeeHistory(role) ? [history] : [])] },
-    { label: 'Tài khoản', items: [notifications, account] },
+    { label: 'Tài khoản', items: [account] },
   ];
   return groups.filter(({ items }) => items.length > 0);
 }

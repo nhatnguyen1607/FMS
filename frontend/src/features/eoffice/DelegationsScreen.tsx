@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { ConfirmDialog } from '../../shared/Dialogs';
 import { Icon } from '../../shared/Icons';
 import { roleLabels } from '../../shared/roles';
@@ -179,20 +180,18 @@ function DelegationForm({ candidates, action, onDone, onCancel }: {
         </select>
       </label>
       <label>Từ ngày
-        <input
-          type="date"
+        <DateInput
           min={today}
           value={draft.startsOn}
           disabled={action.busy}
-          onChange={event => { setDraft(old => ({ ...old, startsOn: event.target.value })); setProblem(''); }} />
+          onChange={day => { setDraft(old => ({ ...old, startsOn: day })); setProblem(''); }} />
       </label>
       <label>Đến ngày
-        <input
-          type="date"
+        <DateInput
           min={draft.startsOn || today}
           value={draft.endsOn}
           disabled={action.busy}
-          onChange={event => { setDraft(old => ({ ...old, endsOn: event.target.value })); setProblem(''); }} />
+          onChange={day => { setDraft(old => ({ ...old, endsOn: day })); setProblem(''); }} />
       </label>
     </div>
     {draft.covers === 'ALL' && <p className="workspace-hint">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { requestKindLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
 import { SourceErrors } from '../../shared/ScreenMessages';
@@ -134,10 +135,10 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
 
       {isAbsence && <div className="workspace-form-grid">
         <label>Từ ngày
-          <input type="date" value={draft.startsOn} disabled={action.busy} onChange={event => change({ startsOn: event.target.value })} />
+          <DateInput value={draft.startsOn} disabled={action.busy} onChange={day => change({ startsOn: day })} />
         </label>
         <label>Đến ngày
-          <input type="date" value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={event => change({ endsOn: event.target.value })} />
+          <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={day => change({ endsOn: day })} />
         </label>
       </div>}
 
@@ -166,10 +167,10 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
           onPick={student => change({ student })} />
         <div className="workspace-form-grid">
           <label>Ngày bắt đầu thực tập (không bắt buộc)
-            <input type="date" value={draft.startsOn} disabled={action.busy} onChange={event => change({ startsOn: event.target.value })} />
+            <DateInput value={draft.startsOn} disabled={action.busy} onChange={day => change({ startsOn: day })} />
           </label>
           <label>Ngày kết thúc thực tập (không bắt buộc)
-            <input type="date" value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={event => change({ endsOn: event.target.value })} />
+            <DateInput value={draft.endsOn} min={draft.startsOn || undefined} disabled={action.busy} onChange={day => change({ endsOn: day })} />
           </label>
         </div>
         <p className="workspace-hint">Thời gian thực tập không bắt buộc; nhập cả hai ngày hoặc để trống cả hai.</p>

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildDashboardLink, readDashboardAddress } from './dashboard-address';
+import { lacksAllHours } from './dashboard-sources';
+import type { DashboardWorkloadDepartment } from './dashboard-sources';
 import { formatWaitingDuration, summarizeNames } from './dashboard-words';
 import { sortByWaiting } from './pending-rows';
 
@@ -44,4 +46,12 @@ describe('dashboard wording helpers', () => {
     ]);
     expect(sorted.map(({ id }) => id)).toEqual(['oldest', 'newest', 'unknown', 'also unknown']);
   });
+});
+
+test('says once that no hours can be counted, and only while that is true everywhere', () => {
+  const place = (teaching: number | null, research: number | null) =>
+    ({ teaching: { percent: teaching }, research: { percent: research } }) as DashboardWorkloadDepartment;
+  expect(lacksAllHours({ departments: [place(null, null)], faculty: place(null, null) })).toBe(true);
+  expect(lacksAllHours({ departments: [place(null, null), place(null, 40)], faculty: null })).toBe(false);
+  expect(lacksAllHours({ departments: [], faculty: null })).toBe(false);
 });

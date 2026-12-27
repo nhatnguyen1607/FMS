@@ -30,8 +30,9 @@ Người được tạo theo cách này tạm lấy email làm tên. Tên Google
 | `GET /departments` | Danh sách Bộ môn | Admin IT, Trưởng khoa |
 | `GET /users` | Tìm, lọc và phân trang người dùng | Admin IT, Trưởng khoa |
 | `PATCH /users/{id}/status` | Khóa, mở khóa | Admin IT |
-| `GET /school-data`, `POST /school-data/receive` | Mười lần nạp gần nhất kèm lỗi, số người đã rời danh sách nhân sự nhưng còn quyền; nạp lại dữ liệu của các phòng | Admin IT |
-| `POST /users/{id}/assignments`, `DELETE /assignments/{id}` | Cấp, thu hồi quyền | Admin IT |
+| `GET /school-data`, `POST /school-data/receive` | Mười lần nạp gần nhất kèm lỗi, số người đã rời danh sách nhân sự nhưng còn quyền, số giảng viên chưa có vai trò; nạp lại dữ liệu của các phòng | Admin IT |
+| `POST /users/{id}/assignments`, `DELETE /assignments/{id}` | Cấp, thu hồi quyền. Không ai tự cấp quyền cho mình | Admin IT |
+| `POST /users/lecturer-roles` | Cấp vai trò Giảng viên cho mọi người trong lần nhận danh sách nhân sự mới nhất chưa từng có quyền | Admin IT |
 
 `GET /users` nhận `search`, `facultyId`, `departmentId`, `status`, `role`, `page` và `pageSize` (tối đa 100, mặc định 20). `status=MISSING` tìm người còn quyền nhưng không có trong lần nhận danh sách giảng viên mới nhất.
 
@@ -227,7 +228,7 @@ FMS kiểm tra cả thời khóa biểu, đơn đổi lịch đã duyệt và l�
 
 Ngày bắt đầu và kết thúc của lịch sử có dạng `yyyy-MM-dd` theo giờ Việt Nam và đều được tính. `source` nhận `person` hoặc `system`. Giá trị định mức và giờ trong lịch sử được ẩn.
 
-Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công trình bỏ qua `mine`. Nếu có hơn 5.000 dòng, API trả về 409. Ô thiếu định mức, hệ số hoặc giờ hiển thị `Chưa cấu hình`.
+Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công trình bỏ qua `mine`. Nếu có hơn 20.000 dòng, API trả về 409. Ô thiếu định mức, hệ số hoặc giờ hiển thị `Chưa cấu hình`.
 
 ### Nơi lưu tệp tải lên
 

@@ -28,6 +28,12 @@
   padding: 0 20px 20px;
 }
 
+.dashboard-not-ready {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-tight);
+}
+
 .dashboard-block > .workspace-empty,
 .dashboard-block > .workspace-loading {
   padding-top: 0;
@@ -38,7 +44,7 @@
 }
 
 .dashboard-pending-table .workspace-button {
-  min-height: 36px;
+  min-height: var(--control-compact);
   padding: 6px 12px;
   white-space: nowrap;
 }

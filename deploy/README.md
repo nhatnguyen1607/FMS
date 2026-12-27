@@ -43,7 +43,7 @@ Sau khi cài, kiểm tra:
 
 ## 3. Nạp dữ liệu của các phòng
 
-Đặt các tệp CSV mới vào thư mục dữ liệu, rồi Admin IT mở **Dữ liệu các phòng** và bấm **Nạp lại dữ liệu**. Màn hình hiện số dòng đã nhận hoặc từng dòng lỗi, và những người không còn trong danh sách nhân sự nhưng vẫn vào được FMS. Backend cũng nạp thư mục này mỗi lần khởi động. Mẫu tệp nằm trong [README backend](../backend/README.md#dữ-liệu-của-các-phòng).
+Đặt các tệp CSV mới vào thư mục dữ liệu, rồi Admin IT mở **Dữ liệu các phòng** và bấm **Nạp lại dữ liệu**. Màn hình hiện số dòng đã nhận hoặc từng dòng lỗi, và những người không còn trong danh sách nhân sự nhưng vẫn vào được FMS. Sau lần nạp đầu tiên, bấm **Cấp vai trò Giảng viên** ở màn hình này để mọi giảng viên trong danh sách dùng được FMS; các vai trò khác cấp từng người ở **Người dùng và quyền**. Backend cũng nạp thư mục này mỗi lần khởi động. Mẫu tệp nằm trong [README backend](../backend/README.md#dữ-liệu-của-các-phòng).
 
 ## 4. Sao lưu
 

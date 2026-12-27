@@ -262,9 +262,26 @@ public sealed class SchoolDataTests(DatabaseFixture database) : IDisposable
         var missing = Assert.Single((await GetAsync(admin, "/api/v1/users?status=MISSING")).GetProperty("items").EnumerateArray());
         Assert.Equal(("G2", true), (missing.GetProperty("staffCode").GetString(), missing.GetProperty("noLongerReceived").GetBoolean()));
 
+        // G4 is new. G2 comes back, but the role that an Admin took away does not.
+        await RunAsync(temporary, "UPDATE users SET status='BLOCKED' WHERE staff_code='G3'");
+        var taken = Assert.Single(missing.GetProperty("assignments").EnumerateArray()).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NoContent, await DatabaseFixture.WriteAsync(admin, HttpMethod.Delete, $"/api/v1/assignments/{taken}"));
+        Write("lecturers.csv", columns + "G1,a@example.com,Người Một,B1,,TS\nG2,b@example.com,Người Hai,B1,,\nG3,c@example.com,Người Ba,B1,,\nG4,d@example.com,Người Bốn,B1,,");
+        Assert.Equal(HttpStatusCode.OK, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, path + "/receive"));
+        Assert.Equal(1, (await GetAsync(admin, path)).GetProperty("waitingLecturers").GetInt32());
+        const string grantAll = "/api/v1/users/lecturer-roles";
+        Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(dean, HttpMethod.Post, grantAll));
+        Assert.Equal(HttpStatusCode.OK, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, grantAll));
+        Assert.Equal("G1 K1,G4 K1", await ReadAsync<string>(temporary, """
+            SELECT string_agg(u.staff_code||' '||f.code,',' ORDER BY u.staff_code) FROM assignments a
+            JOIN users u ON u.id=a.user_id JOIN faculties f ON f.id=a.faculty_id WHERE a.role='Lecturer'
+            """));
+        Assert.Equal(1L, await ReadAsync<long>(temporary, "SELECT count(*) FROM audit_logs WHERE action='assignment.granted'"));
+        Assert.Equal(0, (await GetAsync(admin, path)).GetProperty("waitingLecturers").GetInt32());
+
         foreach (var file in folder.GetFiles()) file.Delete();
         Assert.Equal(HttpStatusCode.Conflict, await DatabaseFixture.WriteAsync(admin, HttpMethod.Post, path + "/receive"));
-        Assert.Equal(1, (await GetAsync(admin, path)).GetProperty("missingPeople").GetInt32());
+        Assert.Equal(0, (await GetAsync(admin, path)).GetProperty("missingPeople").GetInt32());
 
         static Task<JsonElement> GetAsync(HttpClient browser, string address) => browser.GetFromJsonAsync<JsonElement>(address, Cancel);
     }

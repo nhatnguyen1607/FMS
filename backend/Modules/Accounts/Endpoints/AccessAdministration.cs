@@ -41,7 +41,9 @@ internal static class AccessAdministration
         api.MapPost("/users/{id:guid}/assignments", async (Guid id, GrantRequest input, HttpContext http, AccessStore store, CancellationToken ct) =>
         {
             if (!IsAppRequest(http)) return MissingHeader();
-            if (FmsAuthentication.GetSession(http).ActiveAssignment.Role != "Admin") return Forbidden();
+            var session = FmsAuthentication.GetSession(http);
+            if (session.ActiveAssignment.Role != "Admin") return Forbidden();
+            if (id == session.Id) return Error(403, "Bạn không thể tự cấp quyền cho mình. Hãy nhờ một Admin IT khác.");
             if (input.Role is null || !RoleNames.All.Contains(input.Role)) return Error(400, "Vai trò không hợp lệ.");
 
             var grant = input with
@@ -62,6 +64,13 @@ internal static class AccessAdministration
                 GrantResult.Missing => Error(404, "Không tìm thấy tài khoản hoặc Khoa."),
                 _ => Error(409, "Quyền này đã được cấp."),
             };
+        });
+
+        api.MapPost("/users/lecturer-roles", async (HttpContext http, AccessStore store, CancellationToken ct) =>
+        {
+            if (!IsAppRequest(http)) return MissingHeader();
+            if (FmsAuthentication.GetSession(http).ActiveAssignment.Role != "Admin") return Forbidden();
+            return await store.GrantLecturersAsync(GetActor(http), ct) is { } granted ? Results.Ok(new { granted }) : Forbidden();
         });
 
         api.MapDelete("/assignments/{id:guid}", async (Guid id, HttpContext http, AccessStore store, CancellationToken ct) =>

@@ -23,7 +23,7 @@
 .account-cell-revoke, .account-cell-account { width: 1%; white-space: nowrap; }
 .account-cell-revoke { padding-right: 4px; }
 .account-actions { display: flex; gap: var(--space-tight); }
-.account-cell-revoke .workspace-button, .account-cell-account .workspace-button { min-height: 36px; padding: 6px 12px; }
+.account-cell-revoke .workspace-button, .account-cell-account .workspace-button { min-height: var(--control-compact); padding: 6px 12px; }
 
 .school-data-body { display: grid; gap: var(--space-base); padding: 0 20px 20px; }
 .school-data-body p { margin: 0; }
@@ -34,7 +34,7 @@
 .school-data-counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .school-data-problems { display: grid; gap: var(--space-tight); max-height: 420px; margin: 0; padding-left: 28px; overflow: auto; overflow-wrap: anywhere; }
 .school-data-earlier { margin-top: var(--workspace-gap); }
-.school-data-missing { margin-bottom: var(--workspace-gap); }
+.school-data-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-tight) var(--space-base); margin-bottom: var(--workspace-gap); }
 .school-data-missing .workspace-button { white-space: nowrap; }
 .account-missing { margin-top: 4px; }
 

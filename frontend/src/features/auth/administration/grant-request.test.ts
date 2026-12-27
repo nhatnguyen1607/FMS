@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Department } from './administration-api';
-import { buildGrantRequest, isGrantComplete, ownDepartmentIn } from './grant-request';
+import type { Account, Department } from './administration-api';
+import { buildGrantRequest, findHolders, holdersPath, isGrantComplete, ownDepartmentIn } from './grant-request';
 import type { GrantChoice } from './grant-request';
 
 const departments: Department[] = [
@@ -31,4 +31,19 @@ test('sends only what belongs to the role', () => {
   expect(buildGrantRequest({ ...choice, role: 'ViceDean' })).toEqual({ role: 'ViceDean', facultyId: 'khmt', departmentId: null, portfolio: 'training' });
   expect(buildGrantRequest({ ...choice, role: 'ViceDean', portfolio: 'facilities' }).portfolio).toBe('facilities');
   expect(buildGrantRequest({ ...choice, role: 'Admin' })).toEqual({ role: 'Admin', facultyId: null, departmentId: null, portfolio: null });
+});
+
+test('asks who has the position only for a dean and a department head', () => {
+  expect(holdersPath({ ...choice, role: 'Dean' })).toContain('/users?facultyId=khmt&role=Dean');
+  expect(holdersPath({ ...choice, role: 'DepartmentHead' })).toContain('departmentId=cnpm');
+  expect(holdersPath({ ...choice, role: 'DepartmentHead', departmentId: '' })).toBeNull();
+  expect(holdersPath(choice)).toBeNull();
+});
+
+test('names others who hold exactly this position', () => {
+  const head = (id: string, departmentId: string) =>
+    ({ id, name: id, assignments: [{ role: 'DepartmentHead', facultyId: 'khmt', departmentId }] }) as unknown as Account;
+  const accounts = [head('An', 'cnpm'), head('Bình', 'httt'), head('Chi', 'cnpm')];
+  expect(findHolders(accounts, 'Chi', { ...choice, role: 'DepartmentHead' })).toEqual(['An']);
+  expect(findHolders(accounts, 'Chi', { ...choice, role: 'Dean' })).toEqual([]);
 });

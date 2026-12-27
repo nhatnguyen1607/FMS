@@ -80,6 +80,14 @@ public class AdministrationPermissionTests
         Assert.Equal(expected, response.StatusCode);
     }
 
+    [Fact]
+    public async Task An_admin_does_not_grant_to_themself()
+    {
+        var own = (await database.Admin.GetFromJsonAsync<JsonElement>($"{Api}/auth/me", Cancel)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Forbidden, await DatabaseFixture.WriteAsync(database.Admin, HttpMethod.Post, $"{Api}/users/{own}/assignments",
+            new { role = "Dean", facultyId = database.OwnFaculty }));
+    }
+
     [Theory]
     [InlineData("block user")]
     [InlineData("grant assignment")]

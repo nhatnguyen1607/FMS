@@ -8,7 +8,7 @@ import { StatCards } from '../../shared/StatCards';
 import type { StatItem } from '../../shared/StatCards';
 import { findFailed, isStillLoading } from './block-state';
 import type { CardKey } from './dashboard-access';
-import { cardMeta, facultyRulesHref } from './dashboard-sources';
+import { cardMeta, facultyRulesHref, lacksAllHours } from './dashboard-sources';
 import { hoursOwnerNote, noSemestersText, rulesLinkLabel, targetOwnerNote } from './dashboard-words';
 import { pendingTotal } from './pending-rows';
 import type { DashboardData } from './use-dashboard-data';
@@ -105,5 +105,9 @@ export function DashboardCards({ data, onOpen }: { data: DashboardData; onOpen: 
     })),
   };
 
-  return <StatCards title="Chỉ số tổng quan" hideTitle className="dashboard-block dashboard-cards" items={blocks.cards.map(key => cards[key]())} />;
+  // The chart says once that the hours cannot be counted yet.
+  const saidByChart = blocks.chart && data.workloads.data !== null && lacksAllHours(data.workloads.data);
+  const shown = blocks.cards.filter(key => !(saidByChart && (key === 'teaching-hours' || key === 'missing-hours')));
+
+  return <StatCards title="Chỉ số tổng quan" hideTitle className="dashboard-block dashboard-cards" items={shown.map(key => cards[key]())} />;
 }

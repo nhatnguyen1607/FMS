@@ -1,4 +1,5 @@
-export const listPageSize = 20;
+/** On a phone every record is a block of its own, so a page holds fewer of them. */
+export const listPageSize = globalThis.matchMedia?.('(max-width: 640px)').matches ? 10 : 20;
 export const searchMaxLength = 100;
 
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { todayText } from '../../shared/semesters';
 import { confirmLeaving, useUnsavedChanges } from '../../shared/unsaved-changes';
 import type { useAction } from '../../shared/use-action';
@@ -91,12 +92,11 @@ export function ConferenceForm({ mode, edited, action, onDone, onCancel }: {
 
     <div className="workspace-form-grid">
       <label>Ngày tổ chức
-        <input
-          type="date"
+        <DateInput
           min={today}
           value={draft.heldOn}
           disabled={action.busy}
-          onChange={event => change({ heldOn: event.target.value })} />
+          onChange={day => change({ heldOn: day })} />
       </label>
       <label>Địa điểm
         <input

@@ -1,4 +1,5 @@
 using Fms.Accounts.Models;
+using Fms.Shared.Infrastructure;
 using Fms.Shared.Interfaces;
 using Npgsql;
 using NpgsqlTypes;
@@ -46,6 +47,25 @@ internal sealed class AccessStore(NpgsqlDataSource database, IAuditLog audit, IE
         {
             return GrantResult.DepartmentOutsideFaculty;
         }
+    }
+
+    /// <summary>Gives everybody who waits for it the Lecturer role in the faculty of their department. Null when the caller is no longer an Admin.</summary>
+    internal async Task<int?> GrantLecturersAsync(Actor actor, CancellationToken ct)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        if (!await IsStillAdminAsync(connection, transaction, actor, ct)) return null;
+
+        await using var find = new NpgsqlCommand($"""
+            SELECT u.id,d.faculty_id FROM users u JOIN departments d ON d.id=u.department_id
+            WHERE {WaitsForLecturerRole} ORDER BY u.id FOR NO KEY UPDATE OF u
+            """, connection, transaction);
+        var people = await Sql.ReadAllAsync(find, row => (Id: row.GetGuid(0), FacultyId: row.GetGuid(1)), ct);
+        var granted = 0;
+        foreach (var person in people)
+            if (await AddAssignmentAsync(connection, transaction, person.Id, new("Lecturer", person.FacultyId, null, null), actor, ct)) granted++;
+        await transaction.CommitAsync(ct);
+        return granted;
     }
 
     internal async Task<AccessChange> RevokeAsync(Guid id, Actor actor, CancellationToken ct)

@@ -24,6 +24,16 @@ internal static class AccountSql
             AND EXISTS (SELECT 1 FROM assignments still WHERE still.user_id=u.id))
         """;
 
+    /// <summary>
+    /// Somebody in the newest list of the personnel office who never had a role. A role that an Admin took away stays away.
+    /// </summary>
+    internal const string WaitsForLecturerRole = """
+        (u.status='ACTIVE' AND u.department_id IS NOT NULL AND u.last_received_at=(SELECT max(last_received_at) FROM users)
+            AND NOT EXISTS (SELECT 1 FROM assignments held WHERE held.user_id=u.id)
+            AND NOT EXISTS (SELECT 1 FROM audit_logs taken WHERE taken.record_type='assignments' AND taken.action='assignment.revoked'
+                AND taken.old_value->>'userId'=u.id::text))
+        """;
+
     internal static Assignment ReadAssignment(NpgsqlDataReader reader, int offset) =>
         new(reader.GetGuid(offset), reader.GetString(offset + 1), ReadNullable<Guid?>(reader, offset + 2),
             ReadNullable<string>(reader, offset + 3), ReadNullable<Guid?>(reader, offset + 4),

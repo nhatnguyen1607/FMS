@@ -4,9 +4,9 @@ import { formatNumber, notConfigured } from '../../shared/format-number';
 import { roleLabels } from '../../shared/roles';
 import { academicYearName } from '../../shared/semesters';
 import { BlockErrors, findFailed } from './block-state';
-import { departmentWorkloadHref, incompleteWorkloadsHref } from './dashboard-sources';
+import { departmentWorkloadHref, facultyRulesHref, incompleteWorkloadsHref, lacksAllHours } from './dashboard-sources';
 import type { DashboardWorkloadDepartment, DashboardWorkloadPart } from './dashboard-sources';
-import { hoursOwnerNote, noSemestersText } from './dashboard-words';
+import { hoursNotReady, hoursOwnerNote, noSemestersText, rulesLinkLabel } from './dashboard-words';
 import type { DashboardData } from './use-dashboard-data';
 
 const people = roleLabels.Lecturer.toLocaleLowerCase('vi-VN');
@@ -62,6 +62,11 @@ export function DepartmentHoursChart({ data, onOpen }: { data: DashboardData; on
   if (failed.length > 0) content = <BlockErrors failed={failed} />;
   else if (semesters.data?.length === 0) content = <p className="workspace-empty">{noSemestersText}</p>;
   else if (departments?.length === 0) content = <p className="workspace-empty">Khoa chưa có {people} nào trong năm học này.</p>;
+  else if (departments && lacksAllHours({ departments, faculty: null })) content = <div className="dashboard-block-body dashboard-not-ready">
+    <p>{hoursNotReady}</p>
+    <p className="workspace-muted">{hoursOwnerNote}.</p>
+    <AppLink className="workspace-button" href={facultyRulesHref()} onFollow={() => onOpen(facultyRulesHref())}>Mở {rulesLinkLabel}</AppLink>
+  </div>;
   else if (departments) content = <Bars departments={departments} year={year} onOpen={onOpen} />;
 
   return <section className="workspace-panel dashboard-block dashboard-chart" aria-label="Giờ theo Bộ môn">

@@ -9,7 +9,7 @@ export type Delivery = {
   problems: string[];
   problemCount: number;
 };
-export type DeliveryPage = { items: Delivery[]; missingPeople: number };
+export type DeliveryPage = { items: Delivery[]; missingPeople: number; waitingLecturers: number };
 
 /** Every kind of data that came, always in the same order. The history keeps them in no order. */
 export function listReceived(received: Record<string, number>): { label: string; count: number }[] {

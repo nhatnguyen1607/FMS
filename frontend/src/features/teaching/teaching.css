@@ -1,6 +1,6 @@
 .teaching-open-term, .plan-school-changes, .load-comparison, .teaching .stat-cards { margin-bottom: var(--workspace-gap); }
 .teaching-open-term .workspace-hint { align-self: center; }
-.teaching .workspace-table .workspace-button { min-height: 36px; padding: 6px 12px; white-space: nowrap; }
+.teaching .workspace-table .workspace-button { min-height: var(--control-compact); padding: 6px 12px; white-space: nowrap; }
 .lecturer-picker .workspace-messages:empty { display: none; }
 .teaching .workspace-table td { overflow-wrap: anywhere; }
 .teaching .workspace-table .workspace-num { overflow-wrap: normal; }

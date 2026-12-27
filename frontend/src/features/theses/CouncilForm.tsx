@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { roleLabels } from '../../shared/roles';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { SemesterFilter } from '../../shared/SemesterFilter';
@@ -21,7 +22,7 @@ export function CouncilForm({ heading, semesters, initialSemesterId, edited, bus
 }) {
   const [semesterId, setSemesterId] = useState(initialSemesterId);
   const [name, setName] = useState(edited?.council.name ?? '');
-  const [defendsAt, setDefendsAt] = useState(dateTimeValue(edited?.council.defendsAt ?? null));
+  const [[day, time], setDefence] = useState(() => dateTimeValue(edited?.council.defendsAt ?? null).split('T').concat('').slice(0, 2));
   const [room, setRoom] = useState(edited?.council.room ?? '');
   const [members, setMembers] = useState<MemberRow[]>(edited ? edited.members.map(({ id, role }) => ({ lecturerId: id, role })) : newCouncilMembers);
   const [thesisIds, setThesisIds] = useState<string[]>(edited?.theses.map(({ id }) => id) ?? []);
@@ -32,10 +33,10 @@ export function CouncilForm({ heading, semesters, initialSemesterId, edited, bus
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const next = checkCouncil(name, members);
+    const next = checkCouncil(name, members) || (Boolean(day) !== Boolean(time) ? 'Hãy nhập cả ngày và giờ bảo vệ, hoặc để trống cả hai.' : '');
     setProblem(next);
     if (!next) onSubmit({
-      name: name.trim(), defendsAt: defendsAt ? new Date(defendsAt).toISOString() : null, room: room.trim() || null, members, thesisIds, version: edited?.version,
+      name: name.trim(), defendsAt: day ? new Date(`${day}T${time}`).toISOString() : null, room: room.trim() || null, members, thesisIds, version: edited?.version,
     }, semesterId);
   }
 
@@ -54,8 +55,11 @@ export function CouncilForm({ heading, semesters, initialSemesterId, edited, bus
       <label>Tên hội đồng
         <input type="text" value={name} maxLength={150} onChange={event => setName(event.target.value)} />
       </label>
-      <label>Thời gian bảo vệ
-        <input type="datetime-local" value={defendsAt} onChange={event => setDefendsAt(event.target.value)} />
+      <label>Ngày bảo vệ
+        <DateInput value={day} onChange={next => setDefence([next, time])} />
+      </label>
+      <label>Giờ bảo vệ
+        <input type="time" value={time} onChange={event => setDefence([day, event.target.value])} />
       </label>
       <label>Phòng
         <input type="text" value={room} maxLength={50} onChange={event => setRoom(event.target.value)} />

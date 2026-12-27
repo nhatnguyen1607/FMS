@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { AppLink } from '../../shared/AppLink';
+import { DateInput } from '../../shared/DateInput';
 import { changeFilters } from '../../shared/list-query';
 import { FilterBar, SearchFilter } from '../../shared/ListFilters';
 import { Pager } from '../../shared/Pager';
@@ -78,10 +79,10 @@ export function HistoryScreen({ query, onQueryChange, resolveTarget }: {
           </select>
         </label>
         <label>Từ ngày
-          <input type="date" value={query.from} max={query.to || undefined} onChange={event => change({ from: event.target.value })} />
+          <DateInput value={query.from} max={query.to || undefined} onChange={day => change({ from: day })} />
         </label>
         <label>Đến ngày
-          <input type="date" value={query.to} min={query.from || undefined} onChange={event => change({ to: event.target.value })} />
+          <DateInput value={query.to} min={query.from || undefined} onChange={day => change({ to: day })} />
         </label>
       </FilterBar>
     </div>

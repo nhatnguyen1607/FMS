@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { DateInput } from '../../shared/DateInput';
 import { Icon } from '../../shared/Icons';
 import { changeFilters, hasActiveFilters } from '../../shared/list-query';
 import { FacultyFilter, FilterBar, SearchFilter } from '../../shared/ListFilters';
@@ -109,10 +110,10 @@ export function ConferencesScreen({ active, query, onQueryChange, onOpen }: {
       <FilterBar label="Bộ lọc hội thảo khoa học" total={data?.total} noun={noun} active={filtered} onClear={clearFilters}>
         <SearchFilter label="Tìm hội thảo" placeholder="Tên hội thảo hoặc địa điểm" value={searchText} onChange={setSearchText} />
         <label>Từ ngày
-          <input type="date" value={query.from} max={query.to || undefined} onChange={event => change({ from: event.target.value })} />
+          <DateInput value={query.from} max={query.to || undefined} onChange={day => change({ from: day })} />
         </label>
         <label>Đến ngày
-          <input type="date" value={query.to} min={query.from || undefined} onChange={event => change({ to: event.target.value })} />
+          <DateInput value={query.to} min={query.from || undefined} onChange={day => change({ to: day })} />
         </label>
         {isAdmin && <FacultyFilter faculties={faculties.data ?? []} value={query.facultyId} onChange={facultyId => change({ facultyId })} />}
         {(canDecideConferences(active) || query.waiting === 'true') && (

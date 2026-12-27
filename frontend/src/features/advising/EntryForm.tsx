@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { advisingEntryKindLabels } from './advising-words';
 import type { AdvisingEntryKind } from './advising-words';
+import { DateInput } from '../../shared/DateInput';
 import { nameWithCode } from '../../shared/names';
 import { todayText } from '../../shared/semesters';
 import { StudentPicker } from '../../shared/StudentPicker';
@@ -150,12 +151,11 @@ export function EntryForm({
       )}
 
       <label>Ngày thực hiện
-        <input
-          type="date"
+        <DateInput
           max={today}
           value={draft.heldOn}
           disabled={action.busy}
-          onChange={event => change({ heldOn: event.target.value })} />
+          onChange={day => change({ heldOn: day })} />
       </label>
     </div>
 

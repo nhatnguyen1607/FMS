@@ -83,6 +83,9 @@ Panels 14px, controls 9px. Badges 5px with a border.
 - **Facts list**: label above value, or label left and value right in fixed columns. A missing value shows `Chưa cập nhật` in the muted colour. Do not hide it and do not invent one.
 - **Badge**: status and role only.
 - **States**: loading, empty, error with a way to retry, disabled, focus. An empty state says what to do next.
+- **Menu**: groups open one at a time and the group of the current screen starts open. A group with one screen shows that screen directly. The records of the unit and the person's own ones share one menu item and switch with tabs at the top of the page. Notifications open from the bell only.
+- **Date field**: `DateInput`, never `type="date"`, because the browser shows its own language there. People type `ngày/tháng/năm` or open the calendar.
+- **Control height**: `--control-height`, and `--control-compact` for buttons in a table row. Both are at least 44px on a touch screen. A list shows 20 records a page, 10 on a phone.
 - **Forms**: open next to what they change, labels above fields, the main button first.
 
 ## Dashboard
@@ -91,7 +94,7 @@ Panels 14px, controls 9px. Badges 5px with a border.
 - At 860px and below: `Chờ bạn duyệt`, `Cần xử lý`, cards in two columns, then chart.
 - Summary cards use a left coloured edge (hours blue, papers violet, warnings red, waiting amber), one large tabular figure, one line naming the year or semester, and act as a single link.
 - The department hours chart uses plain HTML and CSS horizontal bars (`Giảng dạy` blue, `Nghiên cứu` violet) with values at the end and a dashed 100% line. Bars above 100% stay inside the track, and labels remain readable without colour and by screen readers.
-- Unconfigured numbers show `Chưa cấu hình` with what is missing, who enters it, and a link to `Hệ số và định mức`. Never show `0` while loading or as a substitute for missing data.
+- Unconfigured numbers show `Chưa cấu hình` with what is missing, who enters it, and a link to `Hệ số và định mức`. When no department has a percentage, the chart says so once and the hours card is left out. Never show `0` while loading or as a substitute for missing data.
 
 ## Do's and Don'ts
 
