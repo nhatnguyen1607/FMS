@@ -8,7 +8,6 @@ namespace Fms.Research.Data;
 /// <summary>The two checks of UC-03: the Secretary looks at the evidence, then the Dean or the vice dean for research approves.</summary>
 internal sealed class ReviewStore(OutputChanges changes)
 {
-    private const string Table = "research_outputs";
     private const string Approvers = $"(({Change.DeansOfFaculty}) OR (role='ViceDean' AND portfolio='research' AND faculty_id=@place))";
 
     internal Task<Refusal?> VerifyAsync(Guid id, VersionCheck version, ResearchScope scope, Actor actor, CancellationToken ct) =>
@@ -17,7 +16,7 @@ internal sealed class ReviewStore(OutputChanges changes)
             if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
             await UpdateAsync(change, id, $"status='{OutputStatus.Verified}', verified_by=@person, verified_at=now(), review_note=NULL");
             await RecordAsync(change, "research.verified", output, OutputStatus.Verified, null);
-            await change.NotifyAsync("research.verified", Table, id, await change.FindPeopleAsync(Approvers, output.Facts.FacultyId!.Value));
+            await change.NotifyAsync("research.verified", OutputChanges.Table, id, await change.FindPeopleAsync(Approvers, output.Facts.FacultyId!.Value));
             return null;
         }, ct, version);
 
@@ -55,8 +54,8 @@ internal sealed class ReviewStore(OutputChanges changes)
     }
 
     private static Task RecordAsync(Change change, string action, LockedOutput output, string status, string? reason) =>
-        change.RecordAsync(action, Table, output.Facts.Id, new { output.Facts.Status }, new { status, reason });
+        change.RecordAsync(action, OutputChanges.Table, output.Facts.Id, new { output.Facts.Status }, new { status, reason });
 
     private static Task NotifyAuthorsAsync(Change change, string kind, LockedOutput output) =>
-        change.NotifyAsync(kind, Table, output.Facts.Id, output.Facts.Authors.Select(author => author.Id));
+        change.NotifyAsync(kind, OutputChanges.Table, output.Facts.Id, output.Facts.Authors.Select(author => author.Id));
 }

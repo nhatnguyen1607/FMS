@@ -37,6 +37,7 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(scenario.Colleague, output)).Status);
         Assert.Equal(Done, await scenario.ReviewAsync(scenario.Dean, output, "return", "Bổ sung đồng tác giả"));
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal("REJECTED", await scenario.ReadStatusAsync(output));
     }
 
@@ -76,9 +77,11 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         var output = await scenario.DeclareAsync(role: CoAuthor, totalAuthors: 3);
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(scenario.Colleague, output)).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(scenario.Head, output)).Status);
         Assert.Equal(Done, await JoinAsync(scenario.Head, output, Lead));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(scenario.Dean, output, Lead)).Status);
         Assert.Equal(HttpStatusCode.Conflict, await scenario.EditAsync(output, Declaration(scenario.NewTitle(), CoAuthor, 2)));
 
@@ -94,6 +97,7 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
         var output = await scenario.DeclareAsync();
         Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal("PENDING", await scenario.ReadStatusAsync(output));
         Assert.Equal(HttpStatusCode.Conflict, (await scenario.ReviewAsync(scenario.Dean, output, "approve")).Status);
     }
@@ -104,6 +108,7 @@ public sealed class ResearchDeclarationTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         var output = await scenario.DeclareAsync();
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
         Assert.Equal(Done, await LeaveAsync(scenario.Colleague, output));
         Assert.Equal("PENDING", await scenario.ReadStatusAsync(output));

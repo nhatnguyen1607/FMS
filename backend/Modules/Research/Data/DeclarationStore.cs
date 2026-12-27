@@ -8,11 +8,9 @@ using Npgsql;
 
 namespace Fms.Research.Data;
 
-/// <summary>What lecturers do with their own outputs: declare, correct, link themselves and withdraw.</summary>
-internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
+/// <summary>What lecturers do with their own outputs: declare, correct, request authorship and withdraw.</summary>
+internal sealed partial class DeclarationStore(OutputChanges changes, IFileStore files)
 {
-    private const string Table = "research_outputs";
-
     internal async Task<(Guid? Id, Refusal? Refusal)> DeclareAsync(OutputContent content, string role, UploadedFile evidence, Actor actor,
         CancellationToken ct)
     {
@@ -24,8 +22,8 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
         {
             using var file = await files.SaveAsync(change.Connection, change.Transaction, evidence, change.ActorId, ct);
             var id = await AddOutputAsync(change, content, file.Id);
-            await AddAuthorAsync(change, id, role);
-            await change.RecordAsync("research.declared", Table, id, null, new { content, role, fileId = file.Id });
+            await AddAuthorAsync(change, id, role, confirmed: true);
+            await change.RecordAsync("research.declared", OutputChanges.Table, id, null, new { content, role, fileId = file.Id });
             await NotifySecretariesAsync(change, id);
             await change.CommitAsync();
             file.Keep();
@@ -55,7 +53,7 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
                 if (evidence is not null) file = await files.SaveAsync(change.Connection, change.Transaction, evidence, change.ActorId, ct);
                 await UpdateOutputAsync(change, id, content, file?.Id);
                 await UpdateRoleAsync(change, id, role);
-                await change.RecordAsync("research.edited", Table, id, new { output.Content, output.Facts.Status, output.Facts.Authors },
+                await change.RecordAsync("research.edited", OutputChanges.Table, id, new { output.Content, output.Facts.Status, output.Facts.Authors },
                     new { content, status = OutputStatus.Pending, role, fileId = file?.Id });
                 if (output.Facts.Status == OutputStatus.Rejected) await NotifySecretariesAsync(change, id);
                 return null;
@@ -72,32 +70,6 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
             file?.Dispose();
         }
     }
-
-    internal Task<Refusal?> JoinAsync(Guid id, string role, ResearchScope scope, Actor actor, CancellationToken ct) =>
-        changes.RunJoinAsync(id, scope, actor, async (change, output) =>
-        {
-            string[] roles = [.. output.Facts.Authors.Select(author => author.Role), role];
-            if (OutputRules.CheckAuthors(output.Facts.TotalAuthors, roles) is { } refusal) return refusal;
-            if (await changes.CheckYearAsync(change, output.Content.AcademicYear, output.Facts.FacultyId, [change.ActorId]) is { } closed) return closed;
-            await AddAuthorAsync(change, id, role);
-            await CheckAgainAsync(change, output);
-            await change.RecordAsync("research.author_joined", Table, id, null, new { lecturerId = scope.UserId, role });
-            await change.NotifyAsync("research.author_joined", Table, id, [output.Facts.DeclaredBy]);
-            return null;
-        }, ct);
-
-    internal Task<Refusal?> LeaveAsync(Guid id, ResearchScope scope, Actor actor, CancellationToken ct) =>
-        changes.RunAsync(id, scope, actor, OutputRules.CheckLeave, async (change, output) =>
-        {
-            await using var command = change.CreateCommand("DELETE FROM research_authors WHERE output_id=@id AND lecturer_id=@person");
-            command.Parameters.AddWithValue("id", id);
-            command.Parameters.AddWithValue("person", scope.UserId);
-            await command.ExecuteNonQueryAsync(ct);
-            await CheckAgainAsync(change, output);
-            await change.RecordAsync("research.author_left", Table, id, new { lecturerId = scope.UserId }, null);
-            await change.NotifyAsync("research.author_left", Table, id, [output.Facts.DeclaredBy]);
-            return null;
-        }, ct);
 
     /// <summary>The Secretary has not checked the new list of authors yet, so a verified output waits again.</summary>
     private static async Task CheckAgainAsync(Change change, LockedOutput output)
@@ -168,10 +140,13 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
     }
 
     /// <summary>The clock moves inside a transaction, so authors keep the order in which they were linked.</summary>
-    private static async Task AddAuthorAsync(Change change, Guid id, string role)
+    private static async Task AddAuthorAsync(Change change, Guid id, string role, bool confirmed)
     {
-        await using var command = change.CreateCommand(
-            "INSERT INTO research_authors (output_id,lecturer_id,author_role,created_at) VALUES (@id,@person,@role,clock_timestamp())");
+        await using var command = change.CreateCommand("""
+            INSERT INTO research_authors (output_id,lecturer_id,author_role,created_at,confirmed_at)
+            VALUES (@id,@person,@role,clock_timestamp(),CASE WHEN @confirmed THEN clock_timestamp() END)
+            """);
+        command.Parameters.AddWithValue("confirmed", confirmed);
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("person", change.ActorId);
         command.Parameters.AddWithValue("role", role);
@@ -181,7 +156,7 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
     private static async Task UpdateRoleAsync(Change change, Guid id, string role)
     {
         await using var command = change.CreateCommand(
-            "UPDATE research_authors SET author_role=@role, updated_at = now() WHERE output_id=@id AND lecturer_id=@person");
+            "UPDATE research_authors SET author_role=@role, updated_at = now() WHERE output_id=@id AND lecturer_id=@person AND confirmed_at IS NOT NULL");
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("person", change.ActorId);
         command.Parameters.AddWithValue("role", role);
@@ -193,6 +168,6 @@ internal sealed class DeclarationStore(OutputChanges changes, IFileStore files)
         await using var command = change.CreateCommand($"SELECT {ResearchSql.OutputFaculty} FROM research_outputs o WHERE o.id=@id");
         command.Parameters.AddWithValue("id", id);
         if (await command.ExecuteScalarAsync(change.Ct) is Guid faculty)
-            await change.NotifyAsync("research.waiting", Table, id, await change.FindPeopleAsync(Change.SecretariesOfFaculty, faculty));
+            await change.NotifyAsync("research.waiting", OutputChanges.Table, id, await change.FindPeopleAsync(Change.SecretariesOfFaculty, faculty));
     }
 }

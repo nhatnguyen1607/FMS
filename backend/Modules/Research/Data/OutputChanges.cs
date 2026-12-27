@@ -14,6 +14,8 @@ internal sealed record LockedOutput(OutputFacts Facts, OutputContent Content, Da
 internal sealed class OutputChanges(NpgsqlDataSource database, IClosedYears closedYears, IAuditLog audit,
     INotificationSender notifications)
 {
+    internal const string Table = "research_outputs";
+
     internal Task<Change> StartAsync(Actor actor, CancellationToken ct) => Change.StartAsync(database, actor, audit, notifications, ct);
 
     /// <summary>With a version, the change is refused when somebody else saved the output after that version was read.</summary>
@@ -22,16 +24,12 @@ internal sealed class OutputChanges(NpgsqlDataSource database, IClosedYears clos
     {
         await using var change = await StartAsync(actor, ct);
         if (await LockAsync(change, outputId, scope) is not { } output) return OutputRules.Missing;
-        return await SaveAsync(change, output, scope, check, save, version);
-    }
-
-    /// <summary>A co-author does not see the output before they are linked, so the scope is not asked.</summary>
-    internal async Task<Refusal?> RunJoinAsync(Guid outputId, ResearchScope scope, Actor actor, Func<Change, LockedOutput, Task<Refusal?>> save,
-        CancellationToken ct)
-    {
-        await using var change = await StartAsync(actor, ct);
-        if (await LockAsync(change, outputId, null) is not { } output) return OutputRules.Missing;
-        return await SaveAsync(change, output, scope, OutputRules.CheckJoin, save, null);
+        if (check(scope, output.Facts) is { } refusal) return refusal;
+        if (version is not null && version.Read != output.Version) return Refusal.Outdated;
+        if (await save(change, output) is { } problem) return problem;
+        await TouchAsync(change, outputId);
+        await change.CommitAsync();
+        return null;
     }
 
     /// <summary>Refuses a change that counts for hours when the faculty of the output or one of these people has closed the year.</summary>
@@ -43,22 +41,14 @@ internal sealed class OutputChanges(NpgsqlDataSource database, IClosedYears clos
     internal Task<Refusal?> CheckYearAsync(Change change, LockedOutput output) => CheckYearAsync(change, output.Content.AcademicYear,
         output.Facts.FacultyId, output.Facts.Authors.Select(author => author.Id));
 
-    private static async Task<Refusal?> SaveAsync(Change change, LockedOutput output, ResearchScope scope,
-        Func<ResearchScope, OutputFacts, Refusal?> check, Func<Change, LockedOutput, Task<Refusal?>> save, VersionCheck? version)
+    internal static async Task TouchAsync(Change change, Guid id)
     {
-        if (check(scope, output.Facts) is { } refusal) return refusal;
-        if (version is not null && version.Read != output.Version) return Refusal.Outdated;
-        if (await save(change, output) is { } problem) return problem;
-        await using (var touch = change.CreateCommand("UPDATE research_outputs SET updated_at = clock_timestamp() WHERE id=@id"))
-        {
-            touch.Parameters.AddWithValue("id", output.Facts.Id);
-            await touch.ExecuteNonQueryAsync(change.Ct);
-        }
-        await change.CommitAsync();
-        return null;
+        await using var touch = change.CreateCommand("UPDATE research_outputs SET updated_at = clock_timestamp() WHERE id=@id");
+        touch.Parameters.AddWithValue("id", id);
+        await touch.ExecuteNonQueryAsync(change.Ct);
     }
 
-    private static async Task<LockedOutput?> LockAsync(Change change, Guid outputId, ResearchScope? scope)
+    internal static async Task<LockedOutput?> LockAsync(Change change, Guid outputId, ResearchScope? scope, bool allowWithdrawal = false)
     {
         await using (var row = change.CreateCommand("SELECT id FROM research_outputs WHERE id=@id FOR UPDATE"))
         {
@@ -67,9 +57,12 @@ internal sealed class OutputChanges(NpgsqlDataSource database, IClosedYears clos
         }
         await using var find = change.CreateCommand("");
         var authors = await ResearchSql.ReadAuthorsAsync(find, outputId, change.Ct);
+        var visible = allowWithdrawal
+            ? $"({ResearchSql.InScope} OR EXISTS (SELECT 1 FROM research_authors WHERE output_id=o.id AND lecturer_id=@me AND confirmed_at IS NULL))"
+            : ResearchSql.InScope;
         await using var command = change.CreateCommand($"""
             SELECT {ResearchSql.Status},o.declared_by,{ResearchSql.OutputFaculty},o.updated_at,{ResearchSql.ContentColumns}
-            FROM research_outputs o WHERE o.id=@id {(scope is null ? "" : $"AND {ResearchSql.InScope}")}
+            FROM research_outputs o WHERE o.id=@id {(scope is null ? "" : $"AND {visible}")}
             """);
         command.Parameters.AddWithValue("id", outputId);
         if (scope is not null) ResearchSql.AddScope(command, scope);

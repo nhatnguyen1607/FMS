@@ -20,7 +20,7 @@ internal static class ResearchSql
         """;
 
     internal static string IsAuthor(string condition) =>
-        $"EXISTS (SELECT 1 FROM research_authors author WHERE author.output_id=o.id AND {condition})";
+        $"EXISTS (SELECT 1 FROM research_authors author WHERE author.output_id=o.id AND author.confirmed_at IS NOT NULL AND {condition})";
 
     internal static string BelongsTo(string person, string department) => $"""
         (EXISTS (SELECT 1 FROM users home WHERE home.id={person} AND home.department_id={department})
@@ -38,7 +38,7 @@ internal static class ResearchSql
     /// <summary>The authors in the order in which they were linked, which also decides who gets the odd hundredths.</summary>
     internal static async Task<List<LinkedAuthor>> ReadAuthorsAsync(NpgsqlCommand command, Guid outputId, CancellationToken ct)
     {
-        command.CommandText = "SELECT lecturer_id,author_role FROM research_authors WHERE output_id=@id ORDER BY created_at,lecturer_id";
+        command.CommandText = "SELECT lecturer_id,author_role FROM research_authors WHERE output_id=@id AND confirmed_at IS NOT NULL ORDER BY confirmed_at,lecturer_id";
         command.Parameters.AddWithValue("id", outputId);
         return await Sql.ReadAllAsync(command, reader => new LinkedAuthor(reader.GetGuid(0), reader.GetString(1)), ct);
     }

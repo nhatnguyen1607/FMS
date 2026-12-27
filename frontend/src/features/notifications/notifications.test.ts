@@ -11,6 +11,8 @@ const allKinds = [
   'research.verified',
   'research.approved',
   'research.returned',
+  'research.join_requested',
+  'research.join_declined',
   'research.author_joined',
   'research.author_left',
   'syllabus.waiting',
@@ -80,6 +82,12 @@ describe('notification text', () => {
 
   test('falls back to a general message for an unknown kind', () => {
     expect(describeNotification('something.new')).toBe('Có cập nhật mới');
+  });
+
+  test('describes co-author confirmation notifications for declarer and applicant', () => {
+    expect(describeNotification('research.join_requested')).toContain('xác nhận');
+    expect(describeNotification('research.join_declined')).toContain('từ chối');
+    expect(describeNotification('research.author_joined')).toBe('Yêu cầu liên kết vào công trình nghiên cứu của bạn đã được xác nhận.');
   });
 });
 

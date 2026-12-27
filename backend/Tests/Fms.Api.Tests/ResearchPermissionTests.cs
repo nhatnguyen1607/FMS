@@ -16,6 +16,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         var path = $"{OutputsPath}?search={search}";
         var first = await s.DeclareAsync(search + " A", category: "ISI_Q12");
         Assert.Equal(Done, await JoinAsync(guest, first));
+        await s.ConfirmOnlyRequestAsync(first);
         var second = await s.DeclareAsync(search + " B", category: "ISI_Q34");
         var own = await s.DeclareAsync(search + " C", browser: s.Dean);
         await s.DeclareAsync(search + " D", category: "BOOK");
@@ -123,6 +124,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         var output = await scenario.DeclareAsync(browser: scenario.Dean);
         Assert.Equal(Done, await JoinAsync(scenario.ResearchViceDean, output));
+        await scenario.ConfirmOnlyRequestAsync(output, scenario.Dean);
         Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
         foreach (var browser in new[] { scenario.Dean, scenario.ResearchViceDean })
         {
@@ -145,6 +147,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(theirDean, $"{OutputsPath}/{output}"));
 
         Assert.Equal(Done, await JoinAsync(guest, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(theirDean, $"{OutputsPath}/{output}"));
         Assert.Equal(HttpStatusCode.Forbidden, (await scenario.ReviewAsync(theirSecretary, output, "verify")).Status);
         Assert.Equal(Done, await scenario.ReviewAsync(scenario.Secretary, output, "verify"));
@@ -157,6 +160,7 @@ public sealed class ResearchPermissionTests(DatabaseFixture database)
         var scenario = await CreateAsync(database);
         var output = await scenario.DeclareAsync();
         Assert.Equal(Done, await JoinAsync(scenario.Colleague, output));
+        await scenario.ConfirmOnlyRequestAsync(output);
         Assert.Equal(HttpStatusCode.Forbidden, await scenario.EditAsync(output, Declaration(scenario.NewTitle()), scenario.Colleague));
         Assert.Equal(HttpStatusCode.Forbidden, await scenario.EditAsync(output, Declaration(scenario.NewTitle()), scenario.Dean));
         Assert.Equal(HttpStatusCode.Forbidden, await scenario.EditAsync(output, Declaration(scenario.NewTitle()), scenario.Secretary));

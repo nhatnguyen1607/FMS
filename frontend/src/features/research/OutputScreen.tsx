@@ -5,13 +5,15 @@ import { describeMissing } from '../../shared/faculty-numbers';
 import { formatNumber } from '../../shared/format-number';
 import { Icon } from '../../shared/Icons';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
+import { roleLabels } from '../../shared/roles';
 import { academicYearName, formatTime } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { useAction } from '../../shared/use-action';
-import { OutputDialog } from './OutputDialogs';
+import type { AuthorDecision } from './author-requests';
+import { AuthorDecisionDialog, OutputDialog } from './OutputDialogs';
 import type { OutputStep } from './OutputDialogs';
 import { authorRoles, categories, doiAddress } from './research-api';
-import type { OutputDetail } from './research-api';
+import type { AuthorRequest, OutputDetail } from './research-api';
 import { Hours, OutputStatusBadge } from './ResearchParts';
 
 const returnLabel = 'Trả lại để bổ sung';
@@ -20,6 +22,7 @@ export function OutputScreen({ outputId, onLeft }: { outputId: string; onLeft: (
   const detail = useServerData<OutputDetail>(`/research-outputs/${outputId}`);
   const action = useAction();
   const [step, setStep] = useState<OutputStep | null>(null);
+  const [decision, setDecision] = useState<AuthorDecision | null>(null);
 
   if (!detail.data) return <>
     <ScreenMessages action={action} sources={[detail]} />
@@ -38,16 +41,26 @@ export function OutputScreen({ outputId, onLeft }: { outputId: string; onLeft: (
     else detail.reload();
   }
 
+  const busy = action.busy || detail.loading;
+
   return <>
     <ScreenMessages action={action} sources={[detail]} />
     <OutputHead detail={detail.data} />
-    <OutputSteps detail={detail.data} busy={action.busy || detail.loading} onStep={setStep} />
+    <OutputSteps detail={detail.data} busy={busy} onStep={setStep} />
     <div className="output-panels">
       <ReviewPanel detail={detail.data} />
       <HoursPanel detail={detail.data} />
     </div>
+    {detail.data.can.decideAuthors && detail.data.requests.length > 0 && (
+      <AuthorRequestsPanel requests={detail.data.requests} busy={busy} onDecide={setDecision} />
+    )}
     <AuthorsPanel detail={detail.data} />
     {step && <OutputDialog key={step} step={step} detail={detail.data} action={action} onDone={() => finish(step)} onClose={close} />}
+    {decision && <AuthorDecisionDialog key={`${decision.kind}:${decision.request.id}`} decision={decision} detail={detail.data}
+      action={action} reloading={detail.loading}
+      onDone={() => { setDecision(null); detail.reload(); }}
+      onFailure={() => detail.reload()}
+      onClose={() => setDecision(null)} />}
   </>;
 }
 
@@ -118,6 +131,46 @@ function HoursPanel({ detail: { output, hours } }: { detail: OutputDetail }) {
     <div className="hours-note workspace-hint">
       {hours.missing.length > 0 && <p>Còn thiếu số đã duyệt: {describeMissing(hours.missing)}.</p>}
       <p>{output.status === 'APPROVED' ? 'Giờ của công trình được tính vào năm học.' : 'Giờ chỉ được tính vào năm học sau khi công trình được duyệt.'}</p>
+    </div>
+  </section>;
+}
+
+function AuthorRequestsPanel({ requests, busy, onDecide }: {
+  requests: readonly AuthorRequest[];
+  busy: boolean;
+  onDecide: (decision: AuthorDecision) => void;
+}) {
+  return <section className="workspace-panel research-requests" aria-label="Yêu cầu liên kết">
+    <div className="workspace-panel-header">
+      <h2>Yêu cầu liên kết</h2>
+      <span className="workspace-count">{formatNumber(requests.length)}</span>
+    </div>
+    <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng yêu cầu liên kết">
+      <table className="workspace-table workspace-stack-table">
+        <thead><tr>
+          <th scope="col">{roleLabels.Lecturer}</th>
+          <th scope="col">Bộ môn</th>
+          <th scope="col">Vai trò</th>
+          <th scope="col">Gửi lúc</th>
+          <th scope="col">Thao tác</th>
+        </tr></thead>
+        <tbody>{requests.map(request => <tr key={request.id}>
+          <th scope="row">{request.name}</th>
+          <td data-label="Bộ môn">{request.departmentName ?? <span className="workspace-muted">—</span>}</td>
+          <td data-label="Vai trò">{authorRoles[request.role]}</td>
+          <td data-label="Gửi lúc" className="workspace-tabular">{formatTime(request.requestedAt)}</td>
+          <td data-label="Thao tác">
+            <div className="workspace-inline">
+              <button className="workspace-button workspace-danger" type="button" disabled={busy}
+                aria-label={`Từ chối yêu cầu liên kết của ${request.name}`}
+                onClick={() => onDecide({ kind: 'decline', request })}>Từ chối</button>
+              <button className="workspace-button" type="button" disabled={busy}
+                aria-label={`Xác nhận yêu cầu liên kết của ${request.name}`}
+                onClick={() => onDecide({ kind: 'confirm', request })}>Xác nhận</button>
+            </div>
+          </td>
+        </tr>)}</tbody>
+      </table>
     </div>
   </section>;
 }

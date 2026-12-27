@@ -45,6 +45,9 @@ internal static class OutputEndpoints
         api.MapGet("/departments", (HttpContext http, OutputReader outputs, CancellationToken ct) =>
             ReadAsync(http, scope => scope.SeesOthers, async scope => Results.Ok(await outputs.ReadDepartmentsAsync(scope, ct))));
 
+        api.MapGet("/requests", (HttpContext http, OutputReader outputs, CancellationToken ct) =>
+            ReadAsync(http, AnyRole, async scope => Results.Ok(await outputs.OwnRequestsAsync(scope.UserId, ct))));
+
         api.MapGet("/matches", (short academicYear, string? title, string? doiOrCode, HttpContext http, OutputReader outputs, CancellationToken ct) =>
             ReadAsync(http, scope => scope.CanDeclare, async scope => Results.Ok(await outputs.FindMatchesAsync(academicYear,
                 WorkText.ReadTitle(title?.Replace("\0", "")), WorkText.ReadCode(doiOrCode?.Replace("\0", "")), scope.UserId, ct))));
@@ -70,6 +73,16 @@ internal static class OutputEndpoints
             ChangeAsync(http, scope => scope.CanDeclare, async scope => input.Role is { } role && AuthorRole.All.Contains(role)
                 ? Answer(await outputs.JoinAsync(id, role, scope, GetActor(http), ct))
                 : Error(400, "Hãy chọn vai trò tác giả của bạn.")));
+
+        api.MapPost("/{id:guid}/authors/{lecturerId:guid}/confirm",
+            (Guid id, Guid lecturerId, VersionInput input, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
+                ChangeAsync(http, AnyRole, async scope =>
+                    Answer(await outputs.DecideAsync(id, lecturerId, true, new(input.Version), scope, GetActor(http), ct))));
+
+        api.MapPost("/{id:guid}/authors/{lecturerId:guid}/decline",
+            (Guid id, Guid lecturerId, VersionInput input, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
+                ChangeAsync(http, AnyRole, async scope =>
+                    Answer(await outputs.DecideAsync(id, lecturerId, false, new(input.Version), scope, GetActor(http), ct))));
 
         api.MapDelete("/{id:guid}/join", (Guid id, HttpContext http, DeclarationStore outputs, CancellationToken ct) =>
             ChangeAsync(http, AnyRole, async scope => Answer(await outputs.LeaveAsync(id, scope, GetActor(http), ct))));

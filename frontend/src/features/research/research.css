@@ -3,6 +3,8 @@
 .research .workspace-table .workspace-num { overflow-wrap: normal; }
 .research .output-year { white-space: nowrap; }
 .research-form { margin-bottom: var(--workspace-gap); }
+.research-requests { margin-bottom: var(--workspace-gap); }
+.research-requests .workspace-table .workspace-button { min-height: var(--control-compact); }
 @media (min-width: 901px) {
   .research-table th:first-child { width: 34%; }
 }

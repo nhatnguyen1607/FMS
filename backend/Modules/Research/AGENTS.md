@@ -52,13 +52,15 @@ Plans cannot be approved after the conference day. Proceedings can be replaced s
 
 ## Business rules
 
-- Use `category=INDEXED` for ISI and Scopus together. With `waiting=true`, show only outputs the caller may verify or approve and proposals they may decide or record, oldest step first. Keep this in sync with `OutputRules` and `Proposal.Decisions`.
+- Use `category=INDEXED` for ISI and Scopus together. With `waiting=true`, show only outputs the caller may verify or approve, their declarations with waiting author requests, and proposals they may decide or record, oldest step first. Keep this in sync with `OutputRules` and `Proposal.Decisions`.
 
 - The table has `PENDING`, `VERIFIED` and `REJECTED` (document 02, section 2.3). An approval is `approved_at` on a verified row; the API calls it `APPROVED`.
 - A return needs a reason. A corrected output is checked from the start.
-- The same DOI or the same title appears once in an academic year (UC-03 E1), whatever its category. The prefix of a DOI, capitals and extra spaces do not matter. A co-author joins the existing output.
+- The same DOI or the same title appears once in an academic year (UC-03 E1), whatever its category. The prefix of a DOI, capitals and extra spaces do not matter. A co-author requests a link to the existing output.
 - An output has at most one lead author. The linked authors fit in the declared number of authors.
-- Somebody who joins or leaves a verified output sends it back to the check. An approved output has to be returned first.
+- Only confirmed authors count for access, review, exports, hours and closing. The declarer is confirmed immediately. Other authors are ordered by confirmation time.
+- Only the declarer sees and decides incoming requests, even under another research role. Applicants can list and withdraw their own requests. Asking, withdrawing and declining leave the output and version unchanged.
+- Asking and confirming require an eligible applicant, an open year for both sides, room and no approval. Confirming or leaving a verified output sends it back for checking. Confirmed authors cannot leave an approved output or a closed year.
 - Hours: the lead author gets the approved share, all others equal parts of the rest, also authors who are not linked. Hundredths that do not divide evenly go to the first co-authors, so the parts add up to the whole. An only author gets everything.
 - The numbers are the approved ones of the faculty that reviews the output. Without them there are no hours and the missing numbers are named.
 - Hours are computed when they are read, so `converted_hours` stays empty. Closing a year saves the total of each lecturer in `lecturer_workloads`.
