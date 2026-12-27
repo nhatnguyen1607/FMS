@@ -49,7 +49,7 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         var rejected = (await school.ReadPlanAsync(school.Head)).GetProperty("plan");
         Assert.Equal("REJECTED", rejected.GetProperty("status").GetString());
         Assert.Equal("Cân lại số giờ.", rejected.GetProperty("reviewNote").GetString());
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, await school.AddLecturerAsync())).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, section, await school.AddLecturerAsync())).Status);
 
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Head, "submit")).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "approve")).Status);
@@ -58,7 +58,7 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, (await school.MoveAsync(school.Dean, "reopen")).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Dean, "reopen", "Đổi giảng viên.")).Status);
         Assert.Equal("DRAFT", (await school.ReadPlanAsync(school.Head)).GetProperty("plan").GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, null)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, section, null)).Status);
 
         Assert.Equal(["teaching_plan.opened", "teaching_plan.submitted", "teaching_plan.rejected", "teaching_plan.submitted",
             "teaching_plan.approved", "teaching_plan.reopened"], (await database.ReadHistoryAsync(school.Plan)).Select(row => row.Action));
@@ -86,7 +86,7 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var lecturer = await school.AddLecturerAsync();
         foreach (var weekday in new short[] { 1, 2 })
-            Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, await school.AddSectionAsync(school.Section(weekday: weekday)), lecturer)).Status);
+            Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, await school.AddSectionAsync(school.Section(weekday: weekday)), lecturer)).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await school.MoveAsync(school.Head, "submit")).Status);
         var browser = database.SignIn(lecturer);
         Assert.Empty((await GetAsync(browser, "/api/v1/notifications")).GetProperty("items").EnumerateArray());
@@ -105,10 +105,10 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
         var (section, other) = (await school.AddSectionAsync(school.Section()), await school.AddSectionAsync(school.Section(weekday: 2)));
         var (before, after, busy) = (await school.AddLecturerAsync(), await school.AddLecturerAsync(), await school.AddLecturerAsync());
         await school.SetQuotaAsync(after, 20);
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, before)).Status);
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, other, before)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, section, before)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, other, before)).Status);
         var elsewhere = await school.AddSectionAsync(school.Section(course: school.OtherCourse));
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.OtherHead, elsewhere, busy)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.OtherHead, elsewhere, busy)).Status);
         async Task<(HttpStatusCode Status, string? Detail)> ReplaceAsync(HttpClient browser, Guid? lecturer, string? reason = "Nghỉ ốm", DateTimeOffset? version = null) =>
             await WriteAsync(browser, HttpMethod.Post, $"{SectionsPath}/{section}/replace-lecturer",
                 new { lecturerId = lecturer, reason, version = version ?? await school.ReadVersionAsync() });
@@ -167,5 +167,5 @@ public sealed class TeachingReviewTests(DatabaseFixture database)
     }
 
     private static async Task AssertLockedAsync(TeachingScenario school, Guid section) =>
-        Assert.Equal(HttpStatusCode.Conflict, (await AssignAsync(school.Head, section, null)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await school.AssignAsync(school.Head, section, null)).Status);
 }

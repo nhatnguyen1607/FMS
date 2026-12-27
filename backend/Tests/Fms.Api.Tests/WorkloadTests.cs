@@ -275,7 +275,9 @@ public sealed class WorkloadTests(DatabaseFixture database)
         Assert.Equal((HttpStatusCode.Conflict, problem), await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post,
             $"{TeachingScenario.PlansPath}/{plan}/reopen", new { reason = "Đổi giảng viên" }));
         await scenario.RunAsync($"UPDATE teaching_plans SET status='DRAFT',review_note='x' WHERE id='{plan}'");
-        Assert.Equal((HttpStatusCode.Conflict, problem), await TeachingScenario.AssignAsync(scenario.Head, section, null));
+        var planVersion = await database.ReadAsync<DateTime>("SELECT updated_at FROM teaching_plans WHERE id=@id", plan);
+        Assert.Equal((HttpStatusCode.Conflict, problem), await TeachingScenario.WriteAsync(scenario.Head, HttpMethod.Put,
+            $"{TeachingScenario.SectionsPath}/{section}/assignments", new { version = planVersion }));
         await scenario.RunAsync($"UPDATE teaching_plans SET status='DEAN_APPROVED',review_note=NULL WHERE id='{plan}'");
         var version = (await ThesisScenario.GetAsync(scenario.Dean, $"{ResearchScenario.OutputsPath}/{output}")).GetProperty("version").GetString();
         Assert.Equal((HttpStatusCode.Conflict, problem), await ThesisScenario.WriteAsync(scenario.Dean, HttpMethod.Post,

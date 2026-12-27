@@ -157,6 +157,20 @@ describe('views and addresses', () => {
     expect(resolveView(activeAs('Secretary'), readView('/my-teaching', null))).toEqual({ area: 'dashboard' });
   });
 
+  test.each<'training' | 'research' | 'facilities' | null>(['training', 'research', 'facilities', null])(
+    'every Vice Dean portfolio (%s) gets Lịch dạy của tôi in menu, route and notifications', portfolio => {
+      const active = { role: 'ViceDean', portfolio } as const;
+      const teachingGroup = menuFor({ id: ownId, activeAssignment: active, assignments: [{ role: 'ViceDean' }] })
+        .find(group => group.label === 'Giảng dạy');
+      expect(teachingGroup?.items.some(item => item.screen === 'my-teaching' && item.label === 'Lịch dạy của tôi')).toBe(true);
+      expect(resolveView(active, readView('/my-teaching', null))).toEqual({ area: 'my-teaching' });
+      const viceDeanSession = { activeAssignment: active, assignments: [{ role: 'ViceDean' as const }] };
+      for (const recordType of ['own_teaching', 'course_sections']) {
+        expect(resolveNotificationLink(viceDeanSession, recordType, otherId, 'Lớp')).toMatchObject({ kind: 'open', href: '/my-teaching' });
+      }
+    },
+  );
+
   test('the Vice Dean for facilities has no screens of the other portfolios', () => {
     const facilities = { role: 'ViceDean', portfolio: 'facilities' } as const;
     for (const address of ['/teaching-plans', `/theses/${ownId}`, '/research-outputs']) {

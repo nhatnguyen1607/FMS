@@ -9,6 +9,47 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Outline_draft_and_fail_require_the_current_thesis_version()
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.RegisterAsync();
+        var stale = await scenario.ReadVersionAsync(thesis);
+        Assert.Equal(Done, await scenario.ChooseReviewerAsync(thesis, scenario.ReviewerId));
+        var path = $"{ThesesPath}/{thesis}";
+        foreach (var version in new[] { null, stale })
+        {
+            Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(scenario.Supervisor, HttpMethod.Post,
+                $"{path}/outline-approval", new { version })).Status);
+            Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(scenario.Secretary, HttpMethod.Post,
+                $"{path}/fail", new { reason = "Nghỉ học", version })).Status);
+        }
+        Assert.Equal(Done, await scenario.ApproveOutlineAsync(thesis));
+        foreach (var version in new[] { null, stale })
+            Assert.Equal(HttpStatusCode.Conflict, (await scenario.UploadVersionAsync(thesis, version)).Status);
+        Assert.Equal(Done, await scenario.UploadAsync(thesis));
+    }
+
+    [Fact]
+    public async Task Changing_reviewer_notifies_both_reviewers_and_the_council_secretary_only_once()
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.PrepareAsync();
+        await scenario.CreateCouncilAsync(thesis);
+        var (replacement, _) = await scenario.AddPersonAsync("Lecturer");
+        Assert.Equal(Done, await scenario.ChooseReviewerAsync(thesis, replacement));
+        var version = await scenario.ReadVersionAsync(thesis);
+        Assert.Equal(Done, await scenario.ChooseReviewerAsync(thesis, replacement));
+        Assert.Equal(version, await scenario.ReadVersionAsync(thesis));
+        Assert.Equal(2, (await database.ReadHistoryAsync(thesis)).Count(row => row.Action == "thesis.reviewer_chosen"));
+        Task<Guid[]> ReadRecipientsAsync(string kind) => database.ReadAsync<Guid[]>(
+            $"SELECT array_agg(user_id ORDER BY user_id) FROM notifications WHERE record_id=@id AND kind='{kind}'", thesis);
+        Guid[] chosen = [scenario.ReviewerId, replacement];
+        Guid[] told = [scenario.ReviewerId, scenario.SecretaryOfCouncilId];
+        Assert.Equal(chosen.ToHashSet(), (await ReadRecipientsAsync("thesis.reviewer_chosen")).ToHashSet());
+        Assert.Equal(told.ToHashSet(), (await ReadRecipientsAsync("thesis.reviewer_changed")).ToHashSet());
+    }
+
+    [Fact]
     public async Task Late_filter_orders_by_due_date_across_semesters()
     {
         var scenario = await CreateAsync(database);
@@ -128,7 +169,7 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
 
         var fail = $"{ThesesPath}/{first}/fail";
         Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(scenario.Secretary, HttpMethod.Post, fail, new { reason = " " })).Status);
-        Assert.Equal(Done, await WriteAsync(scenario.Secretary, HttpMethod.Post, fail, new { reason = "Không nộp bản thảo" }));
+        Assert.Equal(Done, await WriteAsync(scenario.Secretary, HttpMethod.Post, fail, new { reason = "Không nộp bản thảo", version = await scenario.ReadVersionAsync(first) }));
         Assert.Equal(HttpStatusCode.Conflict, (await scenario.ApproveOutlineAsync(first)).Status);
 
         Assert.Empty((await GetAsync(scenario.Secretary, $"{ThesesPath}/students?semesterId={scenario.Semester}")).EnumerateArray());
@@ -156,7 +197,8 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, await CancelAsync(scenario.OtherHead, thesis, "Nhầm sinh viên"));
         Assert.Equal(HttpStatusCode.BadRequest, await CancelAsync(scenario.Secretary, thesis, " "));
         Assert.Equal(HttpStatusCode.NoContent, await CancelAsync(scenario.Secretary, thesis, "Nhầm sinh viên"));
-        Assert.Equal(HttpStatusCode.NotFound, (await scenario.ApproveOutlineAsync(thesis)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await WriteAsync(scenario.Supervisor, HttpMethod.Post,
+            $"{ThesesPath}/{thesis}/outline-approval", new { })).Status);
 
         var last = (await database.ReadHistoryAsync(thesis)).Last();
         Assert.Equal(("thesis.cancelled", student), (last.Action, last.Old!.Value.GetProperty("studentId").GetGuid()));
@@ -179,8 +221,8 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         var student = await scenario.AddStudentAsync();
         var thesis = await scenario.RegisterAsync(student);
         Assert.Equal(Done, await scenario.ApproveOutlineAsync(thesis));
-        Task<(HttpStatusCode Status, string? Detail)> FailAsync() =>
-            WriteAsync(scenario.Secretary, HttpMethod.Post, $"{ThesesPath}/{thesis}/fail", new { reason = "Ghi nhầm" });
+        async Task<(HttpStatusCode Status, string? Detail)> FailAsync() =>
+            await WriteAsync(scenario.Secretary, HttpMethod.Post, $"{ThesesPath}/{thesis}/fail", new { reason = "Ghi nhầm", version = await scenario.ReadVersionAsync(thesis) });
         async Task<HttpStatusCode> UndoAsync(HttpClient browser) => (await WriteAsync(browser, HttpMethod.Post, $"{ThesesPath}/{thesis}/undo-fail",
             new { reason = "Giáo vụ ghi nhầm", version = await scenario.ReadVersionAsync(thesis) })).Status;
 
@@ -256,6 +298,36 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(scenario.Secretary, HttpMethod.Post, ThesesPath, body)).Status);
     }
 
+    private static async Task<string> ReadDeadlineVersionAsync(ThesisScenario scenario)
+    {
+        var options = await GetAsync(scenario.Secretary, $"{ThesesPath}/options");
+        return options.GetProperty("deadlines").EnumerateArray().Single(item =>
+            item.GetProperty("semesterId").GetGuid() == scenario.Semester).GetProperty("version").GetString()!;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deadlines_respect_a_closed_year_of_the_faculty_or_supervisor(bool facultyClosed)
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.RegisterAsync();
+        await using var command = database.Source.CreateCommand("""
+            INSERT INTO lecturer_workloads (user_id,academic_year,faculty_id,teaching_quota,research_quota,reduction_hours,
+                teaching_hours,thesis_hours,research_hours,overtime_hours,approved_by,approved_at)
+            VALUES (@person,2026,@faculty,1,1,0,1,1,1,0,@approver,now())
+            """);
+        command.Parameters.AddWithValue("person", facultyClosed ? scenario.ReviewerId : scenario.SupervisorId);
+        command.Parameters.AddWithValue("faculty", facultyClosed ? scenario.Faculty : await database.CreateFacultyAsync());
+        command.Parameters.AddWithValue("approver", scenario.SecretaryOfCouncilId);
+        await command.ExecuteNonQueryAsync(Cancel);
+        string[] dates = ["2098-01-01", "2098-02-01", "2098-03-01", "2098-04-01"];
+        var body = new { semesterId = scenario.Semester, dates, version = await ReadDeadlineVersionAsync(scenario) };
+        Assert.Equal((HttpStatusCode.Conflict, "Năm học này đã chốt giờ nên không thay đổi được nữa."),
+            await WriteAsync(scenario.Secretary, HttpMethod.Put, $"{ThesesPath}/deadlines", body));
+        Assert.Equal(Dates, ReadDates(await scenario.ReadAsync(thesis)));
+    }
+
     [Fact]
     public async Task Deadlines_reach_every_open_thesis_and_late_ones_are_found()
     {
@@ -268,8 +340,17 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         Assert.Equal((1, 1), (list.GetProperty("counts").GetProperty("late").GetInt32(), list.GetProperty("counts").GetProperty("steps")[1].GetInt32()));
 
         string[] dates = ["2098-01-01", "2098-02-01", "2098-03-01", "2098-04-01"];
-        var body = new { semesterId = scenario.Semester, dates };
-        Assert.Equal(HttpStatusCode.OK, (await WriteAsync(scenario.Secretary, HttpMethod.Put, $"{ThesesPath}/deadlines", body)).Status);
+        var body = new { semesterId = scenario.Semester, dates, version = await ReadDeadlineVersionAsync(scenario) };
+        var latest = await database.ReadAsync<DateTime>("""
+            SELECT max(m.updated_at) FROM thesis_milestones m JOIN theses t ON t.id=m.thesis_id
+            WHERE t.supervisor_id=@id AND t.status='IN_PROGRESS'
+            """, scenario.SupervisorId);
+        Assert.Equal(new DateTimeOffset(latest), DateTimeOffset.Parse(body.version, System.Globalization.CultureInfo.InvariantCulture));
+        var path = $"{ThesesPath}/deadlines";
+        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(scenario.Secretary, HttpMethod.Put, path, new { body.semesterId, dates })).Status);
+        Assert.Equal(HttpStatusCode.OK, (await WriteAsync(scenario.Secretary, HttpMethod.Put, path, body)).Status);
+        Assert.NotEqual(body.version, await ReadDeadlineVersionAsync(scenario));
+        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(scenario.Secretary, HttpMethod.Put, path, body)).Status);
         Assert.Equal(dates, ReadDates(await scenario.ReadAsync(late)));
         Assert.Equal<string[]>([Dates[0], .. dates[1..]], ReadDates(await scenario.ReadAsync(onTime)));
         Assert.Equal(dates, ReadDates(await scenario.ReadAsync(await scenario.RegisterAsync())));

@@ -7,8 +7,11 @@ import type { Role } from '../../shared/roles';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatTime, semesterName } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
+import type { ServerData } from '../../shared/server-data';
 import { StatCards } from '../../shared/StatCards';
 import { useAction } from '../../shared/use-action';
+import { useVersionConflict } from '../../shared/version-conflict';
+import { VersionConflictNotice } from '../../shared/VersionConflictNotice';
 import { LoadComparison } from './LoadComparison';
 import { planExportPath } from './plans-query';
 import { SectionsPanel } from './SectionsPanel';
@@ -19,6 +22,10 @@ import { PlanStatusBadge } from './TeachingParts';
 import { describeSchoolChange } from './timetable';
 
 type Step = 'submit' | 'approve' | 'reject' | 'reopen';
+type ActiveDialog =
+  | { key: string; kind: 'explain'; section: Section }
+  | { key: string; kind: 'replace'; section: Section; lecturer: { id: string; name: string } }
+  | { key: string; kind: 'step'; step: Step };
 
 const comparisonRoles: Role[] = ['Dean', 'ViceDean'];
 
@@ -28,8 +35,9 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   const action = useAction();
   const [step, setStep] = useState<Step | null>(null);
   const [explainedId, setExplainedId] = useState<string | null>(null);
-  const [assignedId, setAssignedId] = useState<string | null>(null);
+  const [assigned, setAssigned] = useState<{ id: string; afterVersion: string } | null>(null);
   const [replacement, setReplacement] = useState<{ section: Section; lecturer: { id: string; name: string } } | null>(null);
+  const inline = useVersionConflict(detail.data?.plan.version ?? null, action.error, detail);
   const busy = action.busy || detail.loading;
 
   if (!detail.data) return <>
@@ -38,49 +46,72 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
   </>;
 
   const { plan, totals, can, sections, schoolChanges } = detail.data;
-  const assigned = detail.loading ? undefined : sections.find(({ id }) => id === assignedId);
-  const toExplain = sections.find(({ id }) => id === explainedId) ?? (assigned && needsReason(assigned, sections) ? assigned : undefined);
+  const assignedSection = assigned && plan.version !== assigned.afterVersion ? sections.find(({ id }) => id === assigned.id) : undefined;
+  const toExplain = sections.find(({ id }) => id === explainedId) ?? (assignedSection && needsReason(assignedSection, sections) ? assignedSection : undefined);
 
-  function saveAssignment(section: Section, body: { lecturerId: string | null; overloadReason?: string }, success: string, onSuccess?: () => void) {
+  const dialog: ActiveDialog | null = toExplain
+    ? { key: `explain:${toExplain.id}`, kind: 'explain', section: toExplain }
+    : replacement
+      ? { key: `replace:${replacement.section.id}:${replacement.lecturer.id}`, kind: 'replace', ...replacement }
+      : step
+        ? { key: `step:${step}`, kind: 'step', step }
+        : null;
+
+  function assign(section: Section, lecturer: { id: string; name: string } | null) {
+    inline.start();
     void action.run({
-      method: 'PUT', path: `/course-sections/${section.id}/assignments`, body, success,
-      onSuccess: () => { onSuccess?.(); detail.reload(); },
+      method: 'PUT',
+      path: `/course-sections/${section.id}/assignments`,
+      body: { lecturerId: lecturer?.id ?? null, version: plan.version },
+      success: lecturer ? `Đã gán ${lecturer.name} cho lớp ${nameWithCode(section.course.name, section.classCode)}.` : `Đã bỏ gán lớp ${nameWithCode(section.course.name, section.classCode)}.`,
+      onSuccess: () => {
+        inline.clear();
+        setAssigned({ id: section.id, afterVersion: plan.version });
+        detail.reload();
+      },
     });
   }
 
-  function assign(section: Section, lecturer: { id: string; name: string } | null) {
-    saveAssignment(section, { lecturerId: lecturer?.id ?? null },
-      lecturer ? `Đã gán ${lecturer.name} cho lớp ${nameWithCode(section.course.name, section.classCode)}.` : `Đã bỏ gán lớp ${nameWithCode(section.course.name, section.classCode)}.`, () => setAssignedId(section.id));
-  }
-
-  function closeReason() {
+  function clearDialog() {
     setExplainedId(null);
-    setAssignedId(null);
-  }
-
-  function explain(section: Section, overloadReason: string) {
-    saveAssignment(section, { lecturerId: section.lecturer?.id ?? null, overloadReason }, 'Đã lưu giải trình.');
-    closeReason();
-  }
-
-  function move(next: Step, success: string, reason?: string) {
-    void action.run({ path: `${path}/${next}`, method: 'POST', body: { reason, version: plan.version }, success, onSuccess: detail.reload });
+    setAssigned(null);
+    setReplacement(null);
     setStep(null);
   }
 
-  function replace(section: Section, lecturer: { id: string; name: string }, reason: string) {
-    void action.run({
-      path: `/course-sections/${section.id}/replace-lecturer`, method: 'POST', body: { lecturerId: lecturer.id, reason, version: plan.version },
-      success: `Đã đổi lớp ${nameWithCode(section.course.name, section.classCode)} sang ${lecturer.name} và báo cho những người liên quan.`,
-      onSuccess: detail.reload,
-    });
-    setReplacement(null);
+  function finishDialog() {
+    clearDialog();
+    detail.reload();
+  }
+
+  function closeDialog() {
+    clearDialog();
+    if (action.error) detail.reload();
+  }
+
+  function openStep(next: Step) {
+    inline.clear();
+    setStep(next);
+  }
+
+  function openExplain(sectionId: string) {
+    inline.clear();
+    setExplainedId(sectionId);
+  }
+
+  function openReplace(section: Section, lecturer: { id: string; name: string }) {
+    inline.clear();
+    setReplacement({ section, lecturer });
   }
 
   const submitObstacle = describeSubmitObstacle(detail.data);
+  const hideTopError = dialog !== null || inline.view.kind === 'conflict' || inline.view.kind === 'reloaded';
 
   return <>
-    <ScreenMessages action={action} sources={[detail]} />
+    <ScreenMessages action={{ notice: action.notice, error: hideTopError ? '' : action.error }} sources={[detail]} />
+    {dialog === null && <div className="plan-conflict">
+      <VersionConflictNotice conflict={inline}>Đã tải trạng thái mới của bản phân công.</VersionConflictNotice>
+    </div>}
     {canExportPlan(role) && <div className="workspace-actions">
       <ExportButton path={planExportPath(plan.id)} fallbackName={`phan-cong-${plan.semesterCode}.xlsx`} />
     </div>}
@@ -90,44 +121,118 @@ export function PlanScreen({ planId, role }: { planId: string; role: Role }) {
     {(can.submit || can.review || can.reopen) && <div className={`record-steps${can.review ? ' is-review' : ''}`} role="group" aria-label="Xử lý bản phân công">
       {can.submit && <>
         <button className="workspace-button workspace-primary" type="button" disabled={busy || submitObstacle !== null}
-          onClick={() => setStep('submit')}>Gửi Trưởng khoa</button>
+          onClick={() => openStep('submit')}>Gửi Trưởng khoa</button>
         {submitObstacle && <p className="workspace-hint">{submitObstacle}</p>}
       </>}
       {can.review && <>
-        <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setStep('reject')}>Từ chối</button>
-        <button className="workspace-button workspace-primary" type="button" disabled={busy || schoolChanges.length > 0} onClick={() => setStep('approve')}>Duyệt</button>
+        <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => openStep('reject')}>Từ chối</button>
+        <button className="workspace-button workspace-primary" type="button" disabled={busy || schoolChanges.length > 0} onClick={() => openStep('approve')}>Duyệt</button>
       </>}
-      {can.reopen && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('reopen')}>Mở lại bản phân công</button>}
+      {can.reopen && <button className="workspace-button" type="button" disabled={busy} onClick={() => openStep('reopen')}>Mở lại bản phân công</button>}
     </div>}
     {comparisonRoles.includes(role) && <LoadComparison plan={plan} />}
-    <SectionsPanel detail={detail.data} busy={busy} onAssign={assign} onReplace={(section, lecturer) => setReplacement({ section, lecturer })} onExplain={section => setExplainedId(section.id)} />
+    <SectionsPanel detail={detail.data} busy={busy} onAssign={assign} onReplace={openReplace} onExplain={section => openExplain(section.id)} />
 
-    {toExplain && <ReasonDialog key={toExplain.id} heading="Giải trình vượt 150% định mức" label="Lý do" confirmLabel="Lưu giải trình" busy={busy}
-      initialReason={toExplain.lecturer?.overloadReason ?? ''} onConfirm={reason => explain(toExplain, reason)} onClose={closeReason}>
-      <p className="workspace-notice tone-warning"><strong>{toExplain.lecturer?.name}</strong> vượt 150% định mức giờ giảng của năm học. Cần nhập lý do trước khi gửi Trưởng khoa.</p>
-    </ReasonDialog>}
-    {replacement && <ReasonDialog heading="Đổi giảng viên của một lớp" label="Lý do đổi" confirmLabel="Đổi giảng viên" busy={busy} onClose={() => setReplacement(null)}
-      onConfirm={reason => replace(replacement.section, replacement.lecturer, reason)}>
-      <p>Lớp {nameWithCode(replacement.section.course.name, replacement.section.classCode)} chuyển
-        {replacement.section.lecturer && <> từ <strong>{replacement.section.lecturer.name}</strong></>} sang <strong>{replacement.lecturer.name}</strong>. Các lớp khác giữ nguyên trạng thái đã duyệt. Hai giảng viên và Trưởng Bộ môn nhận được thông báo.</p>
-    </ReasonDialog>}
-    {step === 'submit' && <ConfirmDialog heading="Gửi Trưởng khoa duyệt" confirmLabel="Gửi" busy={busy} onClose={() => setStep(null)}
+    {dialog && <PlanDialog
+      key={dialog.key}
+      dialog={dialog}
+      plan={plan}
+      totals={totals}
+      detail={detail}
+      action={action}
+      onExplainStart={setExplainedId}
+      onDone={finishDialog}
+      onClose={closeDialog} />}
+  </>;
+}
+
+function PlanDialog({ dialog, plan, totals, detail, action, onExplainStart, onDone, onClose }: {
+  dialog: ActiveDialog;
+  plan: Plan;
+  totals: PlanTotals;
+  detail: ServerData<PlanDetail>;
+  action: ReturnType<typeof useAction>;
+  onExplainStart: (sectionId: string) => void;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const conflict = useVersionConflict(plan.version, action.error, detail);
+  const busy = action.busy || detail.loading;
+  const shared = { busy, error: conflict.refusal, onClose };
+
+  const conflictNotice = <VersionConflictNotice conflict={conflict} />;
+
+  function send(request: { path: string; method: 'POST' | 'PUT'; body: unknown; success: string }) {
+    conflict.start();
+    void action.run({ ...request, onSuccess: onDone });
+  }
+
+  function move(next: Step, success: string, reason?: string) {
+    send({ path: `/teaching-plans/${plan.id}/${next}`, method: 'POST', body: { reason, version: plan.version }, success });
+  }
+
+  if (dialog.kind === 'explain') {
+    const { section } = dialog;
+    return <ReasonDialog heading="Giải trình vượt 150% định mức" label="Lý do" confirmLabel="Lưu giải trình"
+      initialReason={section.lecturer?.overloadReason ?? ''} {...shared}
+      onConfirm={reason => {
+        onExplainStart(section.id);
+        send({
+          method: 'PUT',
+          path: `/course-sections/${section.id}/assignments`,
+          body: { lecturerId: section.lecturer?.id ?? null, overloadReason: reason, version: plan.version },
+          success: 'Đã lưu giải trình.',
+        });
+      }}>
+      <p className="workspace-notice tone-warning"><strong>{section.lecturer?.name}</strong> vượt 150% định mức giờ giảng của năm học. Cần nhập lý do trước khi gửi Trưởng khoa.</p>
+      {conflictNotice}
+    </ReasonDialog>;
+  }
+
+  if (dialog.kind === 'replace') {
+    const { section, lecturer } = dialog;
+    return <ReasonDialog heading="Đổi giảng viên của một lớp" label="Lý do đổi" confirmLabel="Đổi giảng viên" {...shared}
+      onConfirm={reason => send({
+        method: 'POST',
+        path: `/course-sections/${section.id}/replace-lecturer`,
+        body: { lecturerId: lecturer.id, reason, version: plan.version },
+        success: `Đã đổi lớp ${nameWithCode(section.course.name, section.classCode)} sang ${lecturer.name} và báo cho những người liên quan.`,
+      })}>
+      <p>Lớp {nameWithCode(section.course.name, section.classCode)} chuyển
+        {section.lecturer && <> từ <strong>{section.lecturer.name}</strong></>} sang <strong>{lecturer.name}</strong>. Các lớp khác giữ nguyên trạng thái đã duyệt. Hai giảng viên và Trưởng Bộ môn nhận được thông báo.</p>
+      {conflictNotice}
+    </ReasonDialog>;
+  }
+
+  if (dialog.step === 'submit') {
+    return <ConfirmDialog heading="Gửi Trưởng khoa duyệt" confirmLabel="Gửi" {...shared}
       onConfirm={() => move('submit', 'Đã gửi bản phân công cho Trưởng khoa.')}>
       <p>Gửi {formatNumber(totals.sections)} lớp của {plan.departmentName}. Sau khi gửi, bản phân công không sửa được cho đến khi Trưởng khoa xử lý.</p>
-    </ConfirmDialog>}
-    {step === 'approve' && <ConfirmDialog heading="Duyệt bản phân công" confirmLabel="Duyệt" busy={busy} onClose={() => setStep(null)}
+      {conflictNotice}
+    </ConfirmDialog>;
+  }
+
+  if (dialog.step === 'approve') {
+    return <ConfirmDialog heading="Duyệt bản phân công" confirmLabel="Duyệt" {...shared}
       onConfirm={() => move('approve', 'Đã duyệt bản phân công.')}>
       <p>Duyệt {formatNumber(totals.sections)} lớp của {plan.departmentName}{totals.warnings > 0 && `, trong đó có ${formatNumber(totals.warnings)} cảnh báo`}. Tên bạn và thời điểm duyệt được ghi vào lịch sử.</p>
-    </ConfirmDialog>}
-    {step === 'reject' && <ReasonDialog heading="Từ chối bản phân công" label="Lý do từ chối" confirmLabel="Từ chối" danger busy={busy} onClose={() => setStep(null)}
+      {conflictNotice}
+    </ConfirmDialog>;
+  }
+
+  if (dialog.step === 'reject') {
+    return <ReasonDialog heading="Từ chối bản phân công" label="Lý do từ chối" confirmLabel="Từ chối" danger {...shared}
       onConfirm={reason => move('reject', 'Đã từ chối và báo cho Trưởng Bộ môn.', reason)}>
       <p>{plan.departmentName} sẽ sửa lại rồi gửi lần nữa.</p>
-    </ReasonDialog>}
-    {step === 'reopen' && <ReasonDialog heading="Mở lại bản phân công" label="Lý do mở lại" confirmLabel="Mở lại" busy={busy} onClose={() => setStep(null)}
-      onConfirm={reason => move('reopen', 'Đã mở lại. Bản phân công trở về bản nháp.', reason)}>
-      <p>Bản đã duyệt trở về bản nháp để {plan.departmentName} sửa và gửi lại. Nếu chỉ đổi giảng viên một lớp, hãy bấm Đổi ở lớp đó để không phải mở lại cả bản.</p>
-    </ReasonDialog>}
-  </>;
+      {conflictNotice}
+    </ReasonDialog>;
+  }
+
+  return <ReasonDialog heading="Mở lại bản phân công" label="Lý do mở lại" confirmLabel="Mở lại" {...shared}
+    onConfirm={reason => move('reopen', 'Đã mở lại. Bản phân công trở về bản nháp.', reason)}>
+    <p>Bản đã duyệt trở về bản nháp để {plan.departmentName} sửa và gửi lại. Nếu chỉ đổi giảng viên một lớp, hãy bấm Đổi ở lớp đó để không phải mở lại cả bản.</p>
+    {conflictNotice}
+  </ReasonDialog>;
 }
 
 function PlanHead({ plan }: { plan: Plan }) {

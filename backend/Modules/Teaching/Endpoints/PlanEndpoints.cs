@@ -35,8 +35,8 @@ internal static class PlanEndpoints
                 return refusal is null ? Results.Ok(new { opened }) : Answer(refusal);
             }));
 
-        api.MapPost("/{id:guid}/submit", (Guid id, HttpContext http, PlanStore plans, CancellationToken ct) =>
-            ChangeAsync(http, scope => scope.CanAssign, async scope => Answer(await plans.SubmitAsync(id, scope, GetActor(http), ct))));
+        api.MapPost("/{id:guid}/submit", (Guid id, VersionInput? input, HttpContext http, PlanStore plans, CancellationToken ct) =>
+            ChangeAsync(http, scope => scope.CanAssign, async scope => Answer(await plans.SubmitAsync(id, input?.Version, scope, GetActor(http), ct))));
 
         api.MapPost("/{id:guid}/approve", (Guid id, VersionInput input, HttpContext http, PlanStore plans, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanReview, async scope => Answer(await plans.ApproveAsync(id, input.Version, scope, GetActor(http), ct))));

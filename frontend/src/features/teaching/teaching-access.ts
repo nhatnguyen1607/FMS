@@ -6,8 +6,8 @@ export function canSeePlans(active: ActiveRole): boolean {
   return active.role !== 'Admin' && active.role !== 'Lecturer' && !isViceDeanOutsideTraining(active);
 }
 
-export function hasOwnTeaching(active: ActiveRole): boolean {
-  return active.role !== 'Admin' && active.role !== 'Secretary' && !isViceDeanOutsideTraining(active);
+export function hasOwnTeaching(role: Role): boolean {
+  return role !== 'Admin' && role !== 'Secretary';
 }
 
 export function canExportPlan(role: Role): boolean {

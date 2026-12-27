@@ -104,13 +104,18 @@ internal sealed class ThesisScenario
         return (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("id").GetGuid();
     }
 
-    internal Task<(HttpStatusCode Status, string? Detail)> ApproveOutlineAsync(Guid thesis, HttpClient? browser = null) =>
-        WriteAsync(browser ?? Supervisor, HttpMethod.Post, $"{ThesesPath}/{thesis}/outline-approval");
+    internal async Task<(HttpStatusCode Status, string? Detail)> ApproveOutlineAsync(Guid thesis, HttpClient? browser = null) =>
+        await WriteAsync(browser ?? Supervisor, HttpMethod.Post, $"{ThesesPath}/{thesis}/outline-approval", new { version = await ReadVersionAsync(thesis) });
 
     internal async Task<(HttpStatusCode Status, string? Detail)> UploadAsync(Guid thesis, HttpClient? browser = null, byte[]? content = null,
-        string name = "Bản thảo.pdf", bool includeHeader = true)
+        string name = "Bản thảo.pdf", bool includeHeader = true) =>
+        await UploadVersionAsync(thesis, await ReadVersionAsync(thesis), browser, content, name, includeHeader);
+
+    internal async Task<(HttpStatusCode Status, string? Detail)> UploadVersionAsync(Guid thesis, string? version, HttpClient? browser = null,
+        byte[]? content = null, string name = "Bản thảo.pdf", bool includeHeader = true)
     {
         using var form = new MultipartFormDataContent();
+        if (version is not null) form.Add(new StringContent(version), "version");
         var file = new ByteArrayContent(content ?? Pdf());
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         form.Add(file, "file", name);

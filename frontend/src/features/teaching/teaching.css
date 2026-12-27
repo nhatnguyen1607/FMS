@@ -5,6 +5,7 @@
 .teaching .workspace-table td { overflow-wrap: anywhere; }
 .teaching .workspace-table .workspace-num { overflow-wrap: normal; }
 
+.plan-conflict > * { margin-bottom: var(--workspace-gap); }
 .plan-school-changes ul { margin: 6px 0 0; padding-left: 20px; }
 
 .assigned-share { display: inline-flex; align-items: center; gap: 10px; }

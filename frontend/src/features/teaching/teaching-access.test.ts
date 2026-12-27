@@ -12,18 +12,22 @@ describe('teaching access', () => {
 
   test('a Lecturer sees only the own timetable', () => {
     expect(canSeePlans(training('Lecturer'))).toBe(false);
-    expect(hasOwnTeaching(training('Lecturer'))).toBe(true);
+    expect(hasOwnTeaching('Lecturer')).toBe(true);
   });
 
   test('Admin IT sees no plans', () => expect(canSeePlans(training('Admin'))).toBe(false));
 
-  test('the Vice Dean for research sees nothing', () => {
+  test('the Vice Dean for research sees no plans but still has own teaching', () => {
     expect(canSeePlans(researchViceDean)).toBe(false);
-    expect(hasOwnTeaching(researchViceDean)).toBe(false);
+    expect(hasOwnTeaching('ViceDean')).toBe(true);
+  });
+
+  test.each<Role>(['Dean', 'ViceDean', 'DepartmentHead', 'Lecturer'])('%s has own timetable', role => {
+    expect(hasOwnTeaching(role)).toBe(true);
   });
 
   test.each<Role>(['Admin', 'Secretary'])('%s has no own timetable', role => {
-    expect(hasOwnTeaching(training(role))).toBe(false);
+    expect(hasOwnTeaching(role)).toBe(false);
   });
 
   test('only Dean and Secretary can export a teaching plan', () => {

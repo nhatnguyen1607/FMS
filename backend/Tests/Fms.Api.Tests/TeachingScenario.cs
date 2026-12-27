@@ -150,9 +150,13 @@ internal sealed class TeachingScenario
             "JOIN courses c ON c.department_id=p.department_id WHERE c.id=@id)", section.CourseId);
     }
 
-    internal static Task<(HttpStatusCode Status, string? Detail)> AssignAsync(HttpClient head, Guid section, Guid? lecturer,
-        string? reason = null) => WriteAsync(head, HttpMethod.Put, $"{SectionsPath}/{section}/assignments",
-            new { lecturerId = lecturer, overloadReason = reason });
+    internal async Task<(HttpStatusCode Status, string? Detail)> AssignAsync(HttpClient head, Guid section, Guid? lecturer,
+        string? reason = null)
+    {
+        var plan = await database.ReadAsync<Guid>("SELECT plan_id FROM course_sections WHERE id=@id", section);
+        return await WriteAsync(head, HttpMethod.Put, $"{SectionsPath}/{section}/assignments",
+            new { lecturerId = lecturer, overloadReason = reason, version = await ReadVersionAsync(plan) });
+    }
 
     /// <summary>Sends the current version of the plan unless the test names another one.</summary>
     internal async Task<(HttpStatusCode Status, string? Detail)> MoveAsync(HttpClient browser, string step, string? reason = null, Guid? plan = null,

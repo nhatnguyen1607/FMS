@@ -26,5 +26,5 @@ internal sealed record PlanScope(Guid? FacultyId, Guid? DepartmentId, string Rol
     };
 
     internal static bool HasOwnTeaching(Assignment active) =>
-        active is { Role: "Dean" or "DepartmentHead" or "Lecturer" } or { Role: "ViceDean", Portfolio: "training" };
+        active is { Role: "Dean" or "DepartmentHead" or "Lecturer" or "ViceDean" };
 }

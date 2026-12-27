@@ -12,16 +12,16 @@ internal sealed record ScoreContent(decimal Supervisor, decimal Reviewer, decima
 /// <summary>Moves a thesis through its four milestones, or ends it as failed.</summary>
 internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, IFileStore files, NpgsqlDataSource database)
 {
-    internal Task<Refusal?> ApproveOutlineAsync(Guid thesisId, ThesisScope scope, Actor actor, CancellationToken ct) =>
+    internal Task<Refusal?> ApproveOutlineAsync(Guid thesisId, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckOutline, async (change, _) =>
         {
             await CompleteAsync(change, thesisId, Step.Outline);
             await change.RecordAsync("thesis.outline_approved", "theses", thesisId, null, new { step = Step.Outline });
             return null;
-        }, ct);
+        }, ct, version);
 
     /// <summary>A new draft replaces the one before and has to be checked again. The old file stays on the server.</summary>
-    internal async Task<Refusal?> SubmitDraftAsync(Guid thesisId, UploadedFile draft, ThesisScope scope, Actor actor, CancellationToken ct)
+    internal async Task<Refusal?> SubmitDraftAsync(Guid thesisId, UploadedFile draft, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct)
     {
         NewFile? file = null;
         try
@@ -36,7 +36,7 @@ internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, 
                 await change.NotifyAsync("thesis.draft_submitted", "theses", thesisId,
                     await change.FindPeopleAsync(Change.SecretariesOfFaculty, thesis.FacultyId));
                 return null;
-            }, ct);
+            }, ct, version);
             if (refusal is null) file!.Keep();
             return refusal;
         }
@@ -123,7 +123,7 @@ internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, 
     }
 
     /// <summary>The reason is kept at the milestone where the thesis stopped.</summary>
-    internal Task<Refusal?> FailAsync(Guid thesisId, string reason, ThesisScope scope, Actor actor, CancellationToken ct) =>
+    internal Task<Refusal?> FailAsync(Guid thesisId, string reason, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct) =>
         changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckFail, async (change, thesis) =>
         {
             var step = (short)Math.Min(thesis.Facts.CompletedSteps + 1, Step.Defence);
@@ -139,7 +139,7 @@ internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, 
                 new { status = ThesisStatus.Failed, step, reason });
             await change.NotifyAsync("thesis.failed", "theses", thesisId, [thesis.Facts.SupervisorId]);
             return null;
-        }, ct);
+        }, ct, version);
 
     /// <summary>The thesis goes on where it stopped. Scores that were entered before the fail are graded as usual.</summary>
     internal Task<Refusal?> UndoFailAsync(Guid thesisId, string reason, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct) =>

@@ -40,7 +40,7 @@ export function ThesisScreen({ thesisId, onOpen, onCancelled }: {
   }
 
   return <>
-    <ScreenMessages action={action} sources={[detail]} />
+    <ScreenMessages action={{ notice: action.notice, error: step === null ? action.error : '' }} sources={[detail]} />
     <ThesisHead detail={detail.data} />
     {(can.edit || can.chooseReviewer || can.cancel || can.recordFail || can.undoFail) && <div className="record-steps" role="group" aria-label="Quản lý khóa luận">
       {can.chooseReviewer && <button className="workspace-button" type="button" disabled={busy} onClick={() => setStep('reviewer')}>
@@ -53,7 +53,7 @@ export function ThesisScreen({ thesisId, onOpen, onCancelled }: {
     <MilestoneSteps detail={detail.data} busy={busy} onStep={setStep} />
     <DefencePanel detail={detail.data} onOpen={onOpen} />
     {attempts.length > 0 && <Attempts attempts={attempts} />}
-    {step && <ThesisDialog key={step} step={step} detail={detail.data} action={action} onDone={finish} onClose={close} />}
+    {step && <ThesisDialog key={step} step={step} source={detail} detail={detail.data} action={action} onDone={finish} onClose={close} />}
   </>;
 }
 

@@ -36,8 +36,8 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
         return (opened.Count, null);
     }
 
-    internal Task<Refusal?> SubmitAsync(Guid planId, PlanScope scope, Actor actor, CancellationToken ct) =>
-        MoveAsync(planId, scope, new(PlanStatus.CanBeEdited, PlanStatus.Proposed, "teaching_plan.submitted", null, null, Reviewed: false), actor, ct,
+    internal Task<Refusal?> SubmitAsync(Guid planId, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct) =>
+        MoveAsync(planId, scope, new(PlanStatus.CanBeEdited, PlanStatus.Proposed, "teaching_plan.submitted", null, version, Reviewed: false), actor, ct,
             CheckReadyAsync);
 
     internal Task<Refusal?> ApproveAsync(Guid planId, DateTimeOffset? version, PlanScope scope, Actor actor, CancellationToken ct) =>
@@ -62,7 +62,7 @@ internal sealed class PlanStore(NpgsqlDataSource database, HoursKeeper hours, Se
             return new(409, "Bản phân công vừa chuyển sang trạng thái khác. Hãy tải lại trang trước khi thao tác tiếp.");
         var lecturers = await ReadLecturersAsync(connection, planId, ct);
         if (await closedYears.IsClosedAsync(connection, transaction, plan.AcademicYear, plan.FacultyId, lecturers, ct)) return Refusal.ClosedYear;
-        if (move.Reviewed && move.Version != plan.Version) return Refusal.Outdated;
+        if (move.Version != plan.Version) return Refusal.Outdated;
         if (check is not null && await check(connection, transaction, plan, ct) is { } refusal) return refusal;
 
         await SaveStatusAsync(connection, transaction, planId, move, actor, ct);

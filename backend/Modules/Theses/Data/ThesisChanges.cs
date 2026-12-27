@@ -19,16 +19,17 @@ internal sealed class ThesisChanges(NpgsqlDataSource database, IClosedYears clos
 
     internal Task<Change> StartAsync(Actor actor, CancellationToken ct) => Change.StartAsync(database, actor, audit, notifications, ct);
 
-    /// <summary>With a version, the change is refused when somebody else saved the thesis after that version was read.</summary>
+    /// <summary>The change is refused when somebody else saved the thesis after that version was read.</summary>
     internal async Task<Refusal?> RunAsync(Guid thesisId, ThesisScope scope, Actor actor, Func<ThesisScope, ThesisFacts, Refusal?> check,
-        Func<Change, LockedThesis, Task<Refusal?>> save, CancellationToken ct, VersionCheck? version = null)
+        Func<Change, LockedThesis, Task<Refusal?>> save, CancellationToken ct, VersionCheck version, Func<ThesisFacts, bool>? unchanged = null)
     {
         await using var change = await StartAsync(actor, ct);
         var isClosed = await IsYearClosedAsync(change, thesisId);
         if (await LockAsync(change, thesisId, scope) is not { } thesis) return Missing.Thesis;
         if (check(scope, thesis.Facts) is { } refusal) return refusal;
         if (isClosed) return ClosedYear;
-        if (version is not null && version.Read != thesis.Version) return Refusal.Outdated;
+        if (version.Check(thesis.Version) is { } outdated) return outdated;
+        if (unchanged?.Invoke(thesis.Facts) == true) return null;
         if (await save(change, thesis) is { } problem) return problem;
         await TouchAsync(change, thesisId);
         await change.CommitAsync();

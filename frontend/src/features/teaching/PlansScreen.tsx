@@ -15,6 +15,7 @@ import type { Semester } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import type { Assignment } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
+import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import { useAction } from '../../shared/use-action';
 import { useLastPage } from '../../shared/use-list-controls';
 import { emptyPlansQuery, plansPath } from './plans-query';
@@ -44,16 +45,14 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   const change = (changes: Partial<PlansQuery>) => onQueryChange(old => changeFilters(old, changes));
   const filterActive = query.semesterId !== null || query.departmentId !== '' || query.status !== '' || query.overdue !== '';
 
-  function openTerm(semesterId: string) {
-    void action.run({
-      path: '/teaching-plans/open', method: 'POST', body: { semesterId },
-      success: 'Đã mở kỳ phân công. Mỗi Bộ môn có một bản nháp và Trưởng Bộ môn đã được thông báo.',
-      onSuccess: () => { setOpening(false); change({ ...emptyPlansQuery, semesterId }); plans.reload(); },
-    });
+  function finishOpening(semesterId: string) {
+    setOpening(false);
+    change({ ...emptyPlansQuery, semesterId });
+    plans.reload();
   }
 
   return <>
-    <ScreenMessages action={action} sources={[semesters, options, plans]} />
+    <ScreenMessages action={{ notice: action.notice, error: '' }} sources={[semesters, options, plans]} />
     {semesters.data && options.data && <>
       <FilterBar label="Bộ lọc bản phân công" total={plans.data?.total} noun={plansNoun} active={filterActive} onClear={() => onQueryChange(emptyPlansQuery)}>
         <SemesterFilter semesters={semesters.data} value={query.semesterId ?? current?.id ?? ''} allLabel="Tất cả học kỳ" onChange={semesterId => change({ semesterId })} />
@@ -74,7 +73,7 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
         </label>
       </FilterBar>
       {active.role === 'Secretary' && semesters.data.length > 0 && (opening
-        ? <OpenTermForm semesters={semesters.data} initialId={query.semesterId || current?.id || ''} busy={action.busy} onSubmit={openTerm} onCancel={() => setOpening(false)} />
+        ? <OpenTermForm semesters={semesters.data} initialId={query.semesterId || current?.id || ''} action={action} onDone={finishOpening} onCancel={() => setOpening(false)} />
         : <div className="workspace-actions">
           <button className="workspace-button workspace-primary" type="button" onClick={() => setOpening(true)}><Icon name="calendar" size={18} />Mở kỳ phân công</button>
         </div>)}
@@ -98,26 +97,48 @@ export function PlansScreen({ active, query, onQueryChange, onOpen }: {
   </>;
 }
 
-function OpenTermForm({ semesters, initialId, busy, onSubmit, onCancel }: {
-  semesters: Semester[]; initialId: string; busy: boolean; onSubmit: (semesterId: string) => void; onCancel: () => void;
+function OpenTermForm({ semesters, initialId, action, onDone, onCancel }: {
+  semesters: Semester[]; initialId: string; action: ReturnType<typeof useAction>; onDone: (semesterId: string) => void; onCancel: () => void;
 }) {
   const [semesterId, setSemesterId] = useState(initialId);
+  const [sent, setSent] = useState(false);
+  const releaseChanges = useUnsavedForm(semesterId);
   const semester = semesters.find(({ id }) => id === semesterId);
+
+  function chooseSemester(nextId: string) {
+    setSemesterId(nextId);
+    setSent(false);
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSubmit(semesterId);
+    setSent(true);
+    void action.run({
+      path: '/teaching-plans/open',
+      method: 'POST',
+      body: { semesterId },
+      success: 'Đã mở kỳ phân công. Mỗi Bộ môn có một bản nháp và Trưởng Bộ môn đã được thông báo.',
+      onSuccess: () => {
+        releaseChanges();
+        onDone(semesterId);
+      },
+    });
+  }
+
+  function cancel() {
+    if (confirmLeaving()) onCancel();
   }
 
   return <form className="workspace-panel workspace-form teaching-open-term" onSubmit={submit}>
     <h2>Mở kỳ phân công</h2>
     <div className="workspace-form-grid">
-      <SemesterFilter semesters={semesters} value={semesterId} onChange={setSemesterId} />
+      <SemesterFilter semesters={semesters} value={semesterId} onChange={chooseSemester} />
       {semester && <p className="workspace-hint">Từ {formatDay(semester.startsOn)} đến {formatDay(semester.endsOn)}. Mỗi Bộ môn chưa có bản phân công sẽ nhận một bản nháp.</p>}
     </div>
+    {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
     <div className="workspace-inline">
-      <button className="workspace-button workspace-primary" type="submit" disabled={busy || !semester}>Mở kỳ</button>
-      <button className="workspace-button" type="button" onClick={onCancel}>Hủy</button>
+      <button className="workspace-button workspace-primary" type="submit" disabled={action.busy || !semester}>Mở kỳ</button>
+      <button className="workspace-button" type="button" onClick={cancel}>Hủy</button>
     </div>
   </form>;
 }

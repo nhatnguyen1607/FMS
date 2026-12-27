@@ -45,7 +45,7 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
 
         foreach (var browser in new[] { school.Dean, school.Secretary, database.Admin })
         {
-            Assert.Equal(HttpStatusCode.Forbidden, (await AssignAsync(browser, section, lecturer)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await school.AssignAsync(browser, section, lecturer)).Status);
             Assert.Equal(HttpStatusCode.Forbidden, (await school.MoveAsync(browser, "submit")).Status);
         }
         foreach (var browser in new[] { school.Secretary, database.Admin })
@@ -53,9 +53,9 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
                 await LecturerScenario.GetStatusAsync(browser, $"{SectionsPath}/{section}/candidates"));
         Assert.Equal(HttpStatusCode.OK, await LecturerScenario.GetStatusAsync(school.Dean, $"{SectionsPath}/{section}/candidates"));
         Assert.Equal(HttpStatusCode.NotFound, await LecturerScenario.GetStatusAsync(database.Dean, $"{SectionsPath}/{section}/candidates"));
-        Assert.Equal(HttpStatusCode.NotFound, (await AssignAsync(school.OtherHead, section, lecturer)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await school.AssignAsync(school.OtherHead, section, lecturer)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await school.MoveAsync(school.OtherHead, "submit")).Status);
-        Assert.Equal(HttpStatusCode.NoContent, (await AssignAsync(school.Head, section, lecturer)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await school.AssignAsync(school.Head, section, lecturer)).Status);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         var guest = await school.AddLecturerAsync(school.OtherDepartment);
         foreach (var lecturer in new[] { own, guest }) await school.SetQuotaAsync(lecturer, 100);
         var section = await school.AddSectionAsync(school.Section());
-        await AssignAsync(school.Head, section, guest);
+        await school.AssignAsync(school.Head, section, guest);
 
         async Task<(bool, decimal?)> ReadHoursAsync(HttpClient browser)
         {
@@ -111,7 +111,7 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         Assert.Equal((false, null), await ReadHoursAsync(school.Head));
         Assert.Equal((false, null), await ReadHoursAsync(school.Secretary));
 
-        await AssignAsync(school.Head, section, own);
+        await school.AssignAsync(school.Head, section, own);
         Assert.Equal((true, 55), await ReadHoursAsync(school.Head));
         var mine = await GetAsync(database.SignIn(own), $"/api/v1/my-teaching?semesterId={school.Semester}");
         Assert.Equal(55, mine.GetProperty("missingHours").GetDecimal());
@@ -123,14 +123,14 @@ public sealed class TeachingPermissionTests(DatabaseFixture database)
         var school = await TeachingScenario.CreateAsync(database);
         var (first, second) = (await school.AddLecturerAsync(), await school.AddLecturerAsync());
         var section = await school.AddSectionAsync(school.Section());
-        await AssignAsync(school.Head, section, first);
-        await AssignAsync(school.Head, await school.AddSectionAsync(school.Section()), second);
+        await school.AssignAsync(school.Head, section, first);
+        await school.AssignAsync(school.Head, await school.AddSectionAsync(school.Section()), second);
 
         var path = $"/api/v1/my-teaching?semesterId={school.Semester}";
         var mine = await GetAsync(database.SignIn(first), path);
         Assert.Equal([section], mine.GetProperty("sections").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
         Assert.Equal(HttpStatusCode.Forbidden, await LecturerScenario.GetStatusAsync(school.Secretary, path));
         var researchDean = database.SignIn(await school.AddPersonAsync("ViceDean", portfolio: "research"));
-        Assert.Equal(HttpStatusCode.Forbidden, await LecturerScenario.GetStatusAsync(researchDean, path));
+        Assert.Equal(HttpStatusCode.OK, await LecturerScenario.GetStatusAsync(researchDean, path));
     }
 }
