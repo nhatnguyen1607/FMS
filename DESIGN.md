@@ -68,7 +68,7 @@ People open FMS to find someone or something, check it, and act. A screen is goo
 
 ## Elevation & Depth
 
-Flat. White panels with a thin border on the pale page. No shadows except on dialogs. No gradients.
+Flat. White panels with a thin border on the pale page. No shadows except on dialogs. No gradients, except the dark fade over the campus photo on the sign-in page so the white title stays readable.
 
 ## Shapes
 
@@ -76,7 +76,7 @@ Panels 14px, controls 9px. Badges 5px with a border.
 
 ## Components
 
-- **Table**: one fact per column. Never join two facts in one cell when people filter or compare by one of them. Column order: who or what, where, role or status, actions last. An empty cell shows a muted `—`. Several rows for one person are joined by a shared first cell. Only the row the person points at changes colour.
+- **Table**: one fact per column. Never join two facts in one cell when people filter or compare by one of them. Column order: who or what, where, role or status, actions last. An empty cell shows a muted `—`. Several rows for one person are joined by a shared first cell. Alternating rows use the pale page colour, and only the row the person points at changes colour.
 - **Table on a phone**: each record becomes a block; every value keeps its label. Links are as tall as a button.
 - **Row actions**: quiet outline buttons, the same place in every row. Removal is red and asks first.
 - **Filters**: one row above the table, the count of results beside them. Filters match the columns. On a phone only the first one shows, and `Bộ lọc` opens the rest.
@@ -93,7 +93,7 @@ Panels 14px, controls 9px. Badges 5px with a border.
 ## Dashboard
 
 - Desktop order: summary cards across the top, then department hours chart (2/3) beside `Cần xử lý` (1/3), then `Chờ bạn duyệt`. Lecturer puts this week's timetable first; Secretary puts `Chờ bạn duyệt` first. Missing blocks let the remaining blocks fill the width.
-- At 860px and below: `Chờ bạn duyệt`, `Cần xử lý`, cards in two columns, then chart.
+- At 860px and below: `Chờ bạn duyệt`, `Cần xử lý`, cards in two columns (one column at 480px and below), then chart.
 - Summary cards use a left coloured edge (hours blue, papers violet, warnings red, waiting amber), one large tabular figure, one line naming the year or semester, and act as a single link.
 - The department hours chart uses plain HTML and CSS horizontal bars (`Giảng dạy` blue, `Nghiên cứu` violet) with values at the end and a dashed 100% line. Bars above 100% stay inside the track, and labels remain readable without colour and by screen readers.
 - Unconfigured numbers show `Chưa cấu hình` with what is missing, who enters it, and a link to `Hệ số và định mức`. When no department has a percentage, the chart says so once and the hours card is left out. Never show `0` while loading or as a substitute for missing data.

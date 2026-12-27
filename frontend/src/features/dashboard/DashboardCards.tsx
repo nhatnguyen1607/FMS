@@ -9,11 +9,11 @@ import type { StatItem } from '../../shared/StatCards';
 import { findFailed, isStillLoading } from './block-state';
 import type { CardKey } from './dashboard-access';
 import { cardMeta, facultyRulesHref, lacksAllHours } from './dashboard-sources';
-import { hoursOwnerNote, noSemestersText, rulesLinkLabel, targetOwnerNote } from './dashboard-words';
+import { describeSchoolDataLoad, hoursOwnerNote, noSemestersText, rulesLinkLabel, targetOwnerNote } from './dashboard-words';
 import { pendingTotal } from './pending-rows';
 import type { DashboardData } from './use-dashboard-data';
 
-type CardContent = Pick<StatItem, 'value' | 'unit' | 'detail'> & { needsRules?: boolean };
+type CardContent = Pick<StatItem, 'value' | 'unit' | 'detail' | 'tone'> & { needsRules?: boolean };
 
 const people = roleLabels.Lecturer.toLocaleLowerCase('vi-VN');
 const join = (parts: (string | false)[]) => parts.filter(Boolean).join(' · ');
@@ -103,6 +103,23 @@ export function DashboardCards({ data, onOpen }: { data: DashboardData; onOpen: 
     'my-requests': () => show('my-requests', data.myRequests, ({ total }) => ({
       value: formatNumber(total), unit: 'đơn', detail: total > 0 ? 'Đang ở bước duyệt' : 'Không có đơn nào đang chờ',
     })),
+    'unassigned-users': () => show('unassigned-users', data.unassignedUsers, ({ total }) => ({
+      value: formatNumber(total),
+      unit: 'người',
+      detail: total > 0 ? 'Tài khoản chưa có vai trò trong FMS' : 'Không có tài khoản nào chưa có vai trò',
+    })),
+    'missing-people': () => show('missing-people', data.schoolData, ({ missingPeople }) => ({
+      value: formatNumber(missingPeople),
+      unit: 'người',
+      detail: missingPeople > 0 ? 'Còn quyền nhưng không có trong danh sách nhân sự mới nhất' : 'Khớp danh sách nhân sự mới nhất',
+      tone: missingPeople > 0 ? 'danger' : 'info',
+    })),
+    'broken-rooms': () => show('broken-rooms', data.brokenRooms, ({ total }) => ({
+      value: formatNumber(total),
+      unit: 'phòng',
+      detail: total > 0 ? 'Đang có thiết bị hỏng hoặc được báo hỏng' : 'Không có phòng nào có thiết bị hỏng',
+    })),
+    'school-data-load': () => show('school-data-load', data.schoolData, ({ items }) => describeSchoolDataLoad(items)),
   };
 
   // The chart says once that the hours cannot be counted yet.

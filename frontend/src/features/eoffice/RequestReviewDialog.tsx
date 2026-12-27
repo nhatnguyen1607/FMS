@@ -53,8 +53,8 @@ export function RequestReviewDialog({ requestId, onDecided, onClose, onOpenFull 
     </div>}
     <div className="workspace-inline">
       {request?.actions.canDecide && <>
-        <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setDecision('approve')}>Duyệt</button>
         <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setDecision('reject')}>Từ chối</button>
+        <button className="workspace-button workspace-primary" type="button" disabled={busy} onClick={() => setDecision('approve')}>Duyệt</button>
       </>}
       {request?.actions.canSettleCancel && <>
         <button className="workspace-button workspace-danger" type="button" disabled={busy} onClick={() => setDecision('confirm-cancel')}>Xác nhận hủy</button>

@@ -21,6 +21,7 @@ import type {
   DashboardRequestItem,
   DashboardRoomItem,
   DashboardRuleSheet,
+  DashboardSchoolDataPage,
   DashboardStudentsPage,
   DashboardSyllabusItem,
   DashboardThesisItem,
@@ -104,7 +105,15 @@ export function useDashboardData(active: Assignment) {
     hasAlert('broken-equipment') ? alertSpecs['broken-equipment'].requestPath(ctx) : null,
   );
   const brokenRooms = useServerData<Page<DashboardRoomItem>>(
-    hasAlert('rooms-with-broken-equipment') ? alertSpecs['rooms-with-broken-equipment'].requestPath(ctx) : null,
+    hasCard('broken-rooms') || hasAlert('rooms-with-broken-equipment')
+      ? alertSpecs['rooms-with-broken-equipment'].requestPath(ctx)
+      : null,
+  );
+  const unassignedUsers = useServerData<Page<{ id: string }>>(
+    hasCard('unassigned-users') ? '/users?role=unassigned&pageSize=1' : null,
+  );
+  const schoolData = useServerData<DashboardSchoolDataPage>(
+    hasCard('missing-people') || hasCard('school-data-load') ? '/school-data' : null,
   );
 
   const pendingRequests = useServerData<Page<DashboardRequestItem>>(
@@ -156,6 +165,9 @@ export function useDashboardData(active: Assignment) {
     myWorkload,
     myRequests,
     myTeaching,
+    unassignedUsers,
+    schoolData,
+    brokenRooms,
     alerts: {
       overloaded: workloads,
       'high-failure': highFailure,

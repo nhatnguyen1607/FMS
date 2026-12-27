@@ -8,7 +8,11 @@ export type CardKey =
   | 'warned-classes'
   | 'pending-approvals'
   | 'my-workload'
-  | 'my-requests';
+  | 'my-requests'
+  | 'unassigned-users'
+  | 'missing-people'
+  | 'broken-rooms'
+  | 'school-data-load';
 
 export type AlertKey =
   | 'overloaded'
@@ -109,7 +113,7 @@ const blockTable: Record<RoleKey, DashboardBlocks> = {
     needsSemesters: false,
   },
   Secretary: {
-    cards: ['indexed-papers', 'warned-students', 'pending-approvals'],
+    cards: ['indexed-papers', 'warned-students'],
     chart: false,
     alerts: ['high-failure', 'overdue-requests', 'late-theses', 'broken-equipment'],
     pending: ['outputs', 'student-projects', 'lab-bookings'],
@@ -129,7 +133,7 @@ const blockTable: Record<RoleKey, DashboardBlocks> = {
     needsSemesters: true,
   },
   Admin: {
-    cards: [],
+    cards: ['unassigned-users', 'missing-people', 'broken-rooms', 'school-data-load'],
     chart: false,
     alerts: ['rooms-with-broken-equipment'],
     pending: [],

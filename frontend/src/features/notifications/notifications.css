@@ -34,13 +34,14 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px 20px;
-  padding: 16px 20px;
+  padding: 16px 20px 16px 16px;
+  border-left: 4px solid transparent;
 }
 .notification-item + .notification-item {
   border-top: 1px solid var(--color-line);
 }
 .notification-item.is-unread {
-  box-shadow: inset 4px 0 var(--color-primary);
+  border-left-color: var(--color-primary);
   background: var(--color-info-surface);
 }
 .notification-body {
@@ -78,7 +79,7 @@
 @media (max-width: 640px) {
   .notification-item {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-base);
+    padding: var(--space-base) var(--space-base) var(--space-base) 12px;
   }
   .notification-actions {
     justify-content: flex-start;
