@@ -7,6 +7,43 @@ namespace Fms.Api.Tests;
 public sealed class GradeDistributionTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Alerts_choose_each_departments_latest_results_before_filtering_and_paging()
+    {
+        using var s = await CreateAsync(database);
+        var older = await s.AddSemesterAsync("20831");
+        var newer = await s.AddSemesterAsync("20832");
+        var course = await s.AddCourseAsync();
+        var other = await s.AddCourseAsync(s.Code + "B");
+        var department = await database.CreateDepartmentAsync(s.Faculty);
+        await s.SqlAsync<Guid>("UPDATE courses SET department_id=@department WHERE id=@id RETURNING id",
+            ("department", department), ("id", other));
+        await s.AddResultAsync(older, course, s.StudentId, "A", 1, false);
+        await s.AddResultAsync(older, course, await s.AddStudentAsync("02"), "A", 7, true);
+        await s.AddResultAsync(older, other, s.StudentId, "B", 1, false);
+        await s.AddResultAsync(newer, other, s.StudentId, "B", 8, true);
+        await s.AddResultAsync(older, await s.AddCourseAsync(s.Code + "C"), s.StudentId, "C", 1, false);
+        await s.AddResultAsync(older, await s.AddCourseAsync(s.Code + "D"), s.StudentId, "D", 1, false);
+
+        const string path = BasePath + "/grades/alerts";
+        var page = await GetAsync(s.Dean, path);
+        Assert.Equal(3, page.GetProperty("total").GetInt32());
+        Assert.Equal(1, page.GetProperty("semesters").GetInt32());
+        Assert.Equal(2, page.GetProperty("items").GetArrayLength());
+        Assert.Equal(100m, page.GetProperty("items")[0].GetProperty("failureRate").GetDecimal());
+        var all = await GetAsync(s.Vice, path + "?pageSize=10");
+        Assert.Equal(course, all.GetProperty("items")[2].GetProperty("id").GetGuid());
+        var item = Assert.Single((await GetAsync(s.Head, path)).GetProperty("items").EnumerateArray());
+        Assert.Equal(older, item.GetProperty("semester").GetProperty("id").GetGuid());
+        Assert.Equal(50m, item.GetProperty("failureRate").GetDecimal());
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(s.Secretary, path + "?pageSize=11"));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(s.Lecturer, path));
+
+        await s.AddResultAsync(newer, other, await s.AddStudentAsync("03"), "B", 1, false);
+        page = await GetAsync(s.Dean, path);
+        Assert.Equal((4, 2), (page.GetProperty("total").GetInt32(), page.GetProperty("semesters").GetInt32()));
+    }
+
+    [Fact]
     public async Task Single_failure_is_hidden_in_course_detail_list_counts_and_filter_for_the_head()
     {
         using var s = await CreateAsync(database);

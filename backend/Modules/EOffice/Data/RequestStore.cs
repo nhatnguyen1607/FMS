@@ -76,6 +76,8 @@ internal sealed class RequestStore(RequestChanges changes, ClassChanges classes,
                 if (move is not null) await ClassChanges.SaveAsync(change, id, move);
                 await RecordEditAsync(change, facts, new(record.Content, oldMove, record.FileId), new(content!, move, fileId));
                 await change.NotifyAsync("request.edited", RequestChanges.Table, id, [facts.Author]);
+                if (facts.Current is { } step)
+                    await change.NotifyAsync("request.waiting_edited", RequestChanges.Table, id, await RequestWorkflow.RecipientsAsync(change, facts, step.Role));
                 if (!input.Submit || facts.Status != RequestStatus.Draft) return null;
                 return RequestRules.Submit.Check(facts, scope) ?? await RequestWorkflow.SubmitAsync(change, facts, new(content!, move, fileId));
             }, ct);

@@ -43,6 +43,41 @@ internal sealed class GradeReader(NpgsqlDataSource database, AdvisingPage pages)
             cmd.Parameters.AddWithValue("high", filter.HighFailure);
         }, r => new { courses = r.GetInt64(1), highFailure = r.GetInt64(2) }, ReadCourse, ct);
 
+    internal async Task<object> AlertsAsync(AdvisingScope scope, int limit, CancellationToken ct)
+    {
+        await using var command = database.CreateCommand($"""
+            WITH distributions AS (
+                SELECT c.id, c.code, c.name, d.name AS department, t.id AS semester, t.code AS term,
+                    dense_rank() OVER (PARTITION BY d.id ORDER BY t.starts_on DESC, t.code DESC) AS recency,
+                    {HighFailure} AS high, 100.0 * count(*) FILTER (WHERE NOT r.passed) / count(*) AS rate
+                {Source} JOIN semesters t ON t.id=r.semester_id
+                WHERE {AdvisingScope.Grades}
+                GROUP BY c.id, d.id, t.id
+            )
+            SELECT id, code, name, department, semester, term, round(rate, 1), count(*) OVER (),
+                (SELECT count(DISTINCT semester) FROM distributions WHERE recency=1 AND high)
+            FROM distributions WHERE recency=1 AND high ORDER BY rate DESC, code, id LIMIT @size
+            """);
+        scope.Add(command);
+        command.Parameters.AddWithValue("size", limit);
+        long total = 0, semesters = 0;
+        var items = await Sql.ReadAllAsync(command, r =>
+        {
+            total = r.GetInt64(7);
+            semesters = r.GetInt64(8);
+            return new
+            {
+                id = r.GetGuid(0),
+                code = r.GetString(1),
+                name = r.GetString(2),
+                departmentName = r.GetString(3),
+                semester = new Semester(r.GetGuid(4), r.GetString(5)),
+                failureRate = r.GetDecimal(6)
+            };
+        }, ct);
+        return new { total, semesters, items };
+    }
+
     internal async Task<object?> DetailAsync(AdvisingScope scope, Guid id, Guid? requested, CancellationToken ct)
     {
         await using var connection = await database.OpenConnectionAsync(ct);

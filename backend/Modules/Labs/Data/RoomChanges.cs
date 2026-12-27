@@ -64,6 +64,20 @@ internal sealed class RoomChanges(LabChanges changes)
         if ((input.Code is not null && InputText.Trim(input.Code) != room.Code)
             || (input.FacultyId != Guid.Empty && input.FacultyId != room.FacultyId))
             return new(400, "Không thể đổi mã phòng hoặc Khoa của phòng.");
+        if (input.Capacity < room.Capacity)
+        {
+            await using var command = change.CreateCommand($"""
+                SELECT count(*), max(people_count) FROM lab_bookings
+                WHERE room_id=@id AND status IN ('PENDING','APPROVED') AND used_on>={VietnamDate.Today}
+                    AND people_count>@capacity
+                """);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("capacity", input.Capacity);
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            await reader.ReadAsync(ct);
+            if (reader.GetInt64(0) is > 0 and var count)
+                return new(409, $"Có {count} lịch đặt vượt sức chứa mới, đông nhất là {reader.GetInt32(1)} người.");
+        }
         if (room.InUse && !input.InUse && await HasAsync(change, id, $"""
             SELECT EXISTS (SELECT 1 FROM lab_bookings WHERE room_id=@id
                 AND status IN ('PENDING','APPROVED') AND used_on>={VietnamDate.Today})

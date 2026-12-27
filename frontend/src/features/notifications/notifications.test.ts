@@ -44,6 +44,7 @@ const allKinds = [
   'request.rejected',
   'request.withdrawn',
   'request.edited',
+  'request.waiting_edited',
   'request.decided_in_place',
   'request.cancel_requested',
   'request.cancelled',

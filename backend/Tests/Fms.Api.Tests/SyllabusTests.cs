@@ -8,6 +8,38 @@ namespace Fms.Api.Tests;
 public sealed class SyllabusTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Edit_history_preserves_the_previous_content_and_the_retained_file()
+    {
+        var scenario = await SyllabusScenario.CreateAsync(database);
+        var id = await scenario.CreateDraftAsync(note: "Bản đầu");
+        Assert.Equal(HttpStatusCode.NoContent, (await scenario.EditAsync(scenario.Head, id, [Clo("CLO3")], note: "Bản sửa")).Status);
+        var history = await database.ReadHistoryAsync(id);
+        var file = history[0].New!.Value.GetProperty("fileId").GetGuid();
+        var edit = Assert.Single(history, row => row.Action == "syllabus.edited");
+        var old = edit.Old!.Value;
+        Assert.Equal("Bản đầu", old.GetProperty("content").GetProperty("changeNote").GetString());
+        Assert.Equal("2,0", ReadLinks(old.GetProperty("content")));
+        Assert.Equal(file, old.GetProperty("fileId").GetGuid());
+        Assert.Equal(file, edit.New!.Value.GetProperty("fileId").GetGuid());
+        Assert.Equal("Bản sửa", edit.New.Value.GetProperty("content").GetProperty("changeNote").GetString());
+    }
+
+    [Fact]
+    public async Task Equal_cohorts_choose_the_greatest_program_id()
+    {
+        Assert.SkipUnless(database.IsAvailable, "Set FMS_TEST_DB to run the syllabus tests.");
+        // The catalog enforces unique cohorts, so supply the tie locally to this query.
+        var selected = await database.ReadAsync<int>($"""
+            WITH programs(id, major_id, first_cohort) AS (VALUES (1, 1, 2025), (2, 1, 2025)),
+                program_courses(program_id, course_id) AS (VALUES (1, @id), (2, @id))
+            SELECT o.program_id FROM (VALUES (@id)) c(id)
+            CROSS JOIN (VALUES (1, NULL), (2, NULL)) o(program_id, retired_at)
+            WHERE {Fms.Syllabuses.Data.SyllabusSql.IsCurrentOutcome}
+            """, Guid.NewGuid());
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
     public async Task Every_role_sees_its_own_courses()
     {
         var scenario = await SyllabusScenario.CreateAsync(database);

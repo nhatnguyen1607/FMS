@@ -107,6 +107,66 @@
   overflow-wrap: anywhere;
 }
 
+.dashboard-alert-card {
+  position: relative;
+  min-width: 0;
+}
+
+.dashboard-alert-all {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dashboard-alert-all::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.dashboard-alert-all:hover .dashboard-alert-title {
+  text-decoration: underline;
+}
+
+.dashboard-alert-all:focus-visible {
+  outline: none;
+}
+
+.dashboard-alert-card:has(.dashboard-alert-all:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.dashboard-alert-courses {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-alert-course {
+  position: relative;
+  z-index: 1;
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-alert-course:focus-visible {
+  outline-offset: 2px;
+}
+
+.dashboard-alert-semester {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+@media (pointer: coarse) {
+  .dashboard-alert-course {
+    padding-block: 4px;
+  }
+}
+
 .dashboard-chart-rows {
   display: grid;
   gap: 14px;

@@ -43,6 +43,7 @@ export const notificationKinds: Record<string, string> = {
   'request.rejected': 'Đơn từ đã bị từ chối.',
   'request.withdrawn': 'Một đơn đang chờ duyệt đã được người tạo rút lại.',
   'request.edited': 'Đơn của bạn đã được cập nhật.',
+  'request.waiting_edited': 'Một đơn đang chờ bạn duyệt vừa được sửa. Hãy xem lại trước khi quyết định.',
   'request.decided_in_place': 'Một đơn chờ bạn quá 48 giờ đã được Trưởng khoa duyệt thay.',
   'request.cancel_requested': 'Có yêu cầu hủy một đơn đã duyệt đang chờ bạn xác nhận.',
   'request.cancelled': 'Một đơn đã duyệt đã được hủy.',

@@ -62,8 +62,20 @@ export type DashboardClassesPage = Page<{ id: string; code: string }> & {
   counts: { warned: number | null; warnedClasses: number | null };
 };
 
-export type DashboardGradesPage = Page<{ course: { id: string; code: string; name: string } }> & {
-  semester: { id: string; code: string } | null;
+export type DashboardHighFailureAlertItem = {
+  id: string;
+  code: string;
+  name: string;
+  departmentName: string;
+  semester: { id: string; code: string };
+  failureRate: number;
+};
+
+export type DashboardHighFailureAlerts = {
+  total: number;
+  /** How many semesters the courses come from, because departments can receive their results at different times. */
+  semesters: number;
+  items: DashboardHighFailureAlertItem[];
 };
 
 export type DashboardRequestItem = {
@@ -170,8 +182,8 @@ export const alertSpecs: Record<AlertKey, {
   'high-failure': {
     label: 'Học phần trượt trên 30%',
     tone: 'danger',
-    requestPath: () => buildDashboardLink('/advising/grades', { highFailure: 'true', pageSize: '2' }),
-    openHref: () => buildDashboardLink('/grades', { highFailure: 'true' }),
+    requestPath: () => buildDashboardLink('/advising/grades/alerts', { pageSize: '2' }),
+    openHref: () => highFailureListHref(),
   },
   'overdue-requests': {
     label: 'Đơn từ chờ quá 48 giờ',
@@ -287,6 +299,14 @@ export const pendingSpecs: Record<PendingKey, {
 
 export function departmentWorkloadHref(year: string, departmentId: string): string {
   return buildDashboardLink('/workloads', { year: year || undefined, departmentId });
+}
+
+export function highFailureListHref(semesterId?: string | null): string {
+  return buildDashboardLink('/grades', { highFailure: 'true', semesterId: semesterId || undefined });
+}
+
+export function highFailureCourseHref(courseId: string, semesterId: string): string {
+  return buildDashboardLink(`/grades/${courseId}`, { semesterId });
 }
 
 /** The list that says for each person which numbers are missing. */

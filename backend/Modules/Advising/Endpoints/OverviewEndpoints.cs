@@ -38,6 +38,14 @@ internal static class OverviewEndpoints
         api.MapGet("/grades", (HttpContext http, GradeReader store, CancellationToken ct) =>
             ReadAsync(http, AdvisingRules.Grades, async scope => GradeFilter.Read(http.Request.Query) is { } filter
                 ? Detail(await store.ListAsync(scope, filter, ct)) : BadFilter()));
+        api.MapGet("/grades/alerts", (HttpContext http, GradeReader store, CancellationToken ct) =>
+            ReadAsync(http, AdvisingRules.Grades, async scope =>
+            {
+                string? size = http.Request.Query["pageSize"];
+                if (!QueryValues.TryReadPageSize(size, out var limit)) return BadFilter();
+                if (string.IsNullOrEmpty(size)) limit = 2;
+                return limit <= 10 ? Results.Ok(await store.AlertsAsync(scope, limit, ct)) : BadFilter();
+            }));
         api.MapGet("/grades/{courseId:guid}", (HttpContext http, Guid courseId, GradeReader store, CancellationToken ct) =>
             ReadAsync(http, AdvisingRules.Grades, async scope => TrySemester(http, out var semester)
                 ? Detail(await store.DetailAsync(scope, courseId, semester, ct)) : BadFilter()));

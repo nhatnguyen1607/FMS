@@ -6,6 +6,21 @@ namespace Fms.Api.Tests;
 public sealed class LabRoomTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Capacity_must_fit_pending_and_approved_bookings_from_today()
+    {
+        using var lab = await CreateAsync(database);
+        var approved = await lab.BookAsync(draft: lab.Draft(peopleCount: 26));
+        Assert.Equal(Done, await lab.DecideAsync(approved));
+        await lab.BookAsync(draft: lab.Draft(day: lab.Today, peopleCount: 21));
+        var path = $"{Rooms}/{lab.Room}";
+        var version = await VersionAsync(lab.Admin, path);
+        object Room(int capacity) => new { name = "Phòng thực hành", capacity, inUse = true, version };
+        Refused(await SendAsync(lab.Admin, HttpMethod.Put, path, Room(20)), HttpStatusCode.Conflict,
+            "Có 2 lịch đặt vượt sức chứa mới, đông nhất là 26 người.");
+        Assert.Equal(Done, (await SendAsync(lab.Admin, HttpMethod.Put, path, Room(26))).Status);
+    }
+
+    [Fact]
     public async Task Rooms_and_equipment_apply_permissions_versions_and_reference_checks()
     {
         using var lab = await CreateAsync(database);

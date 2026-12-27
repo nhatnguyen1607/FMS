@@ -8,6 +8,23 @@ namespace Fms.Api.Tests;
 public sealed class RequestWorkflowTests(DatabaseFixture database)
 {
     [Fact]
+    public async Task Editing_a_waiting_request_notifies_the_author_dean_and_current_delegate_once()
+    {
+        using var scenario = await CreateAsync(database);
+        var id = await scenario.CreateRequestAsync(Form(submit: true), scenario.Head);
+        var today = Date(await scenario.TodayAsync());
+        Assert.Equal(HttpStatusCode.OK, (await WriteAsync(scenario.Dean, Delegations,
+            new { viceDeanId = scenario.ViceId, startsOn = today, endsOn = today })).Status);
+        var fields = Form(title: "Đơn đã sửa");
+        fields["version"] = await scenario.VersionAsync(id, scenario.Head);
+        Assert.Equal(Done, (await SendAsync(scenario.Secretary, HttpMethod.Put, $"{Requests}/{id}", fields)).Status);
+        Assert.Single(await KindsAsync(scenario.Head, id), kind => kind == "request.edited");
+        foreach (var browser in new[] { scenario.Dean, scenario.Vice })
+            Assert.Equal("request.waiting_edited", Assert.Single(await KindsAsync(browser, id), kind => kind!.EndsWith("edited", StringComparison.Ordinal)));
+        Assert.DoesNotContain(await KindsAsync(scenario.Secretary, id), kind => kind!.EndsWith("edited", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Two_steps_keep_the_pending_edit_time_and_conflict_on_simultaneous_decisions()
     {
         using var scenario = await CreateAsync(database);
