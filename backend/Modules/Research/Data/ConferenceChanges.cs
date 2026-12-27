@@ -13,16 +13,20 @@ internal sealed class ConferenceChanges(ProposalChanges changes)
         'proceedingsFile',(SELECT file_name FROM files WHERE id=p.proceedings_file_id)
         """;
 
-    internal Task<ProposalSave> SaveAsync(ProposalRequest request, Guid? id, IFormCollection form, UploadedFile? plan) =>
-        changes.RunAsync(request, ProposalSql.Conferences, id, ProposalAction.Edit, VersionCheck.From(form["version"]), plan,
+    internal async Task<ProposalSave> SaveAsync(ProposalRequest request, Guid? id, IFormCollection form, UploadedFile? plan)
+    {
+        if (id is null && !request.Scope.IsSecretary) return ProposalSave.Deny(Refusal.NotAllowed);
+        var wrongDate = new Refusal(400, "Ngày tổ chức phải từ hôm nay trở đi.");
+        var name = WorkText.ReadTitle(form["name"]);
+        var place = InputText.Trim(form["place"]);
+        if (!InputText.HasLength(name, 2, 300)) return ProposalSave.Deny(new(400, "Tên hội thảo cần từ 2 đến 300 ký tự."));
+        if (!InputText.HasLength(place, 2, 200)) return ProposalSave.Deny(new(400, "Địa điểm cần từ 2 đến 200 ký tự."));
+        if (!QueryValues.TryReadDay(form["heldOn"], out var date) || date is null)
+            return ProposalSave.Deny(wrongDate);
+        return await changes.RunAsync(request, ProposalSql.Conferences, id, ProposalAction.Edit, VersionCheck.From(form["version"]), plan,
             async (change, today, fileId) =>
             {
-                var name = WorkText.ReadTitle(form["name"]);
-                var place = InputText.Trim(form["place"]);
-                if (!InputText.HasLength(name, 2, 300)) return ProposalSave.Deny(new(400, "Tên hội thảo cần từ 2 đến 300 ký tự."));
-                if (!InputText.HasLength(place, 2, 200)) return ProposalSave.Deny(new(400, "Địa điểm cần từ 2 đến 200 ký tự."));
-                if (!QueryValues.TryReadDay(form["heldOn"], out var date) || date is null || date < today)
-                    return ProposalSave.Deny(new(400, "Ngày tổ chức phải từ hôm nay trở đi."));
+                if (date < today) return ProposalSave.Deny(wrongDate);
                 await using var command = change.CreateCommand(id is null ? """
                     INSERT INTO conferences (name,place,held_on,plan_file_id,created_by,faculty_id)
                     VALUES (@name,@place,@day,@file,@me,@faculty) RETURNING id
@@ -39,6 +43,7 @@ internal sealed class ConferenceChanges(ProposalChanges changes)
                 command.Parameters.AddWithValue("faculty", request.Scope.FacultyId!.Value);
                 return new((Guid)(await command.ExecuteScalarAsync(change.Ct))!, null);
             });
+    }
 
     internal Task<ProposalSave> ProceedingsAsync(ProposalRequest request, Guid id, VersionCheck version, UploadedFile file) =>
         changes.RunAsync(request, ProposalSql.Conferences, id, ProposalAction.Proceedings, version, file, async (change, _, fileId) =>

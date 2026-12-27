@@ -1,39 +1,65 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AdvisingPage } from '../features/advising/AdvisingPage';
-import { AdministrationPage } from '../features/auth/administration/AdministrationPage';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { changeScope, getAuthOptions, getSession, logout, signInSample, ssoUrl } from '../features/auth/auth-api';
 import type { AuthOptions } from '../features/auth/auth-api';
 import { LoginPage } from '../features/auth/LoginPage';
-import { ProfilePage } from '../features/auth/ProfilePage';
-import { CurriculumPage } from '../features/curriculum/CurriculumPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { EOfficePage } from '../features/eoffice/EOfficePage';
-import { RequestReviewDialog } from '../features/eoffice/RequestReviewDialog';
-import { HistoryPage } from '../features/history/HistoryPage';
-import { LabsPage } from '../features/labs/LabsPage';
-import { LecturersPage } from '../features/lecturers/LecturersPage';
+import type { DashboardRequestDialogProps } from '../features/dashboard/DashboardPage';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { getUnreadCount } from '../features/notifications/notifications-api';
 import type { NotificationItem, NotificationTarget } from '../features/notifications/notifications-api';
-import { NotificationsPage } from '../features/notifications/NotificationsPage';
-import { ResearchPage } from '../features/research/ResearchPage';
-import { StudentResearchPage } from '../features/student-research/StudentResearchPage';
-import { TeachingPage } from '../features/teaching/TeachingPage';
-import { ThesesPage } from '../features/theses/ThesesPage';
-import { WorkloadsPage } from '../features/workloads/WorkloadsPage';
 import { isSamePath } from '../shared/address-query';
+import { Dialog } from '../shared/Dialogs';
 import { Icon } from '../shared/Icons';
 import { compareRoles, roleLabels } from '../shared/roles';
+import { LoadingPanel } from '../shared/ScreenMessages';
 import { formatAssignmentScope } from '../shared/session';
 import type { Session } from '../shared/session';
 import { onExpiredSession, rememberAssignment, rememberReturnAddress, takeReturnAddress } from '../shared/tab-session';
 import { confirmLeaving } from '../shared/unsaved-changes';
-import { WorkspaceNavGroup } from '../shared/WorkspaceFrame';
+import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceNavGroup, WorkspaceUser } from '../shared/WorkspaceFrame';
 import { addressOf, hasScopeTabs, isShownBy, keepsAddressFilters, landing, menuFor, readView, resolveAdminTab, resolveNotificationLink, resolveView, screenOf, viewOf } from './navigation';
-import type { Screen } from './navigation';
+import type { RequestedView, Screen, View } from './navigation';
+import { describeFrame, describeView } from './page-frame';
 import { acceptMove, isAtCurrentPosition, pushPage, replacePage, startPageHistory, undoMove } from './page-history';
-import type { RequestedView, View } from './navigation';
+import { lazyPage, PageBoundary, pageLoadErrorMessage } from './PageBoundary';
 import { SessionExpiredDialog } from './SessionExpiredDialog';
+
+const AdvisingPage = lazyPage(() => import('../features/advising/AdvisingPage'), 'AdvisingPage');
+const AdministrationPage = lazyPage(() => import('../features/auth/administration/AdministrationPage'), 'AdministrationPage');
+const ProfilePage = lazyPage(() => import('../features/auth/ProfilePage'), 'ProfilePage');
+const CurriculumPage = lazyPage(() => import('../features/curriculum/CurriculumPage'), 'CurriculumPage');
+const DashboardPage = lazyPage(() => import('../features/dashboard/DashboardPage'), 'DashboardPage');
+const EOfficePage = lazyPage(() => import('../features/eoffice/EOfficePage'), 'EOfficePage');
+const LazyRequestReviewDialog = lazyPage(() => import('../features/eoffice/RequestReviewDialog'), 'RequestReviewDialog');
+const HistoryPage = lazyPage(() => import('../features/history/HistoryPage'), 'HistoryPage');
+const LabsPage = lazyPage(() => import('../features/labs/LabsPage'), 'LabsPage');
+const LecturersPage = lazyPage(() => import('../features/lecturers/LecturersPage'), 'LecturersPage');
+const NotificationsPage = lazyPage(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage');
+const ResearchPage = lazyPage(() => import('../features/research/ResearchPage'), 'ResearchPage');
+const StudentResearchPage = lazyPage(() => import('../features/student-research/StudentResearchPage'), 'StudentResearchPage');
+const TeachingPage = lazyPage(() => import('../features/teaching/TeachingPage'), 'TeachingPage');
+const ThesesPage = lazyPage(() => import('../features/theses/ThesesPage'), 'ThesesPage');
+const WorkloadsPage = lazyPage(() => import('../features/workloads/WorkloadsPage'), 'WorkloadsPage');
+
+function DashboardRequestDialog(props: DashboardRequestDialogProps) {
+  return <PageBoundary
+    resetKey={props.requestId}
+    renderError={reload => <Dialog heading="Xem và duyệt đơn" canLeave={() => true} onClose={props.onClose}>
+      <p className="workspace-load-error" role="alert">{pageLoadErrorMessage}</p>
+      <div className="workspace-inline">
+        <button className="workspace-button workspace-primary" type="button" onClick={reload}>Tải lại trang</button>
+        <button className="workspace-button" type="button" onClick={props.onClose}>Đóng</button>
+      </div>
+    </Dialog>}>
+    <Suspense fallback={<Dialog heading="Xem và duyệt đơn" canLeave={() => true} onClose={props.onClose}>
+      <p className="workspace-muted" role="status">Đang tải dữ liệu…</p>
+      <div className="workspace-inline">
+        <button className="workspace-button" type="button" onClick={props.onClose}>Đóng</button>
+      </div>
+    </Dialog>}>
+      <LazyRequestReviewDialog {...props} />
+    </Suspense>
+  </PageBoundary>;
+}
 
 const portalUrl = 'https://daotao.vku.udn.vn/';
 const ssoErrors = {
@@ -50,41 +76,6 @@ function getSsoError() {
 
 function readRequestedView(): RequestedView {
   return readView(window.location.pathname, window.history.state, window.location.search);
-}
-
-function describeView(view: View, session: Session): string {
-  if (view.area === 'dashboard') return 'Tổng quan';
-  if (view.area === 'administration') return 'Quản trị';
-  if (view.area === 'account') return 'Thông tin tài khoản';
-  if (view.area === 'notifications') return 'Thông báo';
-  if (view.area === 'history') return 'Lịch sử thao tác';
-  if (view.area === 'plans') return 'Phân công giảng dạy';
-  if (view.area === 'courses') return 'Học phần';
-  if (view.area === 'my-teaching') return 'Lịch dạy của tôi';
-  if (view.area === 'theses') return view.id === null ? 'Khóa luận tốt nghiệp' : 'Chi tiết khóa luận';
-  if (view.area === 'councils') return 'Hội đồng bảo vệ';
-  if (view.area === 'programs') return 'Chương trình đào tạo';
-  if (view.area === 'syllabuses') return 'Đề cương học phần';
-  if (view.area === 'my-research') return 'Nghiên cứu của tôi';
-  if (view.area === 'outputs') return view.id === null ? 'Kê khai nghiên cứu' : 'Chi tiết công trình';
-  if (view.area === 'student-projects') return view.id === null ? 'Sinh viên nghiên cứu' : 'Chi tiết đề tài';
-  if (view.area === 'conferences') return view.id === null ? 'Hội thảo khoa học' : 'Chi tiết hội thảo';
-  if (view.area === 'faculty-rules') return 'Hệ số và định mức';
-  if (view.area === 'workloads') return 'Giờ cả năm';
-  if (view.area === 'my-workload') return 'Giờ của tôi';
-  if (view.area === 'requests') return view.id === null ? 'Đơn từ' : 'Chi tiết đơn từ';
-  if (view.area === 'my-requests') return 'Đơn của tôi';
-  if (view.area === 'delegations') return 'Ủy quyền';
-  if (view.area === 'labs') return view.id === null ? 'Phòng và thiết bị' : 'Chi tiết phòng Lab';
-  if (view.area === 'lab-bookings') return view.id === null ? 'Lịch đặt phòng' : 'Chi tiết lịch đặt phòng';
-  if (view.area === 'equipment-reports') return 'Phiếu báo hỏng';
-  if (view.area === 'student-classes') return view.id === null ? 'Lớp sinh viên' : 'Chi tiết lớp sinh viên';
-  if (view.area === 'student-results') return view.id === null ? 'Kết quả học tập' : 'Kết quả học tập sinh viên';
-  if (view.area === 'scholarships') return 'Học bổng';
-  if (view.area === 'grades') return view.courseId === null ? 'Phổ điểm' : 'Phổ điểm học phần';
-  if (view.area === 'advising-notes') return view.id === null ? 'Sổ tay cố vấn' : 'Chi tiết ghi nhận sổ tay';
-  if (view.lecturerId === null) return roleLabels.Lecturer;
-  return view.lecturerId === session.id ? 'Hồ sơ của tôi' : 'Hồ sơ giảng viên';
 }
 
 export function App() {
@@ -346,39 +337,62 @@ export function App() {
   });
 
   if (session && view) {
-    const frame = {
-      session,
-      navigation,
-      navigationLabel: resolveAdminTab(session.activeAssignment.role, null) ? 'Quản trị' : 'Cá nhân',
-      onExit: () => void onLogout(),
-      exitDisabled: busy,
-      sessionError: error,
-      accountControls: <>
-        {assignmentPicker}{notificationBell}
-        {expired && <SessionExpiredDialog onResume={resumeSession} onClose={() => setExpired(false)} />}
-      </>,
-    };
+    const { className, area, current } = describeFrame(view, session);
     const hasTabs = shownScreen !== null && hasScopeTabs(shownScreen, menu);
     const resolveTarget = (item: Pick<NotificationItem, 'recordType' | 'openId' | 'recordName'>): NotificationTarget => {
       const target = resolveNotificationLink(session, item.recordType, item.openId, item.recordName);
       if (target.kind === 'open') return { kind: 'open', href: target.href, open: () => navigate(target.view) };
       return target;
     };
-    if (view.area === 'dashboard') return <DashboardPage key={contextKey} {...frame} onOpenAddress={followAddress} RequestDialog={RequestReviewDialog} />;
-    if (view.area === 'administration') return <AdministrationPage key={contextKey} {...frame} tab={view.tab} onOpenTab={tab => navigate({ area: 'administration', tab })} onOwnRightsChange={reloadSession} />;
-    if (view.area === 'notifications') return <NotificationsPage key={contextKey} {...frame} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />;
-    if (view.area === 'history') return <HistoryPage key={contextKey} {...frame} />;
-    if (view.area === 'account') return <ProfilePage key={contextKey} {...frame} />;
-    if (view.area === 'lecturers') return <LecturersPage key={contextKey} {...frame} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />;
-    if (view.area === 'theses' || view.area === 'councils') return <ThesesPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'outputs' || view.area === 'my-research') return <ResearchPage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
-    if (view.area === 'student-projects' || view.area === 'conferences') return <StudentResearchPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'programs' || view.area === 'syllabuses') return <CurriculumPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload') return <WorkloadsPage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
-    if (view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations') return <EOfficePage key={contextKey} {...frame} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />;
-    if (view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports') return <LabsPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    if (view.area === 'student-classes' || view.area === 'student-results' || view.area === 'scholarships' || view.area === 'grades' || view.area === 'advising-notes') return <AdvisingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
-    return <TeachingPage key={contextKey} {...frame} view={view} onOpen={navigate} />;
+    const page = view.area === 'dashboard'
+      ? <DashboardPage key={contextKey} session={session} onOpenAddress={followAddress} RequestDialog={DashboardRequestDialog} />
+      : view.area === 'administration'
+        ? <AdministrationPage key={contextKey} session={session} tab={view.tab} onOpenTab={tab => navigate({ area: 'administration', tab })} onOwnRightsChange={reloadSession} />
+        : view.area === 'notifications'
+          ? <NotificationsPage key={contextKey} resolveTarget={resolveTarget} onUnreadChange={() => setUnreadTick(count => count + 1)} />
+          : view.area === 'history'
+            ? <HistoryPage key={contextKey} />
+            : view.area === 'account'
+              ? <ProfilePage key={contextKey} session={session} />
+              : view.area === 'lecturers'
+                ? <LecturersPage key={contextKey} session={session} lecturerId={view.lecturerId} onOpen={lecturerId => navigate({ area: 'lecturers', lecturerId })} />
+                : view.area === 'theses' || view.area === 'councils'
+                  ? <ThesesPage key={contextKey} session={session} view={view} onOpen={navigate} />
+                  : view.area === 'outputs' || view.area === 'my-research'
+                    ? <ResearchPage key={contextKey} session={session} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />
+                    : view.area === 'student-projects' || view.area === 'conferences'
+                      ? <StudentResearchPage key={contextKey} session={session} view={view} onOpen={navigate} />
+                      : view.area === 'programs' || view.area === 'syllabuses'
+                        ? <CurriculumPage key={contextKey} session={session} view={view} onOpen={navigate} />
+                        : view.area === 'faculty-rules' || view.area === 'workloads' || view.area === 'my-workload'
+                          ? <WorkloadsPage key={contextKey} session={session} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />
+                          : view.area === 'requests' || view.area === 'my-requests' || view.area === 'delegations'
+                            ? <EOfficePage key={contextKey} session={session} hasScopeTabs={hasTabs} view={view} onOpen={navigate} />
+                            : view.area === 'labs' || view.area === 'lab-bookings' || view.area === 'equipment-reports'
+                              ? <LabsPage key={contextKey} session={session} view={view} onOpen={navigate} />
+                              : view.area === 'student-classes' || view.area === 'student-results' || view.area === 'scholarships' || view.area === 'grades' || view.area === 'advising-notes'
+                                ? <AdvisingPage key={contextKey} session={session} view={view} onOpen={navigate} />
+                                : <TeachingPage key={contextKey} session={session} view={view} onOpen={navigate} />;
+
+    return <WorkspaceFrame
+      className={className}
+      navigation={navigation}
+      navigationLabel={resolveAdminTab(session.activeAssignment.role, null) ? 'Quản trị' : 'Cá nhân'}
+      context={<WorkspaceBreadcrumb area={area} current={current} />}
+      account={<>
+        {assignmentPicker}{notificationBell}
+        {expired && <SessionExpiredDialog onResume={resumeSession} onClose={() => setExpired(false)} />}
+        <WorkspaceUser name={session.name} role={roleLabels[session.activeAssignment.role]} />
+      </>}
+      onExit={() => void onLogout()}
+      exitDisabled={busy}>
+      <main className="workspace-main" id="main-content" tabIndex={-1}>
+        {error && <p className="workspace-load-error" role="alert">{error}</p>}
+        <PageBoundary resetKey={`${contextKey}:${address}:${historyTab ?? ''}`}>
+          <Suspense fallback={<LoadingPanel />}>{page}</Suspense>
+        </PageBoundary>
+      </main>
+    </WorkspaceFrame>;
   }
 
   return (

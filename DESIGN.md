@@ -88,6 +88,7 @@ Panels 14px, controls 9px. Badges 5px with a border.
 - **Control height**: `--control-height`, and `--control-compact` for buttons in a table row. Both are at least 44px on a touch screen. A list shows 20 records a page, 10 on a phone.
 - **Time field**: a text field for `giờ:phút` in 24 hours (`time-input.ts`), never `type="time"`, for the same reason.
 - **Forms**: open next to what they change, labels above fields, the main button first. `useFormProblems` shows every problem at its field and moves the focus to the first one. `useUnsavedForm` asks before typed text is lost.
+- **File field**: `FileInput` shows `Chọn tệp PDF`, the chosen name with its size, and `Bỏ chọn`. Never use a bare file input, whose words follow the browser's language.
 - **File upload**: `UploadProgress` stands above the buttons, shows the percentage and lets the person cancel.
 
 ## Dashboard

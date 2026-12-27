@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { fileAddress } from '../../shared/api';
 import { FormDialog } from '../../shared/Dialogs';
-import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
+import { FileInput } from '../../shared/FileInput';
+import { useFormProblems } from '../../shared/form-problems';
 import { Icon } from '../../shared/Icons';
 import { LoadingPanel, ScreenMessages } from '../../shared/ScreenMessages';
 import { formatDay } from '../../shared/semesters';
@@ -202,14 +203,11 @@ function ProceedingsDialog({ detail, action, onDone, onClose }: {
     onSubmit={submit}
     onClose={onClose}>
     <p>Hội thảo: <strong>{detail.name}</strong></p>
-    <label>{detail.proceedingsFile ? `Kỷ yếu mới (PDF), sẽ thay ${detail.proceedingsFile.name}` : 'Kỷ yếu hội thảo (PDF)'}
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        aria-invalid={isWrong(problems.file)}
-        onChange={event => setFile(event.target.files?.[0] ?? null)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label={detail.proceedingsFile ? `Kỷ yếu mới (PDF), sẽ thay ${detail.proceedingsFile.name}` : 'Kỷ yếu hội thảo (PDF)'}
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={setFile} />
   </FormDialog>;
 }

@@ -14,73 +14,57 @@ internal sealed class DraftStore(SyllabusChanges changes, IFileStore files)
     internal async Task<(Guid? Id, Refusal? Refusal)> CreateAsync(Guid courseId, SyllabusContent content, UploadedFile document, SyllabusScope scope,
         Actor actor, CancellationToken ct)
     {
+        await using var file = await files.PrepareAsync(document, ct);
         await using var change = await changes.StartAsync(actor, ct);
         await change.LockTextAsync($"syllabus:{courseId}");
         if (await FindLastVersionAsync(change, courseId, scope) is not var (last, hasOpen)) return (null, SyllabusRules.Missing);
         if (hasOpen) return (null, SyllabusRules.AlreadyOpen);
         if (await CheckContentAsync(change, courseId, last + 1, content) is { } problem) return (null, problem);
-        try
-        {
-            using var file = await files.SaveAsync(change.Connection, change.Transaction, document, change.ActorId, ct);
-            await using var command = change.CreateCommand("""
-                INSERT INTO syllabuses (course_id,version_no,file_id,change_note,written_by) VALUES (@course,@version,@file,@note,@person) RETURNING id
-                """);
-            command.Parameters.AddWithValue("course", courseId);
-            command.Parameters.AddWithValue("version", last + 1);
-            command.Parameters.AddWithValue("file", file.Id);
-            Sql.AddText(command, "note", content.ChangeNote);
-            command.Parameters.AddWithValue("person", change.ActorId);
-            var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
-            await AddOutcomesAsync(change, id, content.Outcomes);
-            await change.RecordAsync("syllabus.created", SyllabusChanges.Table, id, null, new { courseId, versionNo = last + 1, content, fileId = file.Id });
-            await change.CommitAsync();
-            file.Keep();
-            return (id, null);
-        }
-        catch (FileRefusedException wrongFile)
-        {
-            return (null, new(400, wrongFile.Message));
-        }
+        await file.AddRowAsync(change);
+        await using var command = change.CreateCommand("""
+            INSERT INTO syllabuses (course_id,version_no,file_id,change_note,written_by) VALUES (@course,@version,@file,@note,@person) RETURNING id
+            """);
+        command.Parameters.AddWithValue("course", courseId);
+        command.Parameters.AddWithValue("version", last + 1);
+        command.Parameters.AddWithValue("file", file.Id);
+        Sql.AddText(command, "note", content.ChangeNote);
+        command.Parameters.AddWithValue("person", change.ActorId);
+        var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
+        await AddOutcomesAsync(change, id, content.Outcomes);
+        await change.RecordAsync("syllabus.created", SyllabusChanges.Table, id, null, new { courseId, versionNo = last + 1, content, fileId = file.Id });
+        await change.CommitAsync();
+        file.Keep();
+        return (id, null);
     }
 
     /// <summary>Without a new file the old one stays. A returned version stays returned until it is sent again.</summary>
     internal async Task<Refusal?> EditAsync(Guid id, SyllabusContent content, UploadedFile? document, VersionCheck version, SyllabusScope scope,
         Actor actor, CancellationToken ct)
     {
-        NewFile? file = null;
-        try
+        if (document is not null && version.Read is null) return Refusal.Outdated;
+        await using var file = document is null ? null : await files.PrepareAsync(document, ct);
+        var refusal = await changes.RunAsync(id, version, scope, actor, SyllabusRules.CheckEdit, async (change, syllabus) =>
         {
-            var refusal = await changes.RunAsync(id, version, scope, actor, SyllabusRules.CheckEdit, async (change, syllabus) =>
-            {
-                var previous = await ReadPreviousAsync(change, id);
-                if (await CheckContentAsync(change, syllabus.CourseId, previous.Version, content) is { } problem) return problem;
-                var outcomes = await SyllabusReader.ReadOutcomesAsync(change.Connection, syllabus.CourseId, ct, id);
-                var oldContent = new SyllabusContent(previous.Note, outcomes[id].ToList());
-                if (document is not null) file = await files.SaveAsync(change.Connection, change.Transaction, document, change.ActorId, ct);
-                await using var command = change.CreateCommand("""
-                    UPDATE syllabuses SET change_note=@note, file_id=coalesce(@file,file_id) WHERE id=@id;
-                    DELETE FROM course_outcomes WHERE syllabus_id=@id
-                    """);
-                command.Parameters.AddWithValue("id", id);
-                Sql.AddText(command, "note", content.ChangeNote);
-                Sql.AddId(command, "file", file?.Id);
-                await command.ExecuteNonQueryAsync(ct);
-                await AddOutcomesAsync(change, id, content.Outcomes);
-                await change.RecordAsync("syllabus.edited", SyllabusChanges.Table, id,
-                    new { content = oldContent, previous.FileId }, new { content, fileId = file?.Id ?? previous.FileId });
-                return null;
-            }, ct);
-            if (refusal is null) file?.Keep();
-            return refusal;
-        }
-        catch (FileRefusedException wrongFile)
-        {
-            return new(400, wrongFile.Message);
-        }
-        finally
-        {
-            file?.Dispose();
-        }
+            var previous = await ReadPreviousAsync(change, id);
+            if (await CheckContentAsync(change, syllabus.CourseId, previous.Version, content) is { } problem) return problem;
+            var outcomes = await SyllabusReader.ReadOutcomesAsync(change.Connection, syllabus.CourseId, ct, id);
+            var oldContent = new SyllabusContent(previous.Note, outcomes[id].ToList());
+            if (file is not null) await file.AddRowAsync(change);
+            await using var command = change.CreateCommand("""
+                UPDATE syllabuses SET change_note=@note, file_id=coalesce(@file,file_id) WHERE id=@id;
+                DELETE FROM course_outcomes WHERE syllabus_id=@id
+                """);
+            command.Parameters.AddWithValue("id", id);
+            Sql.AddText(command, "note", content.ChangeNote);
+            Sql.AddId(command, "file", file?.Id);
+            await command.ExecuteNonQueryAsync(ct);
+            await AddOutcomesAsync(change, id, content.Outcomes);
+            await change.RecordAsync("syllabus.edited", SyllabusChanges.Table, id,
+                new { content = oldContent, previous.FileId }, new { content, fileId = file?.Id ?? previous.FileId });
+            return null;
+        }, ct);
+        if (refusal is null) file?.Keep();
+        return refusal;
     }
 
     internal Task<Refusal?> SubmitAsync(Guid id, VersionCheck version, SyllabusScope scope, Actor actor, CancellationToken ct) =>

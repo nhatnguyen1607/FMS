@@ -23,31 +23,21 @@ internal sealed class ProgressStore(ThesisChanges changes, ThesisGrader grader, 
     /// <summary>A new draft replaces the one before and has to be checked again. The old file stays on the server.</summary>
     internal async Task<Refusal?> SubmitDraftAsync(Guid thesisId, UploadedFile draft, VersionCheck version, ThesisScope scope, Actor actor, CancellationToken ct)
     {
-        NewFile? file = null;
-        try
+        if (version.Read is null) return Refusal.Outdated;
+        await using var file = await files.PrepareAsync(draft, ct);
+        var refusal = await changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckDraft, async (change, thesis) =>
         {
-            var refusal = await changes.RunAsync(thesisId, scope, actor, ThesisRules.CheckDraft, async (change, thesis) =>
-            {
-                file = await files.SaveAsync(change.Connection, change.Transaction, draft, change.ActorId, ct);
-                var oldFile = await ReplaceDraftAsync(change, thesisId, file.Id);
-                await SaveRateAsync(change, thesisId, null);
-                await change.RecordAsync("thesis.draft_submitted", "theses", thesisId,
-                    new { fileId = oldFile, thesis.PlagiarismRate }, new { fileId = file.Id });
-                await change.NotifyAsync("thesis.draft_submitted", "theses", thesisId,
-                    await change.FindPeopleAsync(Change.SecretariesOfFaculty, thesis.FacultyId));
-                return null;
-            }, ct, version);
-            if (refusal is null) file!.Keep();
-            return refusal;
-        }
-        catch (FileRefusedException problem)
-        {
-            return new(400, problem.Message);
-        }
-        finally
-        {
-            file?.Dispose();
-        }
+            await file.AddRowAsync(change);
+            var oldFile = await ReplaceDraftAsync(change, thesisId, file.Id);
+            await SaveRateAsync(change, thesisId, null);
+            await change.RecordAsync("thesis.draft_submitted", "theses", thesisId,
+                new { fileId = oldFile, thesis.PlagiarismRate }, new { fileId = file.Id });
+            await change.NotifyAsync("thesis.draft_submitted", "theses", thesisId,
+                await change.FindPeopleAsync(Change.SecretariesOfFaculty, thesis.FacultyId));
+            return null;
+        }, ct, version);
+        if (refusal is null) file.Keep();
+        return refusal;
     }
 
     /// <summary>Returns null when the thesis is not in the scope or has no draft.</summary>

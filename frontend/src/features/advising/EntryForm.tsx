@@ -3,14 +3,15 @@ import type { FormEvent } from 'react';
 import { advisingEntryKindLabels } from './advising-words';
 import type { AdvisingEntryKind } from './advising-words';
 import { DateInput } from '../../shared/DateInput';
+import { FileInput } from '../../shared/FileInput';
 import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { nameWithCode } from '../../shared/names';
+import { formatFileSize } from '../../shared/pdf-file';
 import { todayText } from '../../shared/semesters';
 import { StudentPicker } from '../../shared/StudentPicker';
 import { confirmLeaving, useUnsavedChanges } from '../../shared/unsaved-changes';
 import { UploadProgress } from '../../shared/UploadProgress';
 import type { useAction } from '../../shared/use-action';
-import { formatFileSize } from './advising-api';
 import type { AdvisingEntryDetail, ClassRef, EntryCreateResult, StudentRef } from './advising-api';
 import { checkEntry, emptyEntryDraft, entryDraftOf, entryFormBody, isEntryDirty } from './advising-form';
 import type { EntryDraft } from './advising-form';
@@ -200,19 +201,15 @@ export function EntryForm({
       <FieldProblem text={problems.followUp} />
     </label>
 
-    <label>{fileLabel}
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        onChange={event => {
-          const nextFile = event.target.files?.[0] ?? null;
-          setFile(nextFile);
-          if (nextFile) setRemoveFile(false);
-        }}
-        aria-invalid={isWrong(problems.file)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label={fileLabel}
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={nextFile => {
+        setFile(nextFile);
+        if (nextFile) setRemoveFile(false);
+      }} />
 
     {edited?.file && !file && (
       <label className="workspace-check">

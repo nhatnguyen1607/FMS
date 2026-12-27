@@ -357,12 +357,6 @@ export function formatAdviserPeriod(startsOn: string, endsOn: string | null, tod
   return startsOn > today ? `Từ ${formatDay(startsOn)}` : `Từ ${formatDay(startsOn)} đến nay`;
 }
 
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${formatNumber(bytes)} B`;
-  if (bytes < 1024 * 1024) return `${formatNumber(Math.round(bytes / 102.4) / 10)} KB`;
-  return `${formatNumber(Math.round(bytes / (1024 * 102.4)) / 10)} MB`;
-}
-
 export function bucketPercentages(buckets: readonly number[]): number[] {
   const max = Math.max(...buckets, 1);
   return buckets.map(count => Math.round((count / max) * 100));

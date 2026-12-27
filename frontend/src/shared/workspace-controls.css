@@ -28,7 +28,6 @@
 .workspace-form :where(input, select, textarea), .workspace-toolbar :where(input, select) { width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 8px 11px; font: inherit; font-size: .875rem; color: var(--color-text); background: var(--color-surface); }
 .workspace-form :where(input, select, textarea):focus, .workspace-toolbar :where(input, select):focus { background: var(--color-surface); border-color: var(--color-primary); }
 .workspace-form :where(input, select, textarea):disabled, .workspace-toolbar :where(input, select):disabled { color: var(--color-text-muted); background: var(--color-page); }
-.workspace-form input::file-selector-button { margin-right: 10px; padding: 3px 10px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-primary); background: var(--color-surface); font: inherit; font-weight: 600; }
 .workspace-toolbar input::placeholder { color: var(--color-text-muted); }
 .workspace-filter-meta .workspace-filter-toggle { display: none; order: 1; margin-inline-start: 0; }
 .workspace-search { display: block; position: relative; }

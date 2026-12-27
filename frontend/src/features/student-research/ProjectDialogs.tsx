@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FormDialog } from '../../shared/Dialogs';
+import { FileInput } from '../../shared/FileInput';
 import { FieldProblem, GroupProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { studentResearchStateLabels } from '../../shared/student-research-words';
 import type { ProjectResult } from '../../shared/student-research-words';
@@ -63,15 +64,12 @@ function ReportDialog({ detail, action, onDone, onClose }: {
     onSubmit={submit}
     onClose={onClose}>
     <p>Đề tài: <strong>{detail.title}</strong></p>
-    <label>{detail.reportFile ? `Báo cáo mới (PDF), sẽ thay ${detail.reportFile.name}` : 'Báo cáo nghiệm thu (PDF)'}
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        aria-invalid={isWrong(problems.file)}
-        onChange={event => setFile(event.target.files?.[0] ?? null)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label={detail.reportFile ? `Báo cáo mới (PDF), sẽ thay ${detail.reportFile.name}` : 'Báo cáo nghiệm thu (PDF)'}
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={setFile} />
   </FormDialog>;
 }
 
@@ -112,15 +110,12 @@ function ResultDialog({ detail, action, onDone, onClose }: {
     onClose={onClose}>
     <p className="workspace-notice tone-warning" role="note">Hãy kiểm tra kỹ. Sau khi lưu, muốn sửa kết quả phải nhập lý do.</p>
     <ResultChoices result={result} busy={action.busy} problem={problems.result} onChange={setResult} />
-    <label>Biên bản nghiệm thu (PDF)
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        aria-invalid={isWrong(problems.file)}
-        onChange={event => setFile(event.target.files?.[0] ?? null)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label="Biên bản nghiệm thu (PDF)"
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={setFile} />
   </FormDialog>;
 }
 
@@ -193,14 +188,11 @@ function CorrectionDialog({ detail, recorded, action, onDone, onClose }: {
         onChange={event => change({ reason: event.target.value })} />
       <FieldProblem text={problems.reason} />
     </label>
-    <label>Biên bản mới (PDF), bỏ trống để giữ {detail.minutesFile?.name}
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        aria-invalid={isWrong(problems.file)}
-        onChange={event => change({ file: event.target.files?.[0] ?? null })} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label={`Biên bản mới (PDF), bỏ trống để giữ ${detail.minutesFile?.name}`}
+      file={draft.file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={file => change({ file })} />
   </FormDialog>;
 }

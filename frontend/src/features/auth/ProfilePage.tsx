@@ -1,26 +1,16 @@
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
 import { Fact, ProfileHead } from '../../shared/ProfileParts';
 import { roleBadgeTone } from '../../shared/role-badge';
 import { compareRoles, roleLabels } from '../../shared/roles';
 import { formatAssignmentScope, portfolioLabels } from '../../shared/session';
 import type { Session } from '../../shared/session';
 import { StatusBadge } from '../../shared/StatusBadge';
-import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { getProfile } from './auth-api';
 import type { UserProfile } from './auth-api';
 import { formatProfileDate, resolveProfileWorkplace } from './profile-utils';
 import './profile.css';
 
-export function ProfilePage({ session, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls }: {
-  session: Session;
-  navigation: ReactNode;
-  navigationLabel: string;
-  onExit: () => void;
-  exitDisabled: boolean;
-  sessionError: string;
-  accountControls?: ReactNode;
-}) {
+export function ProfilePage({ session }: { session: Session }) {
   const [retryCount, setRetryCount] = useState(0);
   const [state, setState] = useState<{ key: string; profile: UserProfile | null; error: string }>({
     key: '',
@@ -46,7 +36,6 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
   }, [requestKey]);
 
   const activeAssignment = session.activeAssignment;
-  const facultyLabel = activeAssignment.facultyName ?? 'Toàn trường';
   const loading = state.key !== requestKey;
   const profile = state.key === requestKey ? state.profile : null;
   const loadError = state.key === requestKey ? state.error : '';
@@ -55,98 +44,85 @@ export function ProfilePage({ session, navigation, navigationLabel, onExit, exit
     ? [...profile.assignments].sort((a, b) => compareRoles(a.role, b.role))
     : [];
 
-  return <WorkspaceFrame
-    className="profile-page"
-    navigationLabel={navigationLabel}
-    navigation={navigation}
-    context={<WorkspaceBreadcrumb area={facultyLabel} current="Thông tin tài khoản" />}
-    account={<>
-      {accountControls}
-      <WorkspaceUser name={session.name} role={roleLabels[activeAssignment.role]} />
-    </>}
-    onExit={onExit}
-    exitDisabled={exitDisabled}>
-    <main className="workspace-main" id="main-content" tabIndex={-1}>
-      <div className="workspace-page-heading">
-        <div>
-          <h1>Thông tin tài khoản</h1>
-          <p>Hồ sơ cá nhân, nơi làm việc và các vai trò được cấp trong hệ thống</p>
-        </div>
+  return <>
+    <div className="workspace-page-heading">
+      <div>
+        <h1>Thông tin tài khoản</h1>
+        <p>Hồ sơ cá nhân, nơi làm việc và các vai trò được cấp trong hệ thống</p>
       </div>
-      {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
-      {loading && <div className="workspace-panel workspace-loading" role="status" aria-busy="true">
-        Đang tải thông tin tài khoản…
-      </div>}
-      {!loading && loadError && <div className="workspace-load-error" role="alert">
-        <span>{loadError}</span>
-        <button className="workspace-button" type="button" onClick={() => setRetryCount(count => count + 1)}>Thử lại</button>
-      </div>}
-      {!loading && profile && workplace && <div className="profile-layout">
-        <ProfileHead label="Tóm tắt tài khoản" name={profile.name}>
-          <div className="profile-head-meta">
-            <StatusBadge tone={roleBadgeTone(activeAssignment.role)}>{roleLabels[activeAssignment.role]}</StatusBadge>
-            <span className="profile-scope">{formatAssignmentScope(activeAssignment)}</span>
-          </div>
-        </ProfileHead>
-
-        <div className="profile-sections">
-          <section className="workspace-panel profile-section" aria-labelledby="profile-personal-heading">
-            <h2 id="profile-personal-heading">Thông tin cá nhân</h2>
-            <dl className="profile-facts">
-              <Fact label="Họ và tên" value={profile.name} />
-              <Fact label="Email" value={profile.email} />
-              <Fact label="Mã cán bộ" value={profile.staffCode} />
-            </dl>
-          </section>
-
-          <section className="workspace-panel profile-section" aria-labelledby="profile-workplace-heading">
-            <h2 id="profile-workplace-heading">Nơi làm việc</h2>
-            <dl className="profile-facts">
-              <Fact label="Khoa" value={workplace.faculty} />
-              <Fact label="Bộ môn" value={workplace.department} />
-            </dl>
-          </section>
+    </div>
+    {loading && <div className="workspace-panel workspace-loading" role="status" aria-busy="true">
+      Đang tải thông tin tài khoản…
+    </div>}
+    {!loading && loadError && <div className="workspace-load-error" role="alert">
+      <span>{loadError}</span>
+      <button className="workspace-button" type="button" onClick={() => setRetryCount(count => count + 1)}>Thử lại</button>
+    </div>}
+    {!loading && profile && workplace && <div className="profile-layout">
+      <ProfileHead label="Tóm tắt tài khoản" name={profile.name}>
+        <div className="profile-head-meta">
+          <StatusBadge tone={roleBadgeTone(activeAssignment.role)}>{roleLabels[activeAssignment.role]}</StatusBadge>
+          <span className="profile-scope">{formatAssignmentScope(activeAssignment)}</span>
         </div>
+      </ProfileHead>
 
-        <section className="workspace-panel profile-assignments" aria-labelledby="profile-roles-heading">
-          <div className="workspace-panel-header">
-            <h2 id="profile-roles-heading">Vai trò được cấp <span className="workspace-count">{sortedAssignments.length}</span></h2>
-          </div>
-          {sortedAssignments.length ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng vai trò được cấp">
-            <table className="workspace-table workspace-stack-table">
-              <thead><tr>
-                <th scope="col">Vai trò</th>
-                <th scope="col">Khoa</th>
-                <th scope="col">Bộ môn / Mảng phụ trách</th>
-                <th scope="col">Ngày cấp</th>
-                <th scope="col">Người cấp</th>
-              </tr></thead>
-              <tbody>{sortedAssignments.map(item => {
-                const isCurrent = item.id === activeAssignment.id;
-                const facultyText = item.role === 'Admin' ? 'Toàn trường' : item.facultyName;
-                const grantedDate = formatProfileDate(item.grantedAt);
-                return <tr key={item.id}>
-                  <td data-label="Vai trò">
-                    <div className="profile-role-badges">
-                      <StatusBadge tone={roleBadgeTone(item.role)}>{roleLabels[item.role]}</StatusBadge>
-                      {isCurrent && <StatusBadge tone="success">Đang dùng</StatusBadge>}
-                    </div>
-                  </td>
-                  <td data-label="Khoa">{facultyText ?? <span className="workspace-muted">—</span>}</td>
-                  <td data-label="Bộ môn / Mảng">
-                    {item.departmentName
-                      ?? (item.portfolio
-                        ? <span className={item.portfolio === 'research' ? 'profile-research' : undefined}>{portfolioLabels[item.portfolio]}</span>
-                        : <span className="workspace-muted">—</span>)}
-                  </td>
-                  <td className="workspace-tabular" data-label="Ngày cấp">{grantedDate ?? <span className="workspace-muted">—</span>}</td>
-                  <td data-label="Người cấp">{item.grantedBy ?? 'Hệ thống'}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div> : <p className="profile-empty">Tài khoản chưa được cấp vai trò nào. Hãy liên hệ Admin IT để được cấp quyền.</p>}
+      <div className="profile-sections">
+        <section className="workspace-panel profile-section" aria-labelledby="profile-personal-heading">
+          <h2 id="profile-personal-heading">Thông tin cá nhân</h2>
+          <dl className="profile-facts">
+            <Fact label="Họ và tên" value={profile.name} />
+            <Fact label="Email" value={profile.email} />
+            <Fact label="Mã cán bộ" value={profile.staffCode} />
+          </dl>
         </section>
-      </div>}
-    </main>
-  </WorkspaceFrame>;
+
+        <section className="workspace-panel profile-section" aria-labelledby="profile-workplace-heading">
+          <h2 id="profile-workplace-heading">Nơi làm việc</h2>
+          <dl className="profile-facts">
+            <Fact label="Khoa" value={workplace.faculty} />
+            <Fact label="Bộ môn" value={workplace.department} />
+          </dl>
+        </section>
+      </div>
+
+      <section className="workspace-panel profile-assignments" aria-labelledby="profile-roles-heading">
+        <div className="workspace-panel-header">
+          <h2 id="profile-roles-heading">Vai trò được cấp <span className="workspace-count">{sortedAssignments.length}</span></h2>
+        </div>
+        {sortedAssignments.length ? <div className="workspace-table-scroll" tabIndex={0} role="region" aria-label="Bảng vai trò được cấp">
+          <table className="workspace-table workspace-stack-table">
+            <thead><tr>
+              <th scope="col">Vai trò</th>
+              <th scope="col">Khoa</th>
+              <th scope="col">Bộ môn / Mảng phụ trách</th>
+              <th scope="col">Ngày cấp</th>
+              <th scope="col">Người cấp</th>
+            </tr></thead>
+            <tbody>{sortedAssignments.map(item => {
+              const isCurrent = item.id === activeAssignment.id;
+              const facultyText = item.role === 'Admin' ? 'Toàn trường' : item.facultyName;
+              const grantedDate = formatProfileDate(item.grantedAt);
+              return <tr key={item.id}>
+                <td data-label="Vai trò">
+                  <div className="profile-role-badges">
+                    <StatusBadge tone={roleBadgeTone(item.role)}>{roleLabels[item.role]}</StatusBadge>
+                    {isCurrent && <StatusBadge tone="success">Đang dùng</StatusBadge>}
+                  </div>
+                </td>
+                <td data-label="Khoa">{facultyText ?? <span className="workspace-muted">—</span>}</td>
+                <td data-label="Bộ môn / Mảng">
+                  {item.departmentName
+                    ?? (item.portfolio
+                      ? <span className={item.portfolio === 'research' ? 'profile-research' : undefined}>{portfolioLabels[item.portfolio]}</span>
+                      : <span className="workspace-muted">—</span>)}
+                </td>
+                <td className="workspace-tabular" data-label="Ngày cấp">{grantedDate ?? <span className="workspace-muted">—</span>}</td>
+                <td data-label="Người cấp">{item.grantedBy ?? 'Hệ thống'}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div> : <p className="profile-empty">Tài khoản chưa được cấp vai trò nào. Hãy liên hệ Admin IT để được cấp quyền.</p>}
+      </section>
+    </div>}
+  </>;
 }

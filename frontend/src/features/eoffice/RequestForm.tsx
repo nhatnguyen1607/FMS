@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DateInput } from '../../shared/DateInput';
+import { FileInput } from '../../shared/FileInput';
 import { FieldProblem, GroupProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { requestKindLabels } from '../../shared/request-words';
 import { roleLabels } from '../../shared/roles';
@@ -213,20 +214,15 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
         <textarea rows={4} maxLength={5000} value={draft.content} disabled={action.busy} aria-invalid={isWrong(problems.content)} onChange={event => change({ content: event.target.value })} />
         <FieldProblem text={problems.content} />
       </label>
-      <label>{edited?.fileName && !removeFile ? `Tệp đính kèm mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đính kèm (PDF, không bắt buộc)'}
-        <input
-          key={draft.kind}
-          type="file"
-          accept="application/pdf,.pdf"
-          disabled={action.busy}
-          onChange={event => {
-            const nextFile = event.target.files?.[0] ?? null;
-            setFile(nextFile);
-            if (nextFile) setRemoveFile(false);
-          }}
-          aria-invalid={isWrong(problems.file)} />
-        <FieldProblem text={problems.file} />
-      </label>
+      <FileInput
+        label={edited?.fileName && !removeFile ? `Tệp đính kèm mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đính kèm (PDF, không bắt buộc)'}
+        file={file}
+        disabled={action.busy}
+        problem={problems.file}
+        onChange={nextFile => {
+          setFile(nextFile);
+          if (nextFile) setRemoveFile(false);
+        }} />
       {copied?.fileName && !file && <p className="workspace-hint">Tệp của đơn cũ không được chép sang. Hãy chọn lại tệp nếu cần.</p>}
       {edited?.fileName && !file && <label className="workspace-check">
         <input type="checkbox" checked={removeFile} disabled={action.busy} onChange={event => setRemoveFile(event.target.checked)} />

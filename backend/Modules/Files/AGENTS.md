@@ -15,7 +15,7 @@ The module has no endpoints. The module that owns the record a file belongs to c
 
 ## Interfaces
 
-- Offers: `IFileStore`, which saves a file inside the transaction of the caller and opens it again, and `PdfUpload`, which reads one PDF from a request, has it scanned and sends one back. Sending records who took the file and from which record. History never displays or searches uploaded names. It shows PDF and size when the download has a file id.
+- Offers: `IFileStore`, which prepares a file before the caller starts a change and opens it again, and `PdfUpload`, which reads one PDF from a request, has it scanned and sends one back. Sending records who took the file and from which record. History never displays or searches uploaded names. It shows PDF and size when the download has a file id.
 - Uses: none.
 
 ## Business rules
@@ -25,7 +25,8 @@ The module has no endpoints. The module that owns the record a file belongs to c
 - The stored name is random. The name that the person sent is only shown, never used as a path.
 - The folder is outside the web root. Without a folder an upload is refused.
 - A file row never changes. A new upload is a new row.
-- `NewFile` deletes the content unless `Keep` is called after the commit.
+- Check role and independent form fields first. After scanning, await `PrepareAsync` before taking a connection or starting a transaction. It checks the PDF and finishes writing the random path.
+- Declare the prepared `NewFile` with `await using` outside the change. Check database permissions and versions under lock, then call `AddRowAsync` in the change and `Keep` after commit. Disposal removes refused or rolled-back uploads. If commit acknowledgement is lost, delete only after PostgreSQL confirms rollback. A crash may leave unreferenced content.
 
 ## Checks
 
