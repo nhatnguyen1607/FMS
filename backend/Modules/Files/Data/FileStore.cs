@@ -13,10 +13,8 @@ internal sealed class FileStore(NpgsqlDataSource database, IConfiguration config
 {
     private const int LongestName = 255;
     private const int TailLength = 1024;
-    private const string PdfType = "application/pdf";
 
-    public async Task<NewFile> SaveAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, UploadedFile file, Guid uploaderId,
-        CancellationToken ct)
+    public async Task<NewFile> PrepareAsync(UploadedFile file, CancellationToken ct)
     {
         var name = CleanName(file.Name);
         await CheckPdfAsync(file.Content, ct);
@@ -25,14 +23,15 @@ internal sealed class FileStore(NpgsqlDataSource database, IConfiguration config
 
         var key = $"{Guid.NewGuid():N}.pdf";
         var path = Path.Combine(folder, key);
+        var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
         try
         {
-            await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+            await using (target)
             {
                 file.Content.Position = 0;
                 await file.Content.CopyToAsync(target, ct);
             }
-            return new(await AddRowAsync(connection, transaction, name, file.Content.Length, key, uploaderId, ct), path);
+            return new(database, path, name, file.Content.Length);
         }
         catch
         {
@@ -80,20 +79,5 @@ internal sealed class FileStore(NpgsqlDataSource database, IConfiguration config
         var bytes = new byte[length];
         var read = await content.ReadAtLeastAsync(bytes, length, throwOnEndOfStream: false, ct);
         return Encoding.Latin1.GetString(bytes, 0, read);
-    }
-
-    private static async Task<Guid> AddRowAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string name, long size,
-        string key, Guid uploaderId, CancellationToken ct)
-    {
-        await using var command = new NpgsqlCommand("""
-            INSERT INTO files (file_name, content_type, size_bytes, storage_key, uploaded_by)
-            VALUES (@name, @type, @size, @key, @uploader) RETURNING id
-            """, connection, transaction);
-        command.Parameters.AddWithValue("name", name);
-        command.Parameters.AddWithValue("type", PdfType);
-        command.Parameters.AddWithValue("size", size);
-        command.Parameters.AddWithValue("key", key);
-        command.Parameters.AddWithValue("uploader", uploaderId);
-        return (Guid)(await command.ExecuteScalarAsync(ct))!;
     }
 }

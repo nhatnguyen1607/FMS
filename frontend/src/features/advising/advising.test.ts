@@ -11,13 +11,13 @@ import {
   canWriteEntry,
 } from './advising-access';
 import { advisingAddress, readAdvisingAddress } from './advising-address';
+import { formatFileSize } from '../../shared/pdf-file';
 import {
   bucketPercentages,
   describeClassWarnings,
   describeWarningLevel,
   formatAdviserPeriod,
   formatCounselled,
-  formatFileSize,
   formatScore,
   formatStatusDetails,
   formatSummaryValue,

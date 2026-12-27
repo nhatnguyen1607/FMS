@@ -21,6 +21,10 @@ internal sealed class ProposalChanges(NpgsqlDataSource database, IAuditLog audit
     internal async Task<ProposalSave> RunAsync(ProposalRequest request, ProposalSql sql, Guid? id, ProposalAction action,
         VersionCheck version, UploadedFile? upload, Func<Change, DateOnly, Guid?, Task<ProposalSave>> save)
     {
+        // Leave scope and refusal precedence (missing, forbidden, stale) to the locked checks below.
+        var canUpload = action == ProposalAction.Report ? request.Scope.CanDeclare : request.Scope.IsSecretary;
+        var hasVersion = id is null || version.Read.HasValue;
+        await using var file = upload is not null && canUpload && hasVersion ? await files.PrepareAsync(upload, request.Ct) : null;
         await using var change = await Change.StartAsync(database, request.Actor, audit, notifications, request.Ct);
         Proposal? old = null;
         JsonElement? before = null;
@@ -39,7 +43,7 @@ internal sealed class ProposalChanges(NpgsqlDataSource database, IAuditLog audit
 
         try
         {
-            using var file = upload is null ? null : await files.SaveAsync(change.Connection, change.Transaction, upload, change.ActorId, change.Ct);
+            if (file is not null) await file.AddRowAsync(change);
             var saved = await save(change, old?.Today ?? await VietnamDate.ReadAsync(change), file?.Id);
             if (saved.Id is not { } record) return saved;
             var (next, after) = await SnapshotAsync(change, sql, record, request.Scope);
@@ -47,10 +51,6 @@ internal sealed class ProposalChanges(NpgsqlDataSource database, IAuditLog audit
             await change.CommitAsync();
             file?.Keep();
             return saved;
-        }
-        catch (FileRefusedException problem)
-        {
-            return ProposalSave.Deny(new(400, problem.Message));
         }
         catch (PostgresException problem) when (problem.SqlState == PostgresErrorCodes.UniqueViolation)
         {

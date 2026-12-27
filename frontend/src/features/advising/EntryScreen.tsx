@@ -8,7 +8,7 @@ import { formatDay, formatTime } from '../../shared/semesters';
 import { useServerData } from '../../shared/server-data';
 import { StatusBadge } from '../../shared/StatusBadge';
 import { useAction } from '../../shared/use-action';
-import { formatFileSize } from './advising-api';
+import { formatFileSize } from '../../shared/pdf-file';
 import type { AdvisingEntryDetail } from './advising-api';
 import { ClassLink, EntryKindBadge, StudentLink } from './AdvisingParts';
 import type { OpenAdvisingView } from './AdvisingParts';

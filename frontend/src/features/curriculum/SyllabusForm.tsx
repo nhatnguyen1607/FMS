@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { FieldProblem, GroupProblem, isWrong, useFormProblems } from '../../shared/form-problems';
+import { FileInput } from '../../shared/FileInput';
+import { FieldProblem, isWrong, listProblems, useFormProblems } from '../../shared/form-problems';
 import type { Problems } from '../../shared/form-problems';
 import { confirmLeaving, useUnsavedForm } from '../../shared/unsaved-changes';
 import { UploadProgress } from '../../shared/UploadProgress';
@@ -17,9 +18,11 @@ export function SyllabusForm({ course, programs, source, edited, action, onDone,
 }) {
   const [draft, setDraft] = useState<SyllabusDraft>(() => draftFrom(source, programs, edited !== undefined));
   const [file, setFile] = useState<File | null>(null);
-  const [fileProblem, setProblem] = useState('');
   const versionNo = edited?.versionNo ?? (source?.versionNo ?? 0) + 1;
-  const { form, problems, check } = useFormProblems(checkDraft(draft, versionNo));
+  const { form, problems, check } = useFormProblems<string>({
+    ...listProblems({ file: findDraftFileProblem(file, edited !== undefined) }),
+    ...checkDraft(draft, versionNo),
+  });
   const releaseChanges = useUnsavedForm({ draft, file: file?.name });
   const offered = programs.map(program => ({ ...program, outcomes: program.outcomes.filter(outcome => outcome.isCurrent) })).filter(program => program.outcomes.length > 0);
   const dropped = source ? listOutdated(source, programs) : [];
@@ -30,9 +33,7 @@ export function SyllabusForm({ course, programs, source, edited, action, onDone,
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const wrongFile = findDraftFileProblem(file, edited !== undefined);
-    setProblem(wrongFile);
-    if (!check() || wrongFile) return;
+    if (!check()) return;
     void action.run({
       path: edited ? `/syllabuses/${edited.id}` : `/syllabuses/courses/${course.id}`, method: edited ? 'PUT' : 'POST',
       body: draftBody(draft, file, edited?.version), success: 'Đã lưu đề cương. Hãy gửi duyệt khi đã soạn xong.', onSuccess: () => {
@@ -48,10 +49,12 @@ export function SyllabusForm({ course, programs, source, edited, action, onDone,
 
   return <form className="workspace-panel workspace-form" ref={form} noValidate onSubmit={submit}>
     <h2>{edited ? `Sửa phiên bản ${versionNo}` : versionNo === 1 ? 'Tạo đề cương' : `Tạo phiên bản ${versionNo}`}</h2>
-    <label>{edited ? `Tệp đề cương mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đề cương, PDF'}
-      <input type="file" accept="application/pdf,.pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setProblem(''); }} />
-    </label>
-    <GroupProblem text={fileProblem} />
+    <FileInput
+      label={edited ? `Tệp đề cương mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đề cương, PDF'}
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={setFile} />
     {versionNo > 1 && <label>Nội dung thay đổi so với phiên bản trước
       <textarea rows={3} maxLength={1000} value={draft.changeNote} aria-invalid={isWrong(problems.changeNote)} onChange={event => change({ changeNote: event.target.value })} />
       <FieldProblem text={problems.changeNote} />

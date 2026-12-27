@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmDialog, FormDialog, ReasonDialog } from '../../shared/Dialogs';
+import { FileInput } from '../../shared/FileInput';
+import { listProblems, useFormProblems } from '../../shared/form-problems';
 import { findPdfProblem } from '../../shared/pdf-file';
 import { LoadingPanel, SourceErrors } from '../../shared/ScreenMessages';
 import { useServerData } from '../../shared/server-data';
@@ -109,22 +111,18 @@ function ReviewerDialog({ detail: { thesis, reviewer, version }, busy, error, co
 
 function DraftDialog({ detail: { thesis, milestones, version }, busy, error, conflictNotice, send, onClose }: StepProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [problem, setProblem] = useState('');
+  const { form, problems, check } = useFormProblems(listProblems({ file: findPdfProblem(file) }));
   const releaseChanges = useUnsavedForm(file?.name ?? '');
 
   function submit() {
-    const next = findPdfProblem(file);
-    setProblem(next);
-    if (next || !file) return;
+    if (!check() || !file) return;
     send('PUT', '/draft', draftBody(file, version), 'Đã nộp bản thảo.', releaseChanges);
   }
 
-  return <FormDialog heading="Nộp bản thảo" confirmLabel={busy ? 'Đang tải lên…' : 'Nộp'} busy={busy} error={error} problem={problem} onSubmit={submit} onClose={onClose}>
+  return <FormDialog heading="Nộp bản thảo" confirmLabel={busy ? 'Đang tải lên…' : 'Nộp'} busy={busy} error={error} formRef={form} onSubmit={submit} onClose={onClose}>
     {conflictNotice}
     {milestones[1].fileName && <p>Tệp mới thay cho {milestones[1].fileName}.{thesis.plagiarismRate !== null && ' Tỷ lệ trùng lặp đã nhập được xóa để kiểm tra lại.'}</p>}
-    <label>Tệp PDF
-      <input type="file" accept="application/pdf,.pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setProblem(''); }} />
-    </label>
+    <FileInput label="Tệp PDF" file={file} disabled={busy} problem={problems.file} onChange={setFile} />
   </FormDialog>;
 }
 

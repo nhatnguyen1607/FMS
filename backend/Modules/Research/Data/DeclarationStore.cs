@@ -15,60 +15,44 @@ internal sealed partial class DeclarationStore(OutputChanges changes, IFileStore
         CancellationToken ct)
     {
         if (OutputRules.CheckAuthors(content.TotalAuthors, [role]) is { } refusal) return (null, refusal);
+        await using var file = await files.PrepareAsync(evidence, ct);
         await using var change = await changes.StartAsync(actor, ct);
         if (await changes.CheckYearAsync(change, content.AcademicYear, await FindFacultyAsync(change), [change.ActorId]) is { } closed) return (null, closed);
         if (await CheckContentAsync(change, content, null) is { } problem) return (null, problem);
-        try
-        {
-            using var file = await files.SaveAsync(change.Connection, change.Transaction, evidence, change.ActorId, ct);
-            var id = await AddOutputAsync(change, content, file.Id);
-            await AddAuthorAsync(change, id, role, confirmed: true);
-            await change.RecordAsync("research.declared", OutputChanges.Table, id, null, new { content, role, fileId = file.Id });
-            await NotifySecretariesAsync(change, id);
-            await change.CommitAsync();
-            file.Keep();
-            return (id, null);
-        }
-        catch (FileRefusedException wrongFile)
-        {
-            return (null, new(400, wrongFile.Message));
-        }
+        await file.AddRowAsync(change);
+        var id = await AddOutputAsync(change, content, file.Id);
+        await AddAuthorAsync(change, id, role, confirmed: true);
+        await change.RecordAsync("research.declared", OutputChanges.Table, id, null, new { content, role, fileId = file.Id });
+        await NotifySecretariesAsync(change, id);
+        await change.CommitAsync();
+        file.Keep();
+        return (id, null);
     }
 
     /// <summary>A corrected output waits for the Secretary again. Without a new file the old evidence stays.</summary>
     internal async Task<Refusal?> EditAsync(Guid id, OutputContent content, string role, UploadedFile? evidence, VersionCheck version,
         ResearchScope scope, Actor actor, CancellationToken ct)
     {
-        NewFile? file = null;
-        try
+        if (evidence is not null && version.Read is null) return Refusal.Outdated;
+        await using var file = evidence is null ? null : await files.PrepareAsync(evidence, ct);
+        var refusal = await changes.RunAsync(id, scope, actor, OutputRules.CheckEdit, async (change, output) =>
         {
-            var refusal = await changes.RunAsync(id, scope, actor, OutputRules.CheckEdit, async (change, output) =>
-            {
-                var roles = output.Facts.Authors.Select(author => author.Id == scope.UserId ? role : author.Role).ToList();
-                if (OutputRules.CheckAuthors(content.TotalAuthors, roles) is { } wrongAuthors) return wrongAuthors;
-                if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
-                if (await changes.CheckYearAsync(change, content.AcademicYear, output.Facts.FacultyId, output.Facts.Authors.Select(author => author.Id))
-                    is { } newYearClosed) return newYearClosed;
-                if (await CheckContentAsync(change, content, id) is { } problem) return problem;
-                if (evidence is not null) file = await files.SaveAsync(change.Connection, change.Transaction, evidence, change.ActorId, ct);
-                await UpdateOutputAsync(change, id, content, file?.Id);
-                await UpdateRoleAsync(change, id, role);
-                await change.RecordAsync("research.edited", OutputChanges.Table, id, new { output.Content, output.Facts.Status, output.Facts.Authors },
-                    new { content, status = OutputStatus.Pending, role, fileId = file?.Id });
-                if (output.Facts.Status == OutputStatus.Rejected) await NotifySecretariesAsync(change, id);
-                return null;
-            }, ct, version);
-            if (refusal is null) file?.Keep();
-            return refusal;
-        }
-        catch (FileRefusedException wrongFile)
-        {
-            return new(400, wrongFile.Message);
-        }
-        finally
-        {
-            file?.Dispose();
-        }
+            var roles = output.Facts.Authors.Select(author => author.Id == scope.UserId ? role : author.Role).ToList();
+            if (OutputRules.CheckAuthors(content.TotalAuthors, roles) is { } wrongAuthors) return wrongAuthors;
+            if (await changes.CheckYearAsync(change, output) is { } closed) return closed;
+            if (await changes.CheckYearAsync(change, content.AcademicYear, output.Facts.FacultyId, output.Facts.Authors.Select(author => author.Id))
+                is { } newYearClosed) return newYearClosed;
+            if (await CheckContentAsync(change, content, id) is { } problem) return problem;
+            if (file is not null) await file.AddRowAsync(change);
+            await UpdateOutputAsync(change, id, content, file?.Id);
+            await UpdateRoleAsync(change, id, role);
+            await change.RecordAsync("research.edited", OutputChanges.Table, id, new { output.Content, output.Facts.Status, output.Facts.Authors },
+                new { content, status = OutputStatus.Pending, role, fileId = file?.Id });
+            if (output.Facts.Status == OutputStatus.Rejected) await NotifySecretariesAsync(change, id);
+            return null;
+        }, ct, version);
+        if (refusal is null) file?.Keep();
+        return refusal;
     }
 
     /// <summary>The Secretary has not checked the new list of authors yet, so a verified output waits again.</summary>

@@ -1,9 +1,6 @@
-import type { ReactNode } from 'react';
 import { useAddressQuery } from '../../shared/address-query';
 import { AppLink } from '../../shared/AppLink';
-import { roleLabels } from '../../shared/roles';
 import type { Session } from '../../shared/session';
-import { WorkspaceBreadcrumb, WorkspaceFrame, WorkspaceUser } from '../../shared/WorkspaceFrame';
 import { curriculumAddress } from './curriculum-address';
 import type { CurriculumView } from './curriculum-address';
 import { ProgramScreen } from './ProgramScreen';
@@ -23,15 +20,9 @@ function describeScreen({ area, id }: CurriculumView, { role, facultyName, depar
   return { heading: 'Đề cương học phần', subtitle: `Đề cương của các học phần ${role === 'DepartmentHead' ? `thuộc ${departmentName}` : place}` };
 }
 
-export function CurriculumPage({ session, view, navigation, navigationLabel, onExit, exitDisabled, sessionError, accountControls, onOpen }: {
+export function CurriculumPage({ session, view, onOpen }: {
   session: Session;
   view: CurriculumView;
-  navigation: ReactNode;
-  navigationLabel: string;
-  onExit: () => void;
-  exitDisabled: boolean;
-  sessionError: string;
-  accountControls?: ReactNode;
   onOpen: (view: CurriculumView) => void;
 }) {
   // Kept here so the filters are still set after a look at one course.
@@ -40,32 +31,19 @@ export function CurriculumPage({ session, view, navigation, navigationLabel, onE
   const { heading, subtitle } = describeScreen(view, active);
   const list: CurriculumView = { area: view.area, id: null };
 
-  return <WorkspaceFrame
-    className="curriculum"
-    navigationLabel={navigationLabel}
-    navigation={navigation}
-    context={<WorkspaceBreadcrumb area={active.facultyName ?? 'Toàn trường'} current={heading} />}
-    account={<>
-      {accountControls}
-      <WorkspaceUser name={session.name} role={roleLabels[active.role]} />
-    </>}
-    onExit={onExit}
-    exitDisabled={exitDisabled}>
-    <main className="workspace-main" id="main-content" tabIndex={-1}>
-      <div className="workspace-page-heading">
-        <div>
-          <h1>{heading}</h1>
-          <p>{subtitle}</p>
-        </div>
-        {view.id !== null && <AppLink className="workspace-button workspace-back" href={curriculumAddress(list)} onFollow={() => onOpen(list)}>Về danh sách</AppLink>}
+  return <>
+    <div className="workspace-page-heading">
+      <div>
+        <h1>{heading}</h1>
+        <p>{subtitle}</p>
       </div>
-      {sessionError && <p className="workspace-load-error" role="alert">{sessionError}</p>}
-      {view.area === 'programs' && (view.id === null
-        ? <ProgramsScreen onOpen={onOpen} />
-        : <ProgramScreen key={view.id} programId={view.id} />)}
-      {view.area === 'syllabuses' && (view.id === null
-        ? <SyllabusesScreen active={active} query={query} onQueryChange={setQuery} onOpen={onOpen} />
-        : <SyllabusScreen key={view.id} courseId={view.id} />)}
-    </main>
-  </WorkspaceFrame>;
+      {view.id !== null && <AppLink className="workspace-button workspace-back" href={curriculumAddress(list)} onFollow={() => onOpen(list)}>Về danh sách</AppLink>}
+    </div>
+    {view.area === 'programs' && (view.id === null
+      ? <ProgramsScreen onOpen={onOpen} />
+      : <ProgramScreen key={view.id} programId={view.id} />)}
+    {view.area === 'syllabuses' && (view.id === null
+      ? <SyllabusesScreen active={active} query={query} onQueryChange={setQuery} onOpen={onOpen} />
+      : <SyllabusScreen key={view.id} courseId={view.id} />)}
+  </>;
 }

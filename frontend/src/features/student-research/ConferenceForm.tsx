@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { DateInput } from '../../shared/DateInput';
+import { FileInput } from '../../shared/FileInput';
 import { FieldProblem, isWrong, useFormProblems } from '../../shared/form-problems';
 import { todayText } from '../../shared/semesters';
 import { confirmLeaving, useUnsavedChanges } from '../../shared/unsaved-changes';
@@ -113,15 +114,12 @@ export function ConferenceForm({ mode, edited, action, onDone, onCancel }: {
       </label>
     </div>
 
-    <label>{fileLabel}
-      <input
-        type="file"
-        accept="application/pdf,.pdf"
-        disabled={action.busy}
-        onChange={event => setFile(event.target.files?.[0] ?? null)}
-        aria-invalid={isWrong(problems.file)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput
+      label={fileLabel}
+      file={file}
+      disabled={action.busy}
+      problem={problems.file}
+      onChange={setFile} />
 
     {sent && action.error && <p className="workspace-notice tone-danger" role="alert">{action.error}</p>}
 

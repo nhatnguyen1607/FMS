@@ -44,7 +44,15 @@ public static class PdfUpload
         if (problem is not null) return problem;
         if (file is null) return await change(null);
         await using var content = file.OpenReadStream();
-        return await ScanAsync(http, content, ct) ?? await change(new(file.FileName, content));
+        if (await ScanAsync(http, content, ct) is { } refusal) return refusal;
+        try
+        {
+            return await change(new(file.FileName, content));
+        }
+        catch (FileRefusedException error)
+        {
+            return Error(400, error.Message);
+        }
     }
 
     /// <summary>Runs before the change, because a long scan must not hold the rows that the change locks.</summary>

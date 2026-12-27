@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { FileInput } from '../../shared/FileInput';
 import { FieldProblem, GroupProblem, isWrong } from '../../shared/form-problems';
 import { YearFilter } from '../../shared/YearFilter';
 import type { Declaration, DeclarationProblems } from './declaration-form';
@@ -7,8 +8,8 @@ import { authorRoles, categories } from './research-api';
 /** What the form around the fields found wrong. */
 export const DeclarationProblemsContext = createContext<DeclarationProblems>({});
 
-export function DeclarationFields({ declaration, years, fileLabel, onChange, onFile }: {
-  declaration: Declaration; years: readonly number[]; fileLabel: string; onChange: (declaration: Declaration) => void; onFile: (file: File | null) => void;
+export function DeclarationFields({ declaration, years, file, fileLabel, onChange, onFile }: {
+  declaration: Declaration; years: readonly number[]; file: File | null; fileLabel: string; onChange: (declaration: Declaration) => void; onFile: (file: File | null) => void;
 }) {
   const problems = useContext(DeclarationProblemsContext);
   const change = (changes: Partial<Declaration>) => onChange({ ...declaration, ...changes });
@@ -46,9 +47,6 @@ export function DeclarationFields({ declaration, years, fileLabel, onChange, onF
       </label>
     </div>
     <p className="workspace-hint">Tổng số tác giả gồm cả người ngoài Khoa và ngoài trường, dùng để chia giờ.</p>
-    <label>{fileLabel}
-      <input type="file" accept="application/pdf,.pdf" aria-invalid={isWrong(problems.file)} onChange={event => onFile(event.target.files?.[0] ?? null)} />
-      <FieldProblem text={problems.file} />
-    </label>
+    <FileInput label={fileLabel} file={file} problem={problems.file} onChange={onFile} />
   </>;
 }

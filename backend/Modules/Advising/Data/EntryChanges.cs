@@ -16,33 +16,41 @@ internal sealed class EntryChanges(NpgsqlDataSource database, IAuditLog audit, I
         AdvisingScope scope, Actor actor, CancellationToken ct)
     {
         if (input.ClassId is not { } classId) return (null, new(400, "Hãy chọn một lớp."));
+        if (upload is not null && input.Read(input.Kind, DateOnly.MaxValue).Error is { } invalid) return (null, invalid);
+        await using var file = upload is null ? null : await files.PrepareAsync(upload, ct);
         await using var change = await Change.StartAsync(database, actor, audit, notifications, ct);
         var access = await LockClassAsync(change, classId, scope);
         if (access is null || !AdvisingRules.CanWrite(scope, access.Adviser)) return (null, Refusal.Missing);
         var (text, refusal) = await ValidateAsync(change, classId, input, input.Kind, access.Today, null);
         if (refusal is not null) return (null, refusal);
-        try
-        {
-            using var file = await UploadAsync(change, upload);
-            await using var command = EntryCommand(change, """
-                INSERT INTO advising_entries (class_id, kind, held_on, student_id, content, follow_up, file_id, written_by)
-                VALUES (@class, @kind, @day, @student, @content, @follow_up, @file, @writer) RETURNING id
-                """, text!, file?.Id);
-            command.Parameters.AddWithValue("class", classId);
-            command.Parameters.AddWithValue("kind", input.Kind);
-            command.Parameters.AddWithValue("writer", scope.Person);
-            var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
-            await change.RecordAsync("advising_entry.created", Table, id, null, Snapshot(text!, file?.Id));
-            await change.CommitAsync();
-            file?.Keep();
-            return (id, null);
-        }
-        catch (FileRefusedException error) { return (null, new(400, error.Message)); }
+        if (file is not null) await file.AddRowAsync(change);
+        await using var command = EntryCommand(change, """
+            INSERT INTO advising_entries (class_id, kind, held_on, student_id, content, follow_up, file_id, written_by)
+            VALUES (@class, @kind, @day, @student, @content, @follow_up, @file, @writer) RETURNING id
+            """, text!, file?.Id);
+        command.Parameters.AddWithValue("class", classId);
+        command.Parameters.AddWithValue("kind", input.Kind);
+        command.Parameters.AddWithValue("writer", scope.Person);
+        var id = (Guid)(await command.ExecuteScalarAsync(ct))!;
+        await change.RecordAsync("advising_entry.created", Table, id, null, Snapshot(text!, file?.Id));
+        await change.CommitAsync();
+        file?.Keep();
+        return (id, null);
     }
 
     internal async Task<Refusal?> EditAsync(Guid id, EntryInput input, UploadedFile? upload, AdvisingScope scope,
         Actor actor, CancellationToken ct)
     {
+        if (upload is not null && input.RemoveFile) return new(400, "Hãy chọn thay hoặc bỏ tệp PDF.");
+        if (upload is not null)
+        {
+            // An edit may omit the kind. The locked entry determines whether a student is required.
+            var kind = input.Form.ContainsKey("kind") ? input.Kind
+                : string.IsNullOrWhiteSpace(input.Form["studentId"]) ? EntryInput.Meeting : EntryInput.Counselling;
+            if (input.Read(kind, DateOnly.MaxValue).Error is { } invalid) return invalid;
+        }
+        if (upload is not null && input.Version.Read is null) return Refusal.Outdated;
+        await using var file = upload is null ? null : await files.PrepareAsync(upload, ct);
         await using var change = await Change.StartAsync(database, actor, audit, notifications, ct);
         var current = await LockEntryAsync(change, id, scope);
         if (current is null) return Refusal.Missing;
@@ -53,28 +61,23 @@ internal sealed class EntryChanges(NpgsqlDataSource database, IAuditLog audit, I
         if ((input.Form.ContainsKey("classId") && input.ClassId != current.ClassId)
             || (input.Form.ContainsKey("kind") && input.Kind != current.Kind))
             return new(400, "Không thể đổi lớp hoặc loại ghi nhận.");
-        if (upload is not null && input.RemoveFile) return new(400, "Hãy chọn thay hoặc bỏ tệp PDF.");
         var (text, refusal) = await ValidateAsync(change, current.ClassId, input, current.Kind, access.Today, current.Text.StudentId);
         if (refusal is not null) return refusal;
         var retained = input.RemoveFile ? null : current.FileId;
         if (text == current.Text && upload is null && retained == current.FileId) return null;
-        try
-        {
-            using var file = await UploadAsync(change, upload);
-            var fileId = file?.Id ?? retained;
-            await using var command = EntryCommand(change, """
-                UPDATE advising_entries SET held_on=@day, student_id=@student, content=@content, follow_up=@follow_up,
-                    file_id=@file, updated_at=clock_timestamp() WHERE id=@id
-                """, text!, fileId);
-            command.Parameters.AddWithValue("id", id);
-            await command.ExecuteNonQueryAsync(ct);
-            var (old, next) = Changes(current, text!, fileId);
-            await change.RecordAsync("advising_entry.edited", Table, id, old, next);
-            await change.CommitAsync();
-            file?.Keep();
-            return null;
-        }
-        catch (FileRefusedException error) { return new(400, error.Message); }
+        if (file is not null) await file.AddRowAsync(change);
+        var fileId = file?.Id ?? retained;
+        await using var command = EntryCommand(change, """
+            UPDATE advising_entries SET held_on=@day, student_id=@student, content=@content, follow_up=@follow_up,
+                file_id=@file, updated_at=clock_timestamp() WHERE id=@id
+            """, text!, fileId);
+        command.Parameters.AddWithValue("id", id);
+        await command.ExecuteNonQueryAsync(ct);
+        var (old, next) = Changes(current, text!, fileId);
+        await change.RecordAsync("advising_entry.edited", Table, id, old, next);
+        await change.CommitAsync();
+        file?.Keep();
+        return null;
     }
 
     private static async Task<Locked?> LockEntryAsync(Change change, Guid id, AdvisingScope scope)
@@ -124,9 +127,6 @@ internal sealed class EntryChanges(NpgsqlDataSource database, IAuditLog audit, I
             _ => (null, AdvisingRules.WrongStudent)
         };
     }
-
-    private async Task<NewFile?> UploadAsync(Change change, UploadedFile? upload) => upload is null ? null :
-        await files.SaveAsync(change.Connection, change.Transaction, upload, change.ActorId, change.Ct);
 
     private static NpgsqlCommand EntryCommand(Change change, string sql, EntryText text, Guid? file)
     {

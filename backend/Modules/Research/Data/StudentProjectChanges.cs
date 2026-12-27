@@ -83,12 +83,13 @@ internal sealed class StudentProjectChanges(ProposalChanges changes)
         return rows.Count == students.Length ? null : new(409, "Không tìm thấy sinh viên trong nhóm.");
     }
 
-    internal Task<ProposalSave> UploadAsync(ProposalRequest request, Guid id, ProposalAction action, UploadedFile file,
-        VersionCheck version, string? result) =>
-        changes.RunAsync(request, ProposalSql.Projects, id, action, version, file, async (change, _, fileId) =>
+    internal async Task<ProposalSave> UploadAsync(ProposalRequest request, Guid id, ProposalAction action, UploadedFile file,
+        VersionCheck version, string? result)
+    {
+        if (action == ProposalAction.Result && result is not ("PASSED" or "FAILED"))
+            return ProposalSave.Deny(new(400, "Hãy chọn kết quả nghiệm thu."));
+        return await changes.RunAsync(request, ProposalSql.Projects, id, action, version, file, async (change, _, fileId) =>
         {
-            if (action == ProposalAction.Result && result is not ("PASSED" or "FAILED"))
-                return ProposalSave.Deny(new(400, "Hãy chọn kết quả nghiệm thu."));
             await using var command = change.CreateCommand(action == ProposalAction.Report
                 ? "UPDATE student_projects SET report_file_id=@file,status='SUBMITTED',updated_at=clock_timestamp() WHERE id=@id"
                 : "UPDATE student_projects SET minutes_file_id=@file,result=@result,status='FINISHED',updated_at=clock_timestamp() WHERE id=@id");
@@ -98,13 +99,15 @@ internal sealed class StudentProjectChanges(ProposalChanges changes)
             await command.ExecuteNonQueryAsync(change.Ct);
             return new(id, null);
         });
+    }
 
     /// <summary>Changes the result, the minutes or both. The history keeps the way to the old minutes.</summary>
-    internal Task<ProposalSave> CorrectAsync(ProposalRequest request, Guid id, UploadedFile? minutes, ReasonInput input, string? result) =>
-        changes.RunAsync(request, ProposalSql.Projects, id, ProposalAction.Correction, new(input.Version), minutes, async (change, _, fileId) =>
+    internal async Task<ProposalSave> CorrectAsync(ProposalRequest request, Guid id, UploadedFile? minutes, ReasonInput input, string? result)
+    {
+        if (result is not ("PASSED" or "FAILED")) return ProposalSave.Deny(new(400, "Hãy chọn kết quả nghiệm thu."));
+        if (!input.TryRead(out var reason)) return ProposalSave.Deny(new(400, ReasonInput.Problem));
+        return await changes.RunAsync(request, ProposalSql.Projects, id, ProposalAction.Correction, new(input.Version), minutes, async (change, _, fileId) =>
         {
-            if (result is not ("PASSED" or "FAILED")) return ProposalSave.Deny(new(400, "Hãy chọn kết quả nghiệm thu."));
-            if (!input.TryRead(out var reason)) return ProposalSave.Deny(new(400, ReasonInput.Problem));
             await using var command = change.CreateCommand("""
                 UPDATE student_projects SET result=@result,minutes_file_id=coalesce(@file,minutes_file_id),updated_at=clock_timestamp()
                 WHERE id=@id AND (result<>@result OR @file IS NOT NULL)
@@ -115,4 +118,5 @@ internal sealed class StudentProjectChanges(ProposalChanges changes)
             return await command.ExecuteNonQueryAsync(change.Ct) == 0
                 ? ProposalSave.Deny(new(400, "Hãy đổi kết quả hoặc chọn biên bản mới.")) : new(id, null, reason);
         });
+    }
 }

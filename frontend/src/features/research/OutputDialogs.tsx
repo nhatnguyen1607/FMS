@@ -105,7 +105,7 @@ function EditDialog({ detail, busy, error, send, onClose }: { detail: OutputDeta
 
   return <FormDialog heading="Sửa kê khai" confirmLabel={busy ? 'Đang gửi…' : 'Lưu và gửi lại'} busy={busy} error={error} formRef={form} onSubmit={submit} onClose={onClose}>
     <SourceErrors sources={[semesters]} />
-    {semesters.data ? <DeclarationProblemsContext value={problems}><DeclarationFields declaration={declaration} years={academicYears(semesters.data)} fileLabel={`Minh chứng mới, bỏ trống để giữ ${detail.fileName}`}
+    {semesters.data ? <DeclarationProblemsContext value={problems}><DeclarationFields declaration={declaration} years={academicYears(semesters.data)} file={file} fileLabel={`Minh chứng mới, bỏ trống để giữ ${detail.fileName}`}
       onChange={setDeclaration} onFile={setFile} /></DeclarationProblemsContext>
       : semesters.loading && <LoadingPanel />}
   </FormDialog>;
