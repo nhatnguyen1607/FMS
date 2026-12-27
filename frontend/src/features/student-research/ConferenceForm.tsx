@@ -74,8 +74,8 @@ export function ConferenceForm({ mode, edited, action, onDone, onCancel }: {
   }
 
   const fileLabel = mode === 'edit' && edited?.planFile
-    ? `Kế hoạch hội thảo mới (PDF, tối đa 20 MB), bỏ trống để giữ ${edited.planFile.name}`
-    : 'Kế hoạch hội thảo (PDF, tối đa 20 MB)';
+    ? `Kế hoạch hội thảo mới (PDF), bỏ trống để giữ ${edited.planFile.name}`
+    : 'Kế hoạch hội thảo (PDF)';
 
   return <form className="workspace-panel workspace-form sr-form" noValidate onSubmit={submit}>
     <h2>{mode === 'edit' ? 'Sửa kế hoạch hội thảo' : 'Lập kế hoạch hội thảo'}</h2>

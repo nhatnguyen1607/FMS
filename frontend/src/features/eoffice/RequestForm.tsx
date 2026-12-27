@@ -195,7 +195,7 @@ export function RequestForm({ mode, fixedKind, kinds = [], edited, copied, skips
       <label>Nội dung
         <textarea rows={4} maxLength={5000} value={draft.content} disabled={action.busy} onChange={event => change({ content: event.target.value })} />
       </label>
-      <label>{edited?.fileName && !removeFile ? `Tệp đính kèm mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đính kèm (PDF, tối đa 20 MB, không bắt buộc)'}
+      <label>{edited?.fileName && !removeFile ? `Tệp đính kèm mới, bỏ trống để giữ ${edited.fileName}` : 'Tệp đính kèm (PDF, không bắt buộc)'}
         <input
           key={draft.kind}
           type="file"

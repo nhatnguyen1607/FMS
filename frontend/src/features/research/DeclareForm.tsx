@@ -48,7 +48,7 @@ export function DeclareForm({ years, initialYear, action, onDone, onCancel, onOp
 
   return <form className="workspace-panel workspace-form research-form" noValidate onSubmit={event => void submit(event)}>
     <h2>Kê khai công trình</h2>
-    <DeclarationFields declaration={declaration} years={years} fileLabel="Minh chứng, tệp PDF tối đa 20 MB"
+    <DeclarationFields declaration={declaration} years={years} fileLabel="Minh chứng, tệp PDF"
       onChange={next => { setDeclaration(next); setMatches([]); setProblem(''); }} onFile={next => { setFile(next); setProblem(''); }} />
     {matches.length > 0 && <MatchList matches={matches} initialRole={declaration.role || 'CO_AUTHOR'} busy={busy} onJoin={join} onOpen={onOpen} />}
     {problem && <p className="workspace-field-error" role="alert">{problem}</p>}

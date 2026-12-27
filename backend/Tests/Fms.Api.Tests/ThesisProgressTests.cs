@@ -78,7 +78,7 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Only_a_real_pdf_of_an_allowed_size_is_kept()
+    public async Task Only_a_real_pdf_is_kept()
     {
         var scenario = await CreateAsync(database);
         var thesis = await scenario.RegisterAsync();
@@ -88,10 +88,6 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, (await scenario.UploadAsync(thesis, content: "%PDF-1.7 cut off"u8.ToArray())).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await scenario.UploadAsync(thesis, name: "draft.exe")).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await scenario.UploadAsync(thesis, content: [])).Status);
-        var large = new byte[20 * 1024 * 1024 + 1];
-        Pdf().CopyTo(large, 0);
-        "%%EOF"u8.CopyTo(large.AsSpan(large.Length - 5));
-        Assert.Equal(HttpStatusCode.BadRequest, (await scenario.UploadAsync(thesis, content: large)).Status);
         Assert.Equal(2, CurrentStep(await scenario.ReadAsync(thesis)));
         Assert.Equal(0L, await database.ReadAsync<long>("SELECT count(*) FROM files WHERE uploaded_by=@id", scenario.SupervisorId));
 
@@ -105,6 +101,21 @@ public sealed class ThesisProgressTests(DatabaseFixture database)
         Assert.Equal("attachment", answer.Content.Headers.ContentDisposition!.DispositionType);
         Assert.Equal("Bản thảo.pdf", answer.Content.Headers.ContentDisposition.FileNameStar);
         Assert.Equal("nosniff", answer.Headers.GetValues("X-Content-Type-Options").Single());
+    }
+
+    [Fact]
+    public async Task A_large_pdf_is_kept_whole()
+    {
+        var scenario = await CreateAsync(database);
+        var thesis = await scenario.RegisterAsync();
+        Assert.Equal(Done, await scenario.ApproveOutlineAsync(thesis));
+        // Above the usual limits of ASP.NET Core: 28.6 MB for a request and 128 MB for a form.
+        var large = new byte[130 * 1024 * 1024];
+        Pdf().CopyTo(large, 0);
+        "%%EOF"u8.CopyTo(large.AsSpan(large.Length - 5));
+
+        Assert.Equal(Done, await scenario.UploadAsync(thesis, content: large));
+        Assert.Equal((long)large.Length, await database.ReadAsync<long>("SELECT size_bytes FROM files WHERE uploaded_by=@id", scenario.SupervisorId));
     }
 
     [Fact]

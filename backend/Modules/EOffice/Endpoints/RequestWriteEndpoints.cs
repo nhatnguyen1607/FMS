@@ -18,14 +18,14 @@ internal static class RequestWriteEndpoints
                 ? WithFormAsync(http, async (input, upload) =>
                     AnswerNew(await requests.CreateAsync(input, upload, scope, GetActor(http), ct)), ct)
                 : Task.FromResult(Forbidden())))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPut("/{id:guid}", (Guid id, HttpContext http, RequestStore requests, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanCreate
                 ? WithFormAsync(http, async (input, upload) =>
                     Answer(await requests.EditAsync(id, input, upload, scope, GetActor(http), ct)), ct)
                 : Task.FromResult(Forbidden())))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapPost("/{id:guid}/submit", (Guid id, VersionInput input, HttpContext http, RequestStore requests, CancellationToken ct) =>
             ChangeAsync(http, async scope => Answer(await requests.SubmitAsync(id, new(input.Version), scope, GetActor(http), ct))));

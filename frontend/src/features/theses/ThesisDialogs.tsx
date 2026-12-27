@@ -103,7 +103,7 @@ function DraftDialog({ detail: { thesis, milestones }, busy, error, send, onClos
 
   return <FormDialog heading="Nộp bản thảo" confirmLabel={busy ? 'Đang tải lên…' : 'Nộp'} busy={busy} error={error} problem={problem} onSubmit={submit} onClose={onClose}>
     {milestones[1].fileName && <p>Tệp mới thay cho {milestones[1].fileName}.{thesis.plagiarismRate !== null && ' Tỷ lệ trùng lặp đã nhập được xóa để kiểm tra lại.'}</p>}
-    <label>Tệp PDF, tối đa 20 MB
+    <label>Tệp PDF
       <input type="file" accept="application/pdf,.pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setProblem(''); }} />
     </label>
   </FormDialog>;

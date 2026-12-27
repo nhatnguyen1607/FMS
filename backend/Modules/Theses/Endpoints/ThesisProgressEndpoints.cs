@@ -22,7 +22,7 @@ internal static class ThesisProgressEndpoints
         api.MapPut("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ChangeAsync(http, scope => scope.CanTeach, scope => PdfUpload.WithFileAsync(http, async draft =>
                 Answer(await progress.SubmitDraftAsync(id, draft, scope, GetActor(http), ct)), ct)))
-            .WithMetadata(new PdfUpload.Limit());
+            .WithMetadata(new PdfUpload.AnySize());
 
         api.MapGet("/draft", (Guid id, HttpContext http, ProgressStore progress, CancellationToken ct) =>
             ReadAsync(http, AnyRole, async scope =>

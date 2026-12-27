@@ -234,6 +234,8 @@ Tệp Excel giữ bộ lọc của danh sách và bỏ phân trang. Xuất công
 
 Đặt `Files:Folder` (biến môi trường `Files__Folder`) là một thư mục ngoài thư mục web và ngoài mã nguồn, chỉ tài khoản chạy backend được đọc. Sao lưu thư mục này cùng cơ sở dữ liệu. Chưa đặt thì FMS từ chối tệp tải lên. Profile `Fms.Api` lưu vào `outputs/files`.
 
+FMS không giới hạn dung lượng tệp PDF. Mỗi tệp được ClamAV quét mã độc trước khi lưu, qua dịch vụ `clamd` ở `VirusScan:Host` và `VirusScan:Port` (mặc định 3310). API trả về 400 khi tệp có mã độc, 413 khi tệp quá lớn để quét hết, 503 khi không gọi được dịch vụ quét, và không lưu tệp trong cả ba trường hợp. Trên máy lập trình, profile `Fms.Api` đặt `VirusScan:Skip` để chạy không cần ClamAV. Môi trường khác bỏ qua giá trị này. Cách cài trên máy chủ nằm trong [hướng dẫn vận hành](../deploy/README.md#3-quét-mã-độc-tệp-tải-lên).
+
 ## Cố vấn học tập
 
 Địa chỉ gốc là `/api/v1/advising`. Phó Trưởng khoa phụ trách Đào tạo, Trưởng khoa và Giáo vụ Khoa xem dữ liệu của Khoa. Giảng viên xem lớp mình đang phụ trách theo ngày Việt Nam. Trưởng Bộ môn xem lớp có cố vấn hiện thuộc Bộ môn và phổ điểm các học phần của Bộ môn. Admin IT xem lớp và sổ tay của toàn trường.

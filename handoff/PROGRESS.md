@@ -65,7 +65,7 @@ Stop after each step so the result can be reviewed.
 - A year cannot be closed before FMS received semesters 1 and 2. FMS cannot tell whether the training office sent every class of a semester.
 - UC-02 asks for emails to supervisors and students, and for a list of late students 48 hours ahead. FMS only stores notifications for its own users; late theses are a filter in the list.
 - Research hours show `Chưa cấu hình` until the hours of each category and the share of the lead author are approved. There is no list of journals to check a category against.
-- Uploaded files are not scanned for viruses, and replaced files stay in the folder.
+- Every uploaded PDF is scanned by ClamAV before it is kept, and may have any size that ClamAV can scan (2 GB). Files from before the scan was added are not scanned again. Replaced files stay in the folder, so the disk needs watching.
 - The offices have not confirmed the file format. Majors are received, but no file says which major a course belongs to or which majors a lecturer may teach, so the expertise check shows that it is missing.
 - New files are only read when the backend starts.
 - There is no transfer to the SIS yet.
